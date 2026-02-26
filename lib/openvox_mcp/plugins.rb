@@ -2,6 +2,11 @@
 # SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
 # frozen_string_literal: true
 
+# Built-in plugins
+require_relative 'plugins/puppet'
+require_relative 'plugins/server'
+require_relative 'plugins/modules'
+
 module OpenvoxMCP
   # Plugin loading and registration system.
   # Depth plugins register additional tools on the shared MCP server.
@@ -119,5 +124,10 @@ module OpenvoxMCP
         end
       end
     end
+
+    # Register built-in plugins
+    register(:puppet, Plugins::Puppet)
+    register(:server, Plugins::Server)
+    register(:modules, Plugins::Modules)
   end
 end
