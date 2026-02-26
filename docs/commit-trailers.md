@@ -122,3 +122,77 @@ Signed-off-by: Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>
 AI-Co-Author: Llama 3.3 70B (self-hosted) <noreply@localhost>
 Human-Reviewed-By: Jane Smith <jane@example.com>
 ```
+
+## MCP Tool Integration
+
+The MCP server provides tools to help with trailers:
+
+### Format a trailer
+
+```json
+{
+  "method": "tools/call",
+  "params": {
+    "name": "format_trailer",
+    "arguments": {
+      "type": "AI-Co-Author",
+      "tool": "Claude Opus 4.5",
+      "provider": "Anthropic"
+    }
+  }
+}
+```
+
+Returns: `AI-Co-Author: Claude Opus 4.5 (Anthropic) <noreply@anthropic.com>`
+
+### Validate a commit message
+
+```json
+{
+  "method": "tools/call",
+  "params": {
+    "name": "validate_commit",
+    "arguments": {
+      "message": "Your commit message here...",
+      "tier": "core"
+    }
+  }
+}
+```
+
+Returns validation result with any missing trailers identified.
+
+## Trailer Format Specification
+
+```
+<Type>: <Tool> <Version> (<Provider>) <email>
+```
+
+| Field | Required | Example |
+|-------|----------|---------|
+| Type | Yes | `AI-Co-Author` |
+| Tool | Yes | `Claude Opus` |
+| Version | Yes | `4.5` |
+| Provider | Yes | `Anthropic`, `self-hosted` |
+| Email | Yes | `noreply@anthropic.com` |
+
+## Provider Email Reference
+
+| Provider | Email |
+|----------|-------|
+| Anthropic | `noreply@anthropic.com` |
+| OpenAI | `noreply@openai.com` |
+| Google | `noreply@google.com` |
+| GitHub/Microsoft | `noreply@github.com` |
+| Mistral | `noreply@mistral.ai` |
+| Self-hosted | `noreply@localhost` |
+
+## Validation Rules
+
+1. **DCO sign-off**: Always required, use `git commit -s`
+2. **AI disclosure**: Required for any AI involvement (no threshold)
+3. **Human review**: Required at Tier 1 and 2, must be different person
+4. **Multiple AI tools**: Use separate trailer for each tool
+5. **Version format**: Semantic versioning preferred (e.g., `4.5`, `3.3.70B`)
+
+See `AI_POLICY.md` Section A for the full attribution policy.
