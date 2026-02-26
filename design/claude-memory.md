@@ -52,10 +52,10 @@ echo '{"jsonrpc":"2.0","id":1,"method":"ping"}' | ruby bin/openvox-mcp-stdio
 
 ### Next Steps
 
-1. Write remaining documentation (18 docs)
-2. Implement plugin questionnaires
-3. Set up CI/CD
-4. Community review and feedback
+1. ~~Write remaining documentation (18 docs)~~ — DONE
+2. ~~Implement plugin questionnaires~~ — DONE (see design/questionnaires/)
+3. ~~Set up CI/CD~~ — DONE (GitHub Actions + enhanced GitLab CI)
+4. Community review and feedback — IN PROGRESS
 
 ### All Decisions
 
@@ -100,10 +100,20 @@ echo '{"jsonrpc":"2.0","id":1,"method":"ping"}' | ruby bin/openvox-mcp-stdio
 
 | Repository | Scope | Design Status |
 |------------|-------|---------------|
-| `openvox-mcp` | Core server + governance | Scaffolded, pushed |
-| `openvox-mcp-puppet` | Puppet agent/language depth | Scaffolded, questionnaire pending |
-| `openvox-mcp-server` | Server/PuppetDB/containers depth | Scaffolded, questionnaire pending |
-| `openvox-mcp-modules-voxpupuli` | Voxpupuli ecosystem depth | Scaffolded, questionnaire pending |
+| `openvox-mcp` | Core server + governance | Complete, v0.1.0 |
+| `openvox-mcp-puppet` | Puppet agent/language depth | Questionnaire ready (design/questionnaires/) |
+| `openvox-mcp-server` | Server/PuppetDB/containers depth | Questionnaire ready (design/questionnaires/) |
+| `openvox-mcp-modules-voxpupuli` | Voxpupuli ecosystem depth | Questionnaire ready (design/questionnaires/) |
+
+### Plugin Questionnaires
+
+Design questionnaires for depth plugins are located in `design/questionnaires/`:
+
+| Questionnaire | Questions | Status |
+|---------------|-----------|--------|
+| `openvox-mcp-puppet.md` | P1-P8 (24 sub-questions) | Ready for design session |
+| `openvox-mcp-server.md` | S1-S8 (24 sub-questions) | Ready for design session |
+| `openvox-mcp-modules-voxpupuli.md` | M1-M8 (24 sub-questions) | Ready for design session |
 
 ### Cross-Project Standards
 
