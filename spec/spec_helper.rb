@@ -2,7 +2,9 @@
 # SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
 # frozen_string_literal: true
 
-require "openvox_mcp"
+require 'bundler/setup'
+require 'openvox_mcp'
+require 'json'
 
 RSpec.configure do |config|
   config.expect_with :rspec do |expectations|
@@ -18,4 +20,9 @@ RSpec.configure do |config|
   config.disable_monkey_patching!
   config.order = :random
   Kernel.srand config.seed
+
+  # Reset configuration between tests
+  config.before(:each) do
+    OpenvoxMCP.reset_configuration!
+  end
 end

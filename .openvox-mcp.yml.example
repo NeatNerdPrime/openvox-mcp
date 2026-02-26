@@ -1,0 +1,43 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+#
+# OpenVox MCP Server Configuration Example
+#
+# Copy this file to .openvox-mcp.yml and customize as needed.
+# All settings are optional and have sensible defaults.
+
+# Server identification
+server_name: "openvox-mcp"
+
+# HTTP transport settings
+http_port: 9393
+http_host: "localhost"
+
+# Logging configuration (F2: three levels)
+logging:
+  # Level: minimal (A), standard (B), or comprehensive (C)
+  level: minimal
+
+  # Retention period in days (G4)
+  retention_days: 30
+
+# Rate limiting (I2)
+rate_limiting:
+  # Default AI PR threshold per contributor per repo per week
+  threshold: 5
+
+# Network allowlist (D2)
+# Additional endpoints beyond the default allowlist
+network:
+  allowlist:
+    # - "https://internal-forge.example.com"
+    # - "https://private-registry.example.com"
+
+# Plugin configuration
+plugins:
+  # Enable/disable automatic plugin loading
+  enabled: true
+
+  # Additional paths to search for plugins
+  paths:
+    # - "/opt/openvox-mcp/plugins"

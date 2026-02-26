@@ -198,3 +198,75 @@ Through the conversation, several principles emerged that guided decisions consi
 | Decision trees (Mermaid) | 13 |
 | Total design document lines | ~2,400 |
 | Cross-project standards created | 1 (ScanCode/license enforcement) |
+
+---
+
+## Implementation History
+
+### 2026-02-26 — Core Server Implementation
+
+**Session**: Claude Opus 4.5 implementation session
+**Duration**: Single session, autonomous implementation
+**Verification**: All tests passing, MCP protocol verified
+
+#### Implementation Summary
+
+The core MCP server was implemented following the design decisions documented above. Key implementation milestones:
+
+1. **Core library structure** — 24 Ruby files across 4 directories
+2. **Governance layer** — 8 validation tools, 8 policy resources, always loaded
+3. **Transport layer** — Both stdio and HTTP (Streamable) functional
+4. **Plugin architecture** — Ready for depth plugins (openvox-mcp-puppet, etc.)
+5. **Test coverage** — 74 RSpec examples, all passing
+
+#### Files Implemented
+
+| Category | Files | LOC (approx) |
+|----------|-------|--------------|
+| Core modules | 13 | ~1,200 |
+| Tools | 8 | ~400 |
+| Prompts | 1 | ~50 |
+| Entry points | 2 | ~120 |
+| Specs | 7 | ~600 |
+| Config examples | 2 | ~60 |
+
+#### Design Decisions Applied
+
+All foundational decisions (FD-1 through FD-6) were implemented as designed:
+
+- **FD-1 (Governance)**: Three-layer system implemented — instructions field, resources, tool response metadata
+- **FD-2 (Ruby)**: MCP Ruby SDK v0.7.1 used, all code in Ruby
+- **FD-3 (Transport)**: Both stdio and HTTP working, shared server logic
+- **FD-4 (Depth)**: Core governance tools implemented, plugin hooks ready
+- **FD-5 (Voxpupuli)**: Tier classification supports peer model
+- **FD-6 (Plugin)**: `OpenvoxMCP::Plugins` module with gem discovery
+
+#### Policy Implementation
+
+All 9 policy areas (A-I) are accessible via:
+- `OpenvoxMCP::Policy.areas` — programmatic access
+- `OpenvoxMCP::Policy.instructions_summary` — MCP instructions field
+- `openvox://policy/*` resources — 8 policy documents
+
+#### Verification Results
+
+```
+$ bundle exec rspec
+74 examples, 0 failures
+
+$ echo '{"jsonrpc":"2.0","id":1,"method":"ping"}' | ruby bin/openvox-mcp-stdio
+{"jsonrpc":"2.0","id":1,"result":{}}
+
+$ echo '{"jsonrpc":"2.0","id":2,"method":"tools/list"}' | ruby bin/openvox-mcp-stdio
+{"jsonrpc":"2.0","id":2,"result":{"tools":[...]}} # 8 tools
+
+$ echo '{"jsonrpc":"2.0","id":3,"method":"resources/list"}' | ruby bin/openvox-mcp-stdio
+{"jsonrpc":"2.0","id":3,"result":{"resources":[...]}} # 8 resources
+```
+
+#### Next Steps
+
+1. Write remaining documentation (18 docs per Q8)
+2. Implement depth plugins (puppet, server, modules)
+3. Set up CI/CD with ScanCode integration
+4. Community review and RFC process
