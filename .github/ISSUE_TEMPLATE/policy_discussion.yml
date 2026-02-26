@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+
+name: Policy Discussion
+description: Discuss AI policy decisions (Areas A-I)
+title: "[Policy]: "
+labels: ["policy", "discussion", "community"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This template is for discussing AI governance policy decisions.
+        Please reference the relevant policy area (A-I) and the specific decision.
+
+  - type: dropdown
+    id: policy_area
+    attributes:
+      label: Policy Area
+      description: Which policy area does this relate to?
+      options:
+        - A - Attribution & Disclosure
+        - B - License Compliance
+        - C - Coding Standards
+        - D - Security Boundaries
+        - E - Scope Limitations
+        - F - Accountability
+        - G - Data Handling & Privacy
+        - H - Community Consent & Opt-out
+        - I - Contribution Quality & Anti-Spam
+        - Multiple areas
+    validations:
+      required: true
+
+  - type: input
+    id: related_issue
+    attributes:
+      label: Related Design Issue
+      description: "Link to related issue from design/issues/ (if any)"
+      placeholder: "#001, #007, etc."
+
+  - type: textarea
+    id: current_policy
+    attributes:
+      label: Current Policy
+      description: What does the current policy say?
+    validations:
+      required: true
+
+  - type: textarea
+    id: discussion
+    attributes:
+      label: Discussion Point
+      description: What aspect of the policy should be discussed?
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Change (if any)
+      description: If you're proposing a change, describe it here
+
+  - type: dropdown
+    id: change_type
+    attributes:
+      label: Change Type
+      description: What type of change is this?
+      options:
+        - Clarification (no policy change)
+        - Minor change (maintainer decision)
+        - Substantive change (community vote required)
+        - New policy area
+    validations:
+      required: true
+
+  - type: textarea
+    id: impact
+    attributes:
+      label: Impact Analysis
+      description: How would this affect contributors and workflows?
+
+  - type: checkboxes
+    id: ai_disclosure
+    attributes:
+      label: AI Disclosure
+      description: Was AI used in preparing this discussion?
+      options:
+        - label: I used AI assistance in preparing this discussion
+          required: false

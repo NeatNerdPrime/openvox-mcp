@@ -1,0 +1,97 @@
+# Changelog
+
+All notable changes to this project will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [0.1.0] - 2026-02-26
+
+### Added
+
+#### Core MCP Server
+
+- Initial implementation of OpenVox MCP Server
+- MCP Ruby SDK v0.7.1 integration
+- Both stdio and HTTP (Streamable HTTP) transports
+- Plugin architecture with governance always loaded
+
+#### Governance Tools (8)
+
+- `validate_commit` - Validate commit message for AI policy compliance
+- `check_disclosure` - Check AI disclosure trailers
+- `check_file_access` - Check if file can be accessed/modified
+- `get_policy` - Get AI policy information
+- `get_tier` - Determine tier classification
+- `format_trailer` - Generate AI disclosure trailers
+- `validate_license` - Check license SPDX identifier
+- `record_provenance` - Record AI provenance information
+
+#### Policy Resources (8)
+
+- `openvox://policy/summary` - AI policy summary
+- `openvox://policy/full` - Complete policy (all 9 areas)
+- `openvox://policy/licenses` - License allowlist
+- `openvox://policy/dco` - DCO v1.1 text
+- `openvox://policy/provenance-format` - Provenance file spec
+- `openvox://policy/trailers` - Trailer reference
+- `openvox://policy/deny-list` - Security deny-list
+- `openvox://policy/protected-files` - Protected files list
+
+#### Depth Plugins
+
+**Puppet Plugin (4 tools, 2 resources)**
+
+- `puppet/validate_manifest` - Validate manifest syntax and style
+- `puppet/get_resource_types` - Resource type information
+- `puppet/check_syntax` - Parser validation
+- `puppet/get_facts_schema` - Facter facts schema
+
+**Server Plugin (4 tools, 2 resources)**
+
+- `server/validate_puppetfile` - Puppetfile validation
+- `server/check_environment` - Environment structure checks
+- `server/get_config` - Safe configuration retrieval
+- `server/validate_hiera` - Hiera configuration validation
+
+**Modules Plugin (4 tools, 3 resources)**
+
+- `modules/validate_metadata` - metadata.json validation
+- `modules/check_structure` - Directory structure checks
+- `modules/get_info` - Module information retrieval
+- `modules/migration_guide` - Migration guidance
+
+#### Documentation
+
+- Complete AI governance policy (9 areas, 36 sub-decisions)
+- 18 documentation files per design specification
+- Design conversation history with full decision provenance
+- 15 community issues for ongoing discussion
+
+#### CI/CD
+
+- GitHub Actions workflows (CI, release)
+- GitLab CI configuration
+- Pre-commit hooks
+- Dockerfile for container builds
+- ScanCode license compliance integration
+
+### Security
+
+- Comprehensive deny-list for sensitive files
+- Protected files list for governance-critical files
+- Tier-based enforcement (mandatory for Tier 1/2, advisory for Tier 3)
+- Network allowlist for safe endpoints
+
+### Notes
+
+This is the initial release for community review. The design was conducted as a structured dialog session with every decision documented for transparency.
+
+The project implements AI governance following the AAIF (AI Assistance Implementation Framework) principles for the Puppet/OpenVox ecosystem.
+
+---
+
+[Unreleased]: https://github.com/OpenVoxProject/openvox-mcp/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/OpenVoxProject/openvox-mcp/releases/tag/v0.1.0
