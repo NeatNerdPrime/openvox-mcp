@@ -36,11 +36,9 @@ Community-maintained Puppet modules under the Voxpupuli organization.
 Single MCP server with a plugin architecture. Governance is always loaded; depth plugins are optional.
 
 ```ruby
-server = MCP::Server.new(name: "openvox-mcp")
-OpenvoxMCP::Governance.register(server)   # always loaded
-OpenvoxMCP::Puppet.register(server)       if available?(:puppet)
-OpenvoxMCP::Server.register(server)       if available?(:server)
-OpenvoxMCP::Modules.register(server)      if available?(:modules)
+server = OpenvoxMCP.server(plugins: [:puppet, :server, :modules])
+# Governance is always loaded — cannot be bypassed
+# Depth plugins are loaded conditionally
 ```
 
 ### Transport
@@ -52,15 +50,43 @@ Both transports are supported from day one:
 | HTTP (Streamable) | Primary — serves external AI tools | `bin/openvox-mcp-server` |
 | stdio | Local development convenience | `bin/openvox-mcp-stdio` |
 
-### Tool Categories
+### Governance Tools (v0.1.0)
 
-| Category | Namespace | Examples |
-|----------|-----------|---------|
-| Governance | `governance/*` | `validate_commit`, `check_disclosure`, `get_policy` |
-| OpenVox Core | `openvox/*` | `get_module_info`, `validate_style`, `check_dependencies` |
-| Voxpupuli | `voxpupuli/*` | `get_module_info`, `validate_style`, `check_dependencies` |
-| Migration | `migration/*` | `migration_guide`, `validate_migration` |
-| Metrics | `metrics/*` | `get_usage_summary` |
+The core governance layer provides 8 tools:
+
+| Tool | Description |
+|------|-------------|
+| `validate_commit` | Validate commit message for AI policy compliance |
+| `check_disclosure` | Check AI disclosure trailers |
+| `check_file_access` | Check if file can be accessed/modified |
+| `get_policy` | Get AI policy information |
+| `get_tier` | Determine tier classification for a repository |
+| `format_trailer` | Generate properly formatted AI disclosure trailer |
+| `validate_license` | Check license SPDX identifier |
+| `record_provenance` | Record AI provenance information |
+
+### Policy Resources (v0.1.0)
+
+8 policy resources are available at `openvox://policy/*`:
+
+| Resource | Description |
+|----------|-------------|
+| `openvox://policy/summary` | AI policy summary (instructions field) |
+| `openvox://policy/full` | Complete policy (all 9 areas) |
+| `openvox://policy/licenses` | License allowlist |
+| `openvox://policy/dco` | DCO v1.1 text |
+| `openvox://policy/provenance-format` | Provenance file spec |
+| `openvox://policy/trailers` | Trailer reference |
+| `openvox://policy/deny-list` | Security deny-list |
+| `openvox://policy/protected-files` | Protected files list |
+
+### Planned Depth Plugins
+
+| Plugin | Status | Description |
+|--------|--------|-------------|
+| `openvox-mcp-puppet` | Planned | Puppet-specific tools |
+| `openvox-mcp-server` | Planned | OpenVox Server tools |
+| `openvox-mcp-modules` | Planned | Voxpupuli module tools |
 
 ## Quick Start
 
