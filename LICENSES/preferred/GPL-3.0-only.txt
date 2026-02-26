@@ -1,0 +1,4 @@
+The preferred license for this project is GPL-3.0-only.
+See LICENSE.md in the repository root for the full license text.
+
+SPDX identifier: GPL-3.0-only

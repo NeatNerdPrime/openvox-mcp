@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+# frozen_string_literal: true
+
+require_relative "../lib/openvox_mcp"
+
+# HTTP entry point — primary transport for external AI tools
+# Usage: bin/openvox-mcp-server [--port PORT]
+
+$stderr.puts "OpenVox MCP Server v#{OpenvoxMCP::VERSION} (HTTP)"
+$stderr.puts "Not yet implemented — scaffold only"

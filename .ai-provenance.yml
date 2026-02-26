@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# AI Provenance Bibliography
+# Tracks AI tool involvement per commit with source attribution.
+# See AI_POLICY.md Section B3 for format specification.
+
+version: "1.0"
+entries:
+  - commit: "initial"
+    date: "2026-02-26"
+    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
+    ai_tool: "Claude Opus 4.6 (Anthropic)"
+    ai_role: "AI-Co-Author"
+    description: "Initial project design and repository scaffold"
+    files:
+      - path: "design/session.md"
+        sources:
+          - type: "design_session"
+            reference: "Structured design dialog — all decisions human-made"
+      - path: "design/decisions.md"
+        sources:
+          - type: "design_session"
+            reference: "Decision log with rationale and Mermaid diagrams"
+      - path: "design/history.md"
+        sources:
+          - type: "design_session"
+            reference: "Conversation history document"
+      - path: "AI_POLICY.md"
+        sources:
+          - type: "design_session"
+            reference: "AI governance policy derived from 36 design decisions"
+      - path: "docs/architecture.md"
+        sources:
+          - type: "library_api"
+            reference: "MCP Ruby SDK v0.7.1 — server patterns"
+            url: "https://github.com/modelcontextprotocol/ruby-sdk"
+          - type: "specification"
+            reference: "MCP Specification v2025-11-25"
+            url: "https://github.com/modelcontextprotocol/modelcontextprotocol"

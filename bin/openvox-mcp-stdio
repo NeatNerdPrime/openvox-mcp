@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+# frozen_string_literal: true
+
+require_relative "../lib/openvox_mcp"
+
+# stdio entry point — local development convenience
+# Usage: bin/openvox-mcp-stdio
+
+$stderr.puts "OpenVox MCP Server v#{OpenvoxMCP::VERSION} (stdio)"
+$stderr.puts "Not yet implemented — scaffold only"

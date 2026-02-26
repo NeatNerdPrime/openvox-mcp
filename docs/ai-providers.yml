@@ -1,0 +1,49 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# Vetted AI Provider List — machine-readable format
+# Maintained at best effort. See ai-providers.md for details.
+
+version: "1.0"
+last_updated: "2026-02-26"
+maintainer: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
+
+providers:
+  - name: "Anthropic"
+    products:
+      - "Claude Opus 4.6"
+      - "Claude Sonnet 4.5"
+      - "Claude Haiku 4.5"
+    email_convention: "noreply@anthropic.com"
+    reviewed: "2026-02-26"
+    status: "vetted"
+
+  - name: "OpenAI"
+    products:
+      - "GPT-4"
+      - "GPT-4o"
+      - "o1"
+      - "o3"
+    email_convention: "noreply@openai.com"
+    reviewed: "2026-02-26"
+    status: "vetted"
+
+  - name: "Google"
+    products:
+      - "Gemini 2.0"
+      - "Gemini 1.5"
+    email_convention: "noreply@google.com"
+    reviewed: "2026-02-26"
+    status: "vetted"
+
+  - name: "Mistral AI"
+    products:
+      - "Mistral Large"
+      - "Mixtral"
+    email_convention: "noreply@mistral.ai"
+    reviewed: "2026-02-26"
+    status: "vetted"
+
+special_categories:
+  - name: "self-hosted"
+    email_convention: "noreply@localhost"
+    status: "pre-approved"
+    note: "No data policy acknowledgment needed. All other requirements apply."

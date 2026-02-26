@@ -1,0 +1,3 @@
+# OpenVox MCP Server — markdownlint configuration
+style '.mdl_style.rb'
+ignore_front_matter true

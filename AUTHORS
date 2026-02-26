@@ -1,0 +1,17 @@
+# Authors and Contributors
+
+## Project Lead
+
+- Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>
+
+## Contributors
+
+Contributors are listed in Git history. To see all contributors:
+
+    git log --format='%aN <%aE>' | sort -u
+
+## AI Design Assistance
+
+The initial design of this project was conducted as a structured dialog
+session with Claude Opus 4.6 (Anthropic). All design decisions were made
+by humans. See design/history.md for the full conversation record.

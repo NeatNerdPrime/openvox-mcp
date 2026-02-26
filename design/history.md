@@ -1,0 +1,200 @@
+# OpenVox MCP Server — Design Conversation History
+
+**Date**: 2026-02-26
+**Participants**: Hugo Antonio Sepulveda Manriquez (project lead), Claude Opus 4.6 (AI design assistant)
+**Sessions**: Multiple Claude Code sessions, same day
+**Method**: Interactive Q&A dialog with critical challenge on each decision
+
+---
+
+## Session Overview
+
+The design of the OpenVox MCP server was conducted as a structured dialog session. Every decision was discussed, challenged, and explicitly confirmed before being recorded. The conversation followed this structure:
+
+1. **Foundational decisions** (Q1-Q6): language, transport, governance model, tool surface, Voxpupuli relationship, architecture
+2. **AI Policy** (Q7): nine areas (A-I), each with 4 sub-questions — 36 decisions total
+3. **Documentation** (Q8): 18 documents scoped for v1
+4. **Gap review**: 7 additional items identified and resolved
+5. **Final review and commit**
+
+---
+
+## Conversation Flow
+
+### Phase 1: Foundational Decisions
+
+**Q1: Governance model — tight coupling vs separate artifact**
+
+The question: should governance be part of the MCP server or a separate document?
+
+Hugo's position: tight coupling. "We don't want to just 'say we do governance', we also want to be sure that it is being applied!"
+
+Challenge raised: MCP cannot force model compliance. It guarantees delivery and audit trails, but enforcement happens at gate points.
+
+Resolution: three-layer system (declaration, integration, enforcement). Tight coupling accepted with the caveat that "being part of the interaction" is not the same as "being obeyed."
+
+**Q2: Implementation language**
+
+Hugo: Ruby. The Puppet ecosystem is moving away from Clojure (ref: voxpupuli/community-triage#83), Go is secondary. Ruby is the natural fit.
+
+No challenge needed — the choice was well-reasoned.
+
+**Q3: Transport**
+
+Hugo asked: "Can't both be implemented at the same time?"
+
+Answer: yes, the SDK abstracts transport cleanly. Both stdio and HTTP from day one. HTTP as primary (serves external AI tools), stdio as convenience (local dev).
+
+**Q4: Tool surface**
+
+Hugo: depth first. All categories except cross-project navigation in v1. Security, reliability, robustness prioritized.
+
+**Q5: Voxpupuli relationship**
+
+Hugo: peer model, but "this model should be voted upon." Asked about cost to change later.
+
+Analysis: low cost — namespace separation means tool implementations stay unchanged. Mostly documentation changes.
+
+**Q6: Architecture**
+
+Hugo asked: "Is it possible to start from a generic MCP and include more in-depth MCPs as we go? Can MCPs be modular/inheritable?"
+
+Research conducted: MCP has no built-in server inheritance. Two patterns identified:
+- Pattern 1: multiple independent servers (MCP-native, but governance can be bypassed)
+- Pattern 2: single server with plugin architecture (governance always loaded)
+
+Hugo chose Pattern 2 — governance cannot be bypassed.
+
+### Phase 2: AI Policy (Q7)
+
+Nine areas, processed one question at a time per Hugo's request.
+
+**Area A — Attribution & Disclosure**
+
+Key decisions:
+- A1: Mandatory disclosure, no exceptions
+- A2: Standardized AI role trailers. Commit signing (GPG/SSH/X.509) mandatory at Tier 1&2. Bot/automation signing deferred to community (issue #001).
+- A3: Mandatory human review at Tier 1&2. `Human-Reviewed-By` trailer from different person.
+- A4: No threshold — any AI involvement, however trivial, requires disclosure.
+
+Notable discussion: Hugo asked about PGP authentication for humans. Challenge raised: PGP specifically creates barrier to entry. Resolution: any Git-supported signing method accepted.
+
+**Area B — License Compliance**
+
+Key decisions:
+- B1: DCO v1.1 + SPDX headers + license allowlist. Hugo wanted contributors free to choose licenses → resolved: any GPL-3.0-compatible license accepted.
+- B2: Four-layer enforcement including mandatory ScanCode CI. Hugo: "add this specific integration to the scope of work." Cross-project memory created.
+- B3: AI provenance bibliography (`.ai-provenance.yml`). Hugo's idea: "Can the MCP request the AI tool to provide attribution and source, like a bibliography?" Developed into per-project provenance file with commit/line-level traceability.
+- B4: All three MCP channels for policy delivery.
+
+**Area C — Coding Standards**
+
+Key decisions:
+- C1: voxbox container recommended but not mandated
+- C2: Hard gate for dependencies at Tier 1&2. Hugo: "if you contribute, contribute value"
+- C3: Level 3 testing, "must not decrease" coverage threshold, same for all tiers
+- C4: All 7 linters as tools, extensible by design
+
+**Area D — Security Boundaries**
+
+Key decisions:
+- D1: Comprehensive deny-list. Hugo added: vault endpoints, KeePass, PGP keys.
+- D2: Read-only allowlisted endpoints, user-configurable
+- D3: CI/CD modification allowed with flagging
+- D4: Production data read-only advisory with waiver mechanism. Hugo: "overrulable by the end user with a specific waiver file"
+
+**Area E — Scope Limitations**
+
+Key decisions:
+- E1: Everything modifiable except protected files list
+- E2: No additional protected files beyond governance-critical
+- E3: Local repos and user-owned remotes allowed. Public community orgs FORBIDDEN for AI. Hugo: "creating repositories remotely on public repository projects MUST be forbidden and MUST remain a human action"
+- E4: All deletions allowed with flagging
+
+**Area F — Accountability**
+
+Key decisions:
+- F1: Asymmetric shared responsibility. Hugo asked: "Is it legal to have shared responsibility where submitter bears greater responsibility than reviewer?" Analysis provided with precedent (banking, aviation, Linux kernel).
+- F2: Configurable logging. Hugo: "Can this be a configurable thing? Default minimal, but able to send to SIEM."
+- F3: Enhanced process (Option B). Hugo asked about upgrade cost to Option C. Analysis: low technical cost, risk of governance fatigue if starting with C.
+- F4: No delegation. The "hammer" analogy: *"Delegating responsibility to an AI tool is equivalent to saying 'my hammer broke the window' — the person who swung the hammer is accountable."* Hugo: "add this as flavor text, it is brilliant!"
+
+**Area G — Data Handling & Privacy**
+
+Key decisions:
+- G1: Hugo asked about burden on contributors before deciding. Full burden analysis provided for all three options. Chose Option B with project-maintained vetted provider list. Hugo: "I am willing to maintain this list, with the explicit exclamation that it is at best effort."
+- G2: Vetted preferred, unvetted with self-assessment + legal compliance declaration
+- G3: Privacy by design
+- G4: 30-day retention, operator-only access, both configurable
+
+**Area H — Community Consent & Opt-out**
+
+Key decisions:
+- H1: Hugo: "the best of both options A and B, allowing for full control" — tighten or opt out, never weaken
+- H2: Both inline and config markers
+- H3: Tiered amendment process. Hugo asked about cost to change. Analysis: starting with tiered is safest.
+- H4: Standard MR/PR process, no automatic revert rights
+
+**Area I — Contribution Quality & Anti-Spam**
+
+Key decisions:
+- I1: Hugo: "at least same bar, preferably higher bar, certainly not lower bar"
+- I2: Hugo: "option D, configurable per repo, with option B as the sensible default, the number N is 5"
+- I3: Community discussion. Hugo: "it should explicitly state position since it is a rightful concern"
+- I4: Hugo requested CI-based validation be part of the definition. Proposed wording refined together.
+
+### Phase 3: Documentation (Q8)
+
+18 documents scoped for v1. Hugo: "everything in v1. The goal is to propose this to the community with the full picture so everyone can make an informed decision and no gaps present."
+
+Key discussion: README structure, CONTRIBUTING.md covering both human and AI workflows, AI_POLICY.md in plain language with engineers-for-engineers tone, detailed setup guides for ScanCode and voxbox.
+
+### Phase 4: Gap Review
+
+Hugo asked: "Are there still any possible items we have missed?"
+
+Seven items identified:
+1. Local/self-hosted AI models — gap in G1/G2 framework
+2. Policy versioning — how does the policy evolve?
+3. Training data opt-out — outbound direction
+4. Forge publication — release-time AI disclosure
+5. AAIF alignment — positioning and implementation
+6. Metrics and reporting — aggregate usage data
+7. Module migration — Puppet to OpenVox
+
+Hugo confirmed AAIF context: "The intention of this MCP is meant to be broad, as an implementation within the AAIF for the 'OpenVox Puppet' ecosystem. Partial reason for this MCP is that Perforce Puppet HAS an MCP, but is closed source."
+
+Ben Ford quote added as project philosophy: *"The community is what drives the ecosystem, not the platform."*
+
+All 7 items resolved with 6 new community issues created.
+
+---
+
+## Design Principles Emerged
+
+Through the conversation, several principles emerged that guided decisions consistently:
+
+1. **"If you contribute, contribute value"** — no low-effort contributions accepted
+2. **"No exceptions"** — when a rule exists, it applies universally (especially disclosure)
+3. **"Configurable with sensible defaults"** — flexibility for different environments
+4. **"Tiered enforcement"** — mandatory for core, advisory for self-hosted
+5. **"The community decides"** — major decisions go to community vote
+6. **"Privacy by design"** — minimize data collection, strip PII by default
+7. **"Transparency over enforcement"** — you can't force AI compliance, but you can make everything visible
+8. **"The hammer principle"** — the human who uses the tool bears responsibility for the result
+
+---
+
+## Statistics
+
+| Metric | Count |
+|--------|-------|
+| Foundational decisions | 6 |
+| AI policy areas | 9 |
+| AI policy sub-questions | 36 |
+| Documentation deliverables | 18 |
+| Gap review items | 7 |
+| Community issues created | 15 |
+| Decision trees (Mermaid) | 13 |
+| Total design document lines | ~2,400 |
+| Cross-project standards created | 1 (ScanCode/license enforcement) |

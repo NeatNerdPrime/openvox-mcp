@@ -1,0 +1,13 @@
+# ai.txt — AI Training Data Preference
+# See: https://github.com/OpenVoxProject/openvox-mcp/blob/main/AI_POLICY.md
+# See: issue #011 for community discussion
+
+# This file signals the project's preference regarding use of this
+# codebase as AI training data. This has no legal force beyond the
+# GPL-3.0-only license terms, but documents the project's intent.
+
+User-agent: *
+Disallow-Training: yes
+
+# We prefer that AI training systems respect this preference.
+# The GPL-3.0-only license governs actual usage rights.
