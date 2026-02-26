@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# Reek Code Smell Detection Job
+#
+quality:reek:
+  stage: code_quality
+  extends:
+    - .ruby_base
+    - .resource_limits_medium
+  script:
+    - |
+      bundle exec reek --config .reek.yml --format json lib > reek-report.json
+      REEK_EXIT=$?
+      bundle exec reek --config .reek.yml lib
+      exit $REEK_EXIT
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - reek-report.json

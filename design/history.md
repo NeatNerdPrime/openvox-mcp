@@ -515,3 +515,126 @@ All 18 planned documents now have complete, implementation-ready content:
 - All 74 RSpec tests passing
 - RuboCop clean (Metrics/BlockLength in specs acceptable)
 - Documentation cross-references verified
+
+---
+
+### 2026-02-26 — Enhanced GitLab CI/CD with Mutation Testing
+
+**Session**: Claude Opus 4.5 implementation session
+**Branch**: `feature/gitlab-cicd-enhanced`
+
+#### Overview
+
+Enhanced the GitLab CI/CD pipeline with comprehensive quality and security gates,
+following the NeatNerds Code Companion (nncc) CI/CD patterns. Added mutation testing
+via the mutant gem, which is especially valuable for AI-generated code.
+
+#### Modular CI/CD Structure
+
+Converted from single-file to modular YAML structure:
+
+```
+.gitlab-ci.yml                    # Main entry point with includes
+.gitlab-ci-files/
+├── global/
+│   ├── stages.yml               # Pipeline stages definition
+│   ├── defaults.yml             # Base templates (.ruby_base, etc.)
+│   ├── variables.yml            # Global variables
+│   └── resource-limits.yml      # Docker runner resource limits
+├── validate/
+│   ├── yaml.yml                 # YAML syntax validation
+│   ├── ruby-syntax.yml          # Ruby syntax validation
+│   └── spdx.yml                 # SPDX header validation
+├── code_quality/
+│   ├── rubocop.yml              # RuboCop linting
+│   ├── reek.yml                 # Code smell detection
+│   └── flay.yml                 # Duplicate code detection
+├── security_scan/
+│   ├── bundler-audit.yml        # Gem CVE scanning
+│   ├── ruby-audit.yml           # Ruby stdlib CVE scanning
+│   ├── trivy.yml                # Container/config vulnerability scanning
+│   ├── gitleaks.yml             # Secret detection
+│   └── scancode.yml             # License compliance scanning
+├── test/
+│   ├── rspec.yml                # Main RSpec job with coverage
+│   ├── rspec-matrix.yml         # Multi-Ruby version matrix tests
+│   └── mutant.yml               # Mutation testing (MR-triggered)
+├── build/
+│   ├── gem.yml                  # Ruby gem build
+│   └── container.yml            # Docker container build
+└── release/
+    ├── rubygems.yml             # RubyGems publication
+    ├── container.yml            # Container registry publication
+    └── publish.yml              # GitLab Release creation
+```
+
+#### Mutation Testing Configuration
+
+Added `.mutant.yml` for mutation testing configuration. Mutant verifies that
+tests actually catch bugs by systematically mutating code and checking that
+tests fail. This is especially valuable for AI-generated code where test
+coverage numbers alone may not reflect test quality.
+
+Configuration targets all core components:
+- Server and transport layers
+- Governance tools and resources
+- Plugin system and depth plugins
+
+#### Code Quality Tools Added
+
+| Tool | Purpose | Gemfile |
+|------|---------|---------|
+| mutant-rspec | Mutation testing | ✅ |
+| reek | Code smell detection | ✅ |
+| flay | Duplicate code detection | ✅ |
+| bundler-audit | Gem CVE scanning | ✅ |
+| ruby_audit | Ruby stdlib CVE scanning | ✅ |
+| simplecov | Code coverage | ✅ |
+| simplecov-cobertura | CI coverage format | ✅ |
+| rspec_junit_formatter | CI test reporting | ✅ |
+
+#### Security Scanning Pipeline
+
+Multi-layer security scanning based on nncc patterns:
+
+1. **bundler-audit**: Scans Gemfile.lock for known CVEs
+2. **ruby-audit**: Scans Ruby stdlib for known CVEs
+3. **trivy**: Scans Dockerfile and configs for misconfigurations
+4. **gitleaks**: Detects secrets accidentally committed
+5. **scancode**: Ensures license compliance (GPL-3.0-only)
+
+#### Configuration Files Created
+
+| File | Purpose |
+|------|---------|
+| `.mutant.yml` | Mutation testing configuration |
+| `.reek.yml` | Code smell detection rules |
+| `.gitleaks.toml` | Secret detection rules |
+| `.yamllint` | YAML lint configuration |
+
+#### Pipeline Stages
+
+```
+validate → code_quality → security_scan → test → build → release
+```
+
+- **validate**: Syntax checks (YAML, Ruby, SPDX headers)
+- **code_quality**: Linting (RuboCop, Reek, Flay)
+- **security_scan**: CVE and secret scanning
+- **test**: RSpec (matrix) and mutation testing
+- **build**: Gem and container builds
+- **release**: Publication to registries
+
+#### Design Rationale
+
+1. **Modular YAML**: Easier maintenance, clear separation of concerns
+2. **Mutation Testing**: Higher confidence in AI-generated code quality
+3. **Multi-layer Security**: Defense in depth for supply chain security
+4. **Resource Limits**: Prevents runaway jobs from consuming runner resources
+5. **nncc Patterns**: Proven patterns from production use
+
+#### Verification
+
+- All CI/CD YAML files valid
+- SimpleCov coverage reporting configured
+- Mutation testing ready for MR pipelines

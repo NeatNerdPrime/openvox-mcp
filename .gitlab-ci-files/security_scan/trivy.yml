@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# Trivy Vulnerability Scanner Job
+#
+security:trivy:
+  stage: security_scan
+  extends:
+    - .security_base
+    - .default_resources
+  script:
+    - |
+      # Install Trivy
+      apt-get install -y --no-install-recommends wget apt-transport-https gnupg lsb-release
+      wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor -o /usr/share/keyrings/trivy.gpg
+      echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | tee /etc/apt/sources.list.d/trivy.list
+      apt-get update
+      apt-get install -y --no-install-recommends trivy
+    - |
+      trivy config \
+        --format json \
+        --output trivy-config-report.json \
+        . || true
+    - |
+      trivy config \
+        --format table \
+        .
+  artifacts:
+    paths:
+      - trivy-config-report.json
+    when: always
+    expire_in: 30 days

@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# =============================================================================
+# Pipeline Stages Definition
+# =============================================================================
+# Defines the order in which stages are executed
+# =============================================================================
+#
+stages:
+  - validate
+  - code_quality
+  - security_scan
+  - test
+  - build
+  - release

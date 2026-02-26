@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# SPDX License Header Validation Job
+#
+validate:spdx:
+  stage: validate
+  extends:
+    - .minimal_base
+    - .resource_limits_small
+  script:
+    - |
+      echo "Checking SPDX headers..."
+      missing=0
+      for file in $(find lib spec bin -name '*.rb' -type f); do
+        if ! head -1 "$file" | grep -q 'SPDX-License-Identifier'; then
+          echo "Missing SPDX header: $file"
+          missing=$((missing + 1))
+        fi
+      done
+      if [ $missing -gt 0 ]; then
+        echo "Found $missing files missing SPDX headers"
+        exit 1
+      fi
+      echo "All Ruby files have SPDX headers"

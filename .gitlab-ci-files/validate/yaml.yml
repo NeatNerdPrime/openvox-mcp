@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# YAML Validation Job
+#
+validate:yaml:
+  stage: validate
+  extends:
+    - .minimal_base
+    - .resource_limits_small
+  script:
+    - apt-get install -y --no-install-recommends yamllint
+    - |
+      echo "Validating YAML files..."
+      yamllint -c .yamllint . || true
+      echo "YAML validation complete."

@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# Bundler Audit CVE Scanning Job
+#
+security:bundler_audit:
+  stage: security_scan
+  extends:
+    - .ruby_base
+    - .resource_limits_small
+  script:
+    - bundle exec bundler-audit check --update
+  artifacts:
+    when: on_failure
+    expire_in: 1 week
+    paths:
+      - bundler-audit-report.txt

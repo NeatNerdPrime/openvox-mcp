@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# Ruby Syntax Validation Job
+#
+validate:ruby-syntax:
+  stage: validate
+  extends:
+    - .ruby_base
+    - .resource_limits_small
+  script:
+    - |
+      echo "Checking Ruby syntax..."
+      find lib bin -name "*.rb" | while read file; do
+        echo "Checking: $file"
+        ruby -c "$file" || exit 1
+      done
+      echo "All Ruby files have valid syntax."

@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# RSpec Multi-Ruby Version Matrix Tests
+#
+# Test job template
+.test_matrix:
+  stage: test
+  extends:
+    - .resource_limits_medium
+  before_script:
+    - ruby --version
+    - gem install bundler --no-document
+    - bundle config set --local path vendor/bundle
+    - bundle config set --local jobs 4
+    - bundle install --quiet
+  script:
+    - bundle exec rspec --format documentation
+  cache:
+    key: "${CI_JOB_NAME}-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - vendor/bundle/
+    policy: pull-push
+#
+# Ruby 3.1 tests
+test:ruby-3.1:
+  extends: .test_matrix
+  image: ruby:3.1-bookworm
+#
+# Ruby 3.2 tests
+test:ruby-3.2:
+  extends: .test_matrix
+  image: ruby:3.2-bookworm
+#
+# Ruby 3.3 tests
+test:ruby-3.3:
+  extends: .test_matrix
+  image: ruby:3.3-bookworm

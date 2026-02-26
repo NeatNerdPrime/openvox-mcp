@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# RuboCop Code Quality Job
+#
+quality:rubocop:
+  stage: code_quality
+  extends:
+    - .ruby_base
+    - .resource_limits_medium
+  script:
+    - bundle exec rubocop --format progress --format json --out rubocop-report.json
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - rubocop-report.json
+    reports:
+      codequality: rubocop-report.json

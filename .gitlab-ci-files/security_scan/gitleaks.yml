@@ -1,0 +1,30 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# Gitleaks Secret Detection Job
+#
+security:gitleaks:
+  stage: security_scan
+  extends:
+    - .security_base
+    - .default_resources
+  script:
+    # Install Go and build dependencies
+    - apt-get install -y --no-install-recommends golang-go make git ca-certificates
+    - go version
+    # Install gitleaks via go install
+    - |
+      export GOPATH=$(mktemp -d)
+      export PATH="$GOPATH/bin:$PATH"
+      go install github.com/gitleaks/gitleaks/v8@latest
+    # Run scan
+    - |
+      gitleaks detect --source . --config .gitleaks.toml --verbose --redact --no-git --report-format json --report-path gitleaks-report.json || true
+      gitleaks detect --source . --config .gitleaks.toml --verbose --redact --no-git
+  artifacts:
+    paths:
+      - gitleaks-report.json
+    reports:
+      secret_detection: gitleaks-report.json
+    when: always
+    expire_in: 30 days

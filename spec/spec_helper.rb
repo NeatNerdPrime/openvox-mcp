@@ -2,6 +2,27 @@
 # SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
 # frozen_string_literal: true
 
+# SimpleCov must be started before any application code is loaded
+require 'simplecov'
+require 'simplecov-cobertura'
+
+SimpleCov.start do
+  enable_coverage :branch
+  add_filter '/spec/'
+  add_filter '/vendor/'
+
+  add_group 'Core', 'lib/openvox_mcp'
+  add_group 'Governance', 'lib/openvox_mcp/governance'
+  add_group 'Transport', 'lib/openvox_mcp/transport'
+  add_group 'Plugins', 'lib/openvox_mcp/plugins'
+
+  # Generate both HTML and Cobertura (for CI)
+  formatter SimpleCov::Formatter::MultiFormatter.new([
+    SimpleCov::Formatter::HTMLFormatter,
+    SimpleCov::Formatter::CoberturaFormatter
+  ])
+end
+
 require 'bundler/setup'
 require 'openvox_mcp'
 require 'json'
