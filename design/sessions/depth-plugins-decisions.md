@@ -319,6 +319,64 @@ flowchart LR
     style FDB fill:#ff9,stroke:#333
 ```
 
+### P6: Error Messages Decision
+
+```mermaid
+flowchart TD
+    P6{P6: Error Format?}
+    P6 --> OPT_C["Option C enhanced:<br/>Annotated + swappable renderers"]
+
+    OPT_C --> ARCH["Architecture: Error Model → Renderer → Output"]
+
+    ARCH --> R1["AnnotatedText<br/>(default)"]
+    ARCH --> R2["JSON"]
+    ARCH --> R3["Graphviz DOT"]
+    ARCH --> R4["Mermaid"]
+    ARCH --> R5["SARIF (future)"]
+    ARCH --> R6["JUnit XML (future)"]
+
+    subgraph P6_SUB["Sub-decisions"]
+        P6A["P6a: Suggestions<br/>configurable<br/>default: deterministic"]
+        P6B["P6b: References<br/>configurable<br/>default: resource-uri"]
+        P6C["P6c: Multi-file<br/>primary + secondary<br/>+ waiver warning"]
+    end
+
+    OPT_C --> P6_SUB
+
+    subgraph GRAPHS["Error Graphs (v1)"]
+        G1["Type 1: Error relationship<br/>primary → secondary → affected"]
+        G2["Type 2: Pipeline flow<br/>passed → failed → skipped"]
+    end
+
+    OPT_C --> GRAPHS
+
+    style OPT_C fill:#9f9,stroke:#333,stroke-width:2px
+    style R3 fill:#9ff,stroke:#333
+    style R4 fill:#9ff,stroke:#333
+```
+
+### P6c: Multi-File Error with Waiver
+
+```mermaid
+flowchart TD
+    ERR{Error type?}
+
+    ERR -->|Single-file| SINGLE["Standard error output<br/>No waiver needed"]
+    ERR -->|Multi-file| MULTI["Primary + secondary locations"]
+
+    MULTI --> WAIVER["⚠ Advisory: may have<br/>downstream side effects<br/>or upstream causes"]
+
+    MULTI --> GRAPH["Embedded mermaid graph<br/>showing error relationships"]
+
+    WAIVER --> CONFIG{"--no-waiver?"}
+    CONFIG -->|yes| SUPPRESS["Waiver suppressed"]
+    CONFIG -->|no| SHOW["Waiver displayed"]
+
+    style MULTI fill:#ff9,stroke:#333,stroke-width:2px
+    style WAIVER fill:#ff9,stroke:#333
+    style GRAPH fill:#9ff,stroke:#333
+```
+
 ### Puppet Presence Resolution Chain
 
 ```mermaid
@@ -393,6 +451,10 @@ flowchart TD
 | **P5a** | PDK Support | **Not supported — migration away only** | Perforce product, uncertain future; VDK may replace (Issue #016) |
 | **P5b** | r10k Handling | **Puppetfile-only (conservative)** | Environment awareness deferred to community (Issue #019) |
 | **P5c** | Hiera Placement | **Split by concern** | Dev-time Hiera in puppet (facterdb-powered); production-time in server |
+| **P6** | Error Format | **Option C enhanced: annotated + swappable renderers** | Internal error model separated from rendering; change cost = near zero |
+| **P6a** | Fix Suggestions | **Configurable, default deterministic** | Three modes: deterministic, always (rule-based), never |
+| **P6b** | Documentation Refs | **Configurable, default via-resource-uri** | Self-contained MCP URIs (offline-safe); also always, when-available, never |
+| **P6c** | Multi-File Errors | **Primary + secondary with waiver** | Root cause + affected locations; advisory waiver on cross-file analysis |
 
 ### Additional Decisions
 
@@ -410,6 +472,9 @@ flowchart TD
 | **Incremental Testing** | Git-based convention mapping | --changed-only uses git diff; no custom state store |
 | **facterdb Hiera Lookup** | In puppet plugin | rspec-puppet + facterdb + rspec-puppet-facts; no server needed |
 | **PDK Migration** | Migration tool only | PDK not supported; only tooling to migrate away from it |
+| **Error Graphs** | Graphviz DOT + Mermaid (both v1) | Error relationship + pipeline flow; embedded in annotated text |
+| **Waiver Warning** | Configurable (--no-waiver) | Shown on multi-file errors and best-effort suggestions only |
+| **Renderer Architecture** | Swappable renderers | Text, JSON, DOT, Mermaid in v1; SARIF, JUnit XML future |
 
 ---
 
@@ -467,10 +532,10 @@ flowchart LR
 
 | Aspect | Value |
 |--------|-------|
-| **Last completed** | P5 (Integration Points) |
-| **Next question** | P6 (Error Messages) |
+| **Last completed** | P6 (Error Messages) |
+| **Next question** | P7 (Testing Integration) |
 | **Branch** | `feature/gitlab-cicd-enhanced` |
-| **Questions remaining** | P6-P8 (puppet), S1-S8 (server), M1-M8 (modules) |
+| **Questions remaining** | P7-P8 (puppet), S1-S8 (server), M1-M8 (modules) |
 
 ### Files Modified This Session
 
@@ -494,10 +559,10 @@ git pull
 # Read session state
 cat design/sessions/depth-plugins-design-session.md
 
-# Continue with P6:
-# P6a: Error fix suggestions
-# P6b: Documentation URL references
-# P6c: Multi-file error reporting
+# Continue with P7:
+# P7a: Test scaffolding tools
+# P7b: Test coverage analysis
+# P7c: Test fixture handling
 ```
 
 ### Pending Questions Overview
@@ -510,8 +575,8 @@ flowchart TD
         P3[P3 ✅]
         P4[P4 ✅]
         P5[P5 ✅]
-        P6[P6 ⏸️]
-        P7[P7 ⏳]
+        P6[P6 ✅]
+        P7[P7 ⏸️]
         P8[P8 ⏳]
     end
 
@@ -546,7 +611,8 @@ flowchart TD
     style P3 fill:#9f9
     style P4 fill:#9f9
     style P5 fill:#9f9
-    style P6 fill:#ff9
+    style P6 fill:#9f9
+    style P7 fill:#ff9
 ```
 
 **Legend**: ✅ Complete | ⏸️ Next | ⏳ Pending
@@ -577,6 +643,8 @@ flowchart TD
 
 10. **On Hiera with facterdb** (P5c): *"There is a thing called 'facterdb' that helps a lot in module development with hiera lookups... In the development of a module the hiera lookup resolution is just scoped into a mocked setup."*
 
+11. **On error graphs** (P6): *"I am having a brainfart and I believe there is an added value to be had when we can also generate a graph for visual representation in graphviz (so it can be read by low-level tools) and in mermaid (to enrich annotated text)."*
+
 ### Critical Thinking Applied
 
 The session included active challenges on:
@@ -593,4 +661,5 @@ The session included active challenges on:
 *P1-P3 completed: 2026-02-27 (primary workstation, Claude Opus 4.5)*
 *P4 completed: 2026-02-28 (secondary workstation, Claude Opus 4.6)*
 *P5 completed: 2026-02-28 (secondary workstation, Claude Opus 4.6)*
-*To be continued at P6 (Error Messages)*
+*P6 completed: 2026-02-28 (secondary workstation, Claude Opus 4.6)*
+*To be continued at P7 (Testing Integration)*

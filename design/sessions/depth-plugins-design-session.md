@@ -33,7 +33,7 @@ Each plugin inherits core governance from openvox-mcp (always loaded).
 
 ## Decision Log
 
-### openvox-mcp-puppet Decisions (P1-P5 COMPLETE)
+### openvox-mcp-puppet Decisions (P1-P6 COMPLETE)
 
 | Question | Decision | Rationale | Date |
 |----------|----------|-----------|------|
@@ -58,6 +58,11 @@ Each plugin inherits core governance from openvox-mcp (always loaded).
 | **P5a** | **PDK not supported — migration only** | Perforce product, uncertain future; VDK may replace; only migrate away | 2026-02-28 |
 | **P5b** | **Puppetfile-only (conservative)** | r10k environment awareness deferred to community discussion (Issue #019) | 2026-02-28 |
 | **P5c** | **Split by concern** | Puppet plugin: dev-time Hiera (syntax, structure, data, facterdb-powered lookup); Server plugin: production-time Hiera (backends, coverage, live lookup) | 2026-02-28 |
+| **P6** | **Option C enhanced: annotated text + swappable renderers** | Internal error model separated from rendering; format change cost = near zero | 2026-02-28 |
+| **P6a** | **Configurable, default deterministic** | Three modes: deterministic (default), always (pattern-matched), never; `always` uses rule-based suggestions not AI | 2026-02-28 |
+| **P6b** | **Configurable, default via-resource-uri** | Self-contained MCP resource URIs (offline-safe); also supports always, when-available, never | 2026-02-28 |
+| **P6c** | **Primary + secondary with waiver** | Multi-file errors show root cause + affected locations; advisory waiver on cross-file analysis | 2026-02-28 |
+| **Error graphs** | **Both types in v1: relationship + pipeline flow** | Mermaid embedded in annotated text; standalone DOT/Mermaid via --format flag | 2026-02-28 |
 
 ### Additional Decisions
 
@@ -71,6 +76,9 @@ Each plugin inherits core governance from openvox-mcp (always loaded).
 | **Unified check namespace** | `puppet/check_*` with meta-tool `puppet/check` | Flags: --quick, --full, --no-mutant, --changed-only --since=REF | 2026-02-28 |
 | **Incremental testing** | Git-based, convention-mapped | --changed-only uses git diff + Puppet path conventions; no custom state needed | 2026-02-28 |
 | **Hiera in puppet plugin** | facterdb-powered lookup simulation | rspec-puppet + facterdb + rspec-puppet-facts chain; no server needed | 2026-02-28 |
+| **Error model architecture** | Internal objects + swappable renderers | Format change = hours not days; separation of concerns | 2026-02-28 |
+| **Error graphs** | Graphviz DOT + Mermaid (both in v1) | Relationship graphs embedded in annotated text; pipeline flow for meta-tool | 2026-02-28 |
+| **Waiver warning** | On multi-file errors and best-effort suggestions | Configurable via --no-waiver; not shown on single-file errors | 2026-02-28 |
 
 ### Roadmap Items Identified
 
@@ -198,7 +206,84 @@ Meta-tool flags: `--quick` (1-2), `--full` (1-7), `--no-mutant`, `--changed-only
 
 ---
 
-## P6-P8: PENDING
+## P6: Error Messages — COMPLETE
+
+**Question**: How should error messages be formatted for AI consumption?
+
+### Error Format (confirmed: Option C enhanced)
+
+Internal error model separated from rendering. Renderers are swappable:
+
+| Renderer | Format | Status |
+|----------|--------|--------|
+| Annotated text | Human-readable with line context | v1 (default) |
+| JSON | Structured data | v1 |
+| Graphviz DOT | Machine-readable graph | v1 |
+| Mermaid | Embeddable graph (GitHub/GitLab markdown) | v1 |
+| SARIF | Static analysis standard | Future |
+| JUnit XML | CI-compatible | Future |
+
+Format change cost: **near zero** — renderers are independent of error collection.
+Adding a new renderer is hours, not days.
+
+### Fix Suggestions (P6a: configurable, default deterministic)
+
+| Mode | Flag | Behaviour |
+|------|------|-----------|
+| `deterministic` (default) | `--suggestions=deterministic` | Only unambiguous, tool-provided fixes |
+| `always` | `--suggestions=always` | Best-effort suggestions (pattern-matched, may be wrong) |
+| `never` | `--suggestions=never` | Error only, no suggestions |
+
+The `always` mode uses rule-based suggestions (puppet-lint --fix, rubocop auto-correct,
+deprecation database). NOT the deferred AI suggestions from P3c.
+
+### Documentation URLs (P6b: configurable, default resource URI)
+
+| Mode | Flag | Behaviour |
+|------|------|-----------|
+| `via-resource-uri` (default) | `--references=resource-uri` | MCP resource URIs (self-contained, works offline) |
+| `always` | `--references=always` | External documentation URLs |
+| `when-available` | `--references=when-available` | URL only if the rule has a doc page |
+| `never` | `--references=never` | No references |
+
+### Multi-File Errors (P6c: primary + secondary with waiver)
+
+Errors that span multiple files use primary + secondary locations with a waiver warning:
+
+```
+ERROR [primary] manifests/webserver.pp:5
+  Class 'apache' not found in module dependencies
+
+  Related locations:
+    - manifests/vhost.pp:12 (includes apache::vhost)
+    - manifests/service.pp:3 (requires Class['apache'])
+
+  ⚠ Advisory: This analysis may have additional downstream side effects
+    or upstream causes not captured here. Cross-file analysis is
+    inherently best-effort. Verify the full dependency chain before
+    applying fixes.
+
+  Reference: openvox://puppet/check-rules/missing-dependency
+```
+
+Waiver scoping:
+- Single-file errors: no waiver
+- Multi-file errors: waiver shown
+- `--suggestions=always`: waiver shown
+- `--no-waiver` flag to disable
+
+### Error Relationship Graphs (both types in v1)
+
+**Type 1: Error relationship graph** — shows primary → secondary → affected files
+for multi-file errors. Embedded as mermaid block in annotated text output.
+Available as standalone DOT or Mermaid via `--format=dot` / `--format=mermaid`.
+
+**Type 2: Pipeline flow graph** — shows check pipeline status
+(passed/failed/skipped). Included when running the meta-tool `puppet/check`.
+
+---
+
+## P7-P8: PENDING
 
 *(Questions prepared in original questionnaire document)*
 
@@ -218,11 +303,11 @@ Meta-tool flags: `--quick` (1-2), `--full` (1-7), `--no-mutant`, `--changed-only
 
 ## Session Resume Point
 
-**Last completed**: P5 (Integration Points) for openvox-mcp-puppet
-**Next question**: P6 (Error Messages)
-**Questions remaining**: P6-P8 (puppet), S1-S8 (server), M1-M8 (modules)
+**Last completed**: P6 (Error Messages) for openvox-mcp-puppet
+**Next question**: P7 (Testing Integration)
+**Questions remaining**: P7-P8 (puppet), S1-S8 (server), M1-M8 (modules)
 
-To resume: Continue with P6a, P6b, P6c, then proceed to P7.
+To resume: Continue with P7a, P7b, P7c, then proceed to P8.
 
 ---
 
@@ -230,3 +315,4 @@ To resume: Continue with P6a, P6b, P6c, then proceed to P7.
 *Workstation: secondary (converged from primary workstation session)*
 *P4 completed with bidirectional validation design (Issue #017)*
 *P5 completed with expanded tool list, unified namespace, mutation testing, Hiera split*
+*P6 completed with annotated output, swappable renderers, error graphs (DOT + Mermaid)*
