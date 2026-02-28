@@ -80,44 +80,56 @@ Each plugin inherits core governance from openvox-mcp (always loaded).
 
 ---
 
-## P4: Puppet Version Support — PENDING
+## P4: Puppet Version Support — COMPLETE
 
 **Question**: Which Puppet versions should the plugin support?
 
-### Version Matrix
+### Version Matrix (confirmed)
 
-| Version | Release | EOL | Proposed Support |
-|---------|---------|-----|------------------|
+| Version | Release | EOL | Support Level |
+|---------|---------|-----|---------------|
+| OpenVox Puppet 9 | TBD | — | Via `--upcoming` flag (forward validation) |
 | Puppet 8 / OpenVox | 2023 | — | Full |
 | Puppet 7 | 2020 | 2026 | Full |
-| Puppet 6 | 2018 | 2023 | Limited |
+| Puppet 6 | 2018 | 2023 | Limited (syntax only) |
 | Puppet 5 | 2017 | 2021 | None |
 
-### Sub-questions
+### Bidirectional Validation
 
-**P4a**: Should version detection be automatic or configurable?
+The plugin supports both backward and forward validation:
 
-| Option | Description | Trade-off |
-|--------|-------------|-----------|
-| Auto | Detect from metadata | Convenient, may guess wrong |
-| Config | User specifies | Explicit, more work |
-| Both | Auto with override | Flexible, complex |
+- **Backward** (default): validates against current/established version
+- **Forward** (`--upcoming` flag): validates against next major version
 
-**P4b**: How handle version-specific features (deferred functions, etc.)?
+Forward validation flips the polarity: deprecation warnings become errors (will break),
+and unknown features become warnings (available in next version).
 
-| Option | Description | Trade-off |
-|--------|-------------|-----------|
-| Error if unsupported | Strict | May block valid code |
-| Warning | Flag it | Balanced |
-| Document only | Show in docs | May miss issues |
+Implementation: binary selector (low cost) + deprecation database (medium cost).
+See Issue #017 for full analysis.
 
-**P4c**: Should migration guidance from older versions be included?
+### Sub-decisions
 
-| Option | Description | Trade-off |
-|--------|-------------|-----------|
-| Yes, integrated | Part of validation | Helpful, scope creep |
-| Yes, separate tool | Dedicated migration | Clear separation |
-| No | Out of scope | Simpler, less value |
+**P4a**: Config first, auto-detect fallback
+
+User-specified configuration takes priority. If no config is found, the plugin
+auto-detects from metadata.json or the Puppet binary.
+
+**Note**: This amends P1a (which originally said "auto-detect + configurable fallback").
+The reversal is deliberate — explicit user intent should always take priority over
+auto-detection. P1a is hereby amended to match P4a.
+
+**P4b**: Error + fail with deterministic version guidance
+
+Version-specific feature mismatches are errors. The plugin provides an immediate
+improvement path via a curated deprecation database (e.g., "feature X requires
+version Y; migrate to Z"). This is a deterministic table lookup, NOT the AI
+resolution suggestions deferred in P3c.
+
+**P4c**: Yes, as a separate tool
+
+Migration guidance is a deliberate, intentional action — not a side effect of
+validation. A dedicated migration tool ensures the user consciously chooses to
+migrate. Validation applies only to the targeted version.
 
 ---
 
@@ -141,13 +153,14 @@ Each plugin inherits core governance from openvox-mcp (always loaded).
 
 ## Session Resume Point
 
-**Last completed**: P3 (Validation Depth) for openvox-mcp-puppet
-**Next question**: P4 (Puppet Version Support)
-**Questions remaining**: P4-P8 (puppet), S1-S8 (server), M1-M8 (modules)
+**Last completed**: P4 (Puppet Version Support) for openvox-mcp-puppet
+**Next question**: P5 (Integration Points)
+**Questions remaining**: P5-P8 (puppet), S1-S8 (server), M1-M8 (modules)
 
-To resume: Continue with P4a, P4b, P4c, then proceed to P5.
+To resume: Continue with P5a, P5b, P5c, then proceed to P6.
 
 ---
 
-*Session paused: 2026-02-27*
-*Reason: Precautionary save due to filesystem watch error*
+*Session resumed: 2026-02-28*
+*Workstation: secondary (converged from primary workstation session)*
+*P4 completed with bidirectional validation design (Issue #017)*

@@ -1,8 +1,8 @@
 # Depth Plugins — Comprehensive Decision Record
 
 **Session Date**: 2026-02-27
-**Status**: IN PROGRESS — Paused at P4
-**Participants**: Hugo Antonio Sepulveda Manriquez (project lead), Claude Opus 4.5 (AI)
+**Status**: IN PROGRESS — Paused at P5
+**Participants**: Hugo Antonio Sepulveda Manriquez (project lead), Claude Opus 4.5 (AI, P1-P3), Claude Opus 4.6 (AI, P4)
 
 ---
 
@@ -190,6 +190,55 @@ flowchart TD
     style BEAKER fill:#9f9,stroke:#333,stroke-width:2px
 ```
 
+### P4: Version Support Decision
+
+```mermaid
+flowchart TD
+    P4{P4: Version Support?}
+    P4 --> MATRIX[Version Matrix]
+
+    MATRIX --> P8["Puppet 8 / OpenVox: Full"]
+    MATRIX --> P7["Puppet 7: Full"]
+    MATRIX --> P6["Puppet 6: Limited (syntax)"]
+    MATRIX --> P9["Puppet 9 (upcoming): Via flag"]
+
+    P9 --> BIDIR{Bidirectional Validation}
+    BIDIR --> BACK["Backward (default)<br/>Validate against current"]
+    BIDIR --> FWD["Forward (--upcoming)<br/>Validate against next major"]
+
+    FWD --> FLIP["Polarity flip:<br/>deprecations → errors<br/>new features → warnings"]
+
+    FLIP --> IMPL["Implementation:<br/>Binary selector + Deprecation DB"]
+
+    subgraph P4_SUB["Sub-decisions"]
+        P4A["P4a: Config first<br/>auto-detect fallback<br/>(amends P1a)"]
+        P4B["P4b: Error + fail<br/>deterministic guidance<br/>(deprecation DB lookup)"]
+        P4C["P4c: Migration =<br/>separate tool<br/>(deliberate action)"]
+    end
+
+    IMPL --> P4_SUB
+
+    style P9 fill:#ff9,stroke:#333,stroke-width:2px
+    style BIDIR fill:#9f9,stroke:#333,stroke-width:2px
+    style FLIP fill:#9ff,stroke:#333
+```
+
+### P1a Amendment
+
+```mermaid
+flowchart LR
+    ORIGINAL["P1a original:<br/>Auto-detect first,<br/>config overrides"]
+
+    ORIGINAL --> CONTRADICTION["P4a contradiction:<br/>Config first,<br/>auto-detect fallback"]
+
+    CONTRADICTION --> RESOLUTION["Resolution:<br/>P1a AMENDED to match P4a"]
+
+    RESOLUTION --> FINAL["Final: Config first,<br/>auto-detect only when<br/>no config present"]
+
+    style ORIGINAL fill:#f99,stroke:#333
+    style FINAL fill:#9f9,stroke:#333
+```
+
 ### Puppet Presence Resolution Chain
 
 ```mermaid
@@ -245,7 +294,7 @@ flowchart TD
 | # | Question | Decision | Rationale |
 |---|----------|----------|-----------|
 | **P1** | Tool Scope | **Option C: Full 8+ tools** | V1 "banger"; depth over breadth; no compromise |
-| **P1a** | Version Detection | **Auto-detect + configurable fallback** | Auto from metadata; user can pin; recommend latest |
+| **P1a** | Version Detection | **~~Auto-detect + configurable fallback~~ AMENDED: Config first, auto-detect fallback** | Explicit user intent takes priority; amended by P4a |
 | **P1b** | Puppet Installation | **Required** | Guarantees custom type discovery; clear expectation |
 | **P1c** | Deprecation Handling | **Warning** | By definition: works now, stops later; allows migration |
 | **P2** | Resources | **All proposed + custom** | Comprehensive coverage of all Puppet implementation possibilities |
@@ -256,6 +305,10 @@ flowchart TD
 | **P3a** | Tool Separation | **Separated by default, configurable** | Fine control + chaining convenience |
 | **P3b** | Puppet Presence | **Required (binary OR container)** | Flexibility in how Puppet is present |
 | **P3c** | Missing Dependencies | **Error + fail immediately** | Strict; AI suggestions deferred to roadmap |
+| **P4** | Version Support | **Matrix confirmed + bidirectional validation** | Puppet 7-8 full, Puppet 6 limited, Puppet 9 via --upcoming flag |
+| **P4a** | Version Detection Priority | **Config first, auto-detect fallback** | Amends P1a; explicit intent > convenience; auto-detect only when no config |
+| **P4b** | Version Feature Mismatch | **Error + fail with deterministic guidance** | Improvement path via curated deprecation database; NOT AI suggestions (distinct from P3c) |
+| **P4c** | Migration Guidance | **Yes, separate tool** | Migration is deliberate; validation applies only to targeted version |
 
 ### Additional Decisions
 
@@ -265,6 +318,8 @@ flowchart TD
 | **Voxbox Fallback** | Limited mode with explicit warning | "Results may vary"; recommend full dev kit |
 | **Runtime Indexing** | Background with TTY spinner | Configurable; 30s acceptable for large repos |
 | **AI Resolution Suggestions** | Roadmap (post-v1) | Too ambitious for v1; core = error + fail |
+| **Bidirectional Validation** | Binary selector + deprecation database | Forward validation via --upcoming flag; Issue #017 |
+| **Speculative Validation** | Out of scope | No guessing about unreleased versions; requires installed binary |
 
 ---
 
@@ -287,6 +342,7 @@ gantt
 |------|-------------|--------|--------|
 | AI Resolution Suggestions | Suggest modules/fixes for dependency errors | v2+ | Identified |
 | VDK Integration | Vox Development Kit integration point | TBD | Design issue #016 |
+| Bidirectional Validation | Forward validation via --upcoming flag + deprecation DB | v1 | Design issue #017 |
 
 ---
 
@@ -320,10 +376,10 @@ flowchart LR
 
 | Aspect | Value |
 |--------|-------|
-| **Last completed** | P3 (Validation Depth) |
-| **Next question** | P4 (Puppet Version Support) |
+| **Last completed** | P4 (Puppet Version Support) |
+| **Next question** | P5 (Integration Points) |
 | **Branch** | `feature/gitlab-cicd-enhanced` |
-| **Questions remaining** | P4-P8 (puppet), S1-S8 (server), M1-M8 (modules) |
+| **Questions remaining** | P5-P8 (puppet), S1-S8 (server), M1-M8 (modules) |
 
 ### Files Modified This Session
 
@@ -332,6 +388,8 @@ flowchart LR
 | `design/sessions/depth-plugins-design-session.md` | Live session document |
 | `design/sessions/depth-plugins-decisions.md` | This comprehensive record |
 | `conf/behaviour/knowledge-cutoff-awareness.yml` | Behaviour config |
+| `design/issues/016-vox-development-kit-integration.md` | VDK design issue |
+| `design/issues/017-bidirectional-version-validation.md` | Bidirectional validation design issue |
 
 ### To Resume on Another Workstation
 
@@ -345,10 +403,10 @@ git pull
 # Read session state
 cat design/sessions/depth-plugins-design-session.md
 
-# Continue with P4:
-# P4a: Version detection
-# P4b: Version-specific features
-# P4c: Migration guidance
+# Continue with P5:
+# P5a: PDK required or optional
+# P5b: r10k environment handling
+# P5c: Hiera validation placement
 ```
 
 ### Pending Questions Overview
@@ -359,8 +417,8 @@ flowchart TD
         P1[P1 ✅]
         P2[P2 ✅]
         P3[P3 ✅]
-        P4[P4 ⏸️]
-        P5[P5 ⏳]
+        P4[P4 ✅]
+        P5[P5 ⏸️]
         P6[P6 ⏳]
         P7[P7 ⏳]
         P8[P8 ⏳]
@@ -395,7 +453,8 @@ flowchart TD
     style P1 fill:#9f9
     style P2 fill:#9f9
     style P3 fill:#9f9
-    style P4 fill:#ff9
+    style P4 fill:#9f9
+    style P5 fill:#ff9
 ```
 
 **Legend**: ✅ Complete | ⏸️ Next | ⏳ Pending
@@ -416,6 +475,10 @@ flowchart TD
 
 5. **On Beaker vs Litmus**: *"Ever since cfgmgmtcamp 2026 it seemed to be the consensus that 'beaker' gained favor in the voxpupuli community."*
 
+6. **On version detection priority** (P4a): *"Both, but reverse the order, so config first and if no config is found fallback to auto-detect."*
+
+7. **On migration as separate tool** (P4c): *"Migrating to a newer version must be a well intended action. Validation should only be applied to the version it is targeted to."*
+
 ### Critical Thinking Applied
 
 The session included active challenges on:
@@ -429,5 +492,6 @@ The session included active challenges on:
 ---
 
 *Document generated: 2026-02-27*
-*Session paused for breakfast*
-*To be continued at P4 (Puppet Version Support)*
+*P1-P3 completed: 2026-02-27 (primary workstation, Claude Opus 4.5)*
+*P4 completed: 2026-02-28 (secondary workstation, Claude Opus 4.6)*
+*To be continued at P5 (Integration Points)*
