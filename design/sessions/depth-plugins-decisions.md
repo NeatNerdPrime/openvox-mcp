@@ -1,8 +1,8 @@
 # Depth Plugins — Comprehensive Decision Record
 
 **Session Date**: 2026-02-27
-**Status**: IN PROGRESS — Paused at P5
-**Participants**: Hugo Antonio Sepulveda Manriquez (project lead), Claude Opus 4.5 (AI, P1-P3), Claude Opus 4.6 (AI, P4)
+**Status**: IN PROGRESS — Paused at P7c
+**Participants**: Hugo Antonio Sepulveda Manriquez (project lead), Claude Opus 4.5 (AI, P1-P3), Claude Opus 4.6 (AI, P4-P7)
 
 ---
 
@@ -377,6 +377,91 @@ flowchart TD
     style GRAPH fill:#9ff,stroke:#333
 ```
 
+### P7: Testing Integration Decision
+
+```mermaid
+flowchart TD
+    P7{P7: Testing Integration?}
+
+    P7 --> P7A{P7a: Test Scaffolding?}
+    P7 --> P7B{P7b: Coverage Analysis?}
+    P7 --> P7C{P7c: Fixture Handling?}
+
+    P7A --> SCAFFOLD["Full scaffolding +<br/>mutation gate"]
+    SCAFFOLD --> AST["Puppet::Pops::Parser<br/>→ AST extraction"]
+    AST --> GEN["Generate complete<br/>rspec-puppet specs"]
+    GEN --> MUTANT["Score with mutant<br/>(mutation quality gate)"]
+
+    P7B --> REPORT["Combined report<br/>4 metrics"]
+    REPORT --> M1["SimpleCov<br/>line/branch"]
+    REPORT --> M2["Manifest coverage<br/>(AST-based)"]
+    REPORT --> M3["Resource coverage<br/>(catalog-based)"]
+    REPORT --> M4["Mutation score<br/>(mutant)"]
+
+    P7C --> FIXTURE["Option B: validate + generate"]
+    FIXTURE --> VAL["Validate .fixtures.yml<br/>vs metadata.json"]
+    FIXTURE --> GEN["Generate from metadata<br/>(explicit action)"]
+    FIXTURE --> NOPE["Option C (transitive)<br/>deferred to VDK"]
+
+    style SCAFFOLD fill:#9f9,stroke:#333,stroke-width:2px
+    style REPORT fill:#9f9,stroke:#333,stroke-width:2px
+    style FIXTURE fill:#9f9,stroke:#333,stroke-width:2px
+    style NOPE fill:#f99,stroke:#333
+```
+
+### P7a: AST-Driven Spec Generation Pipeline
+
+```mermaid
+flowchart LR
+    MANIFEST["Puppet manifest<br/>(*.pp)"] --> PARSER["Puppet::Pops::Parser<br/>EvaluatingParser"]
+
+    PARSER --> AST["AST nodes"]
+
+    AST --> EXTRACT["Extract:<br/>classes, defined types,<br/>resources, params,<br/>relationships, conditionals"]
+
+    EXTRACT --> GENERATE["Generate rspec-puppet:<br/>contain_*, with_*,<br/>that_requires,<br/>that_notifies"]
+
+    GENERATE --> MUTANT_GATE["Mutation gate:<br/>mutant scores specs"]
+
+    MUTANT_GATE --> PASS{Score acceptable?}
+    PASS -->|Yes| DONE["✅ Specs validated"]
+    PASS -->|No| GAPS["⚠ Test gaps identified<br/>surviving mutations reported"]
+
+    style MANIFEST fill:#ff9,stroke:#333
+    style DONE fill:#9f9,stroke:#333
+    style GAPS fill:#f99,stroke:#333
+```
+
+### P8: Documentation Decision
+
+```mermaid
+flowchart TD
+    P8{P8: Documentation?}
+
+    P8 --> P8A{P8a: Worked Examples?}
+    P8 --> P8B{P8b: Versioning?}
+    P8 --> P8C{P8c: Resource Detail?}
+
+    P8A --> EXEC["Executable + CI-tested<br/>Path A: custom Rake task"]
+    EXEC --> KRAM["kramdown (runtime dep)<br/>extract tagged code blocks"]
+    EXEC --> RUBMD["rubocop-md (dev dep)<br/>lint Ruby in markdown"]
+    EXEC --> FIXT["spec/fixtures/examples/<br/>single source of truth"]
+
+    P8B --> RESEARCH["Research: 78 releases<br/>7.0.0 → 8.25.0"]
+    RESEARCH --> STABLE["Zero changes:<br/>89 functions, 16 types,<br/>37 data types, 53 legacy"]
+    STABLE --> SINGLE["Single docs +<br/>inline annotations"]
+    SINGLE --> CAVEAT["⚠ Caveat: revisit if<br/>OpenVox diverges aggressively"]
+
+    P8C --> FULL["Option C: full reference<br/>runtime-generated"]
+    FULL --> PUPPET_DESC["puppet describe &lt;type&gt;<br/>at runtime"]
+    FULL --> ALWAYS["Always matches<br/>installed version"]
+
+    style EXEC fill:#9f9,stroke:#333,stroke-width:2px
+    style SINGLE fill:#9f9,stroke:#333,stroke-width:2px
+    style FULL fill:#9f9,stroke:#333,stroke-width:2px
+    style CAVEAT fill:#ff9,stroke:#333
+```
+
 ### Puppet Presence Resolution Chain
 
 ```mermaid
@@ -455,6 +540,14 @@ flowchart TD
 | **P6a** | Fix Suggestions | **Configurable, default deterministic** | Three modes: deterministic, always (rule-based), never |
 | **P6b** | Documentation Refs | **Configurable, default via-resource-uri** | Self-contained MCP URIs (offline-safe); also always, when-available, never |
 | **P6c** | Multi-File Errors | **Primary + secondary with waiver** | Root cause + affected locations; advisory waiver on cross-file analysis |
+| **P7** | Testing Integration | **Full scaffolding + mutation gate + combined coverage** | AST-driven spec generation, mutant quality gate, 4-metric unified report |
+| **P7a** | Test Scaffolding | **Full scaffolding + mutation gate** | Puppet::Pops::Parser verified (all 8 claims TRUE); generate complete rspec-puppet from AST |
+| **P7b** | Test Coverage | **Combined report with 4 metrics** | SimpleCov line/branch, manifest coverage, resource coverage, mutation score |
+| **P7c** | Test Fixtures | **Option B: validate + generate** | Validate .fixtures.yml vs metadata.json; generate from metadata; transitive resolution deferred to VDK |
+| **P8** | Documentation | **Expanded list + executable examples** | 8 documents; worked examples CI-tested via custom Rake task with kramdown |
+| **P8a** | Worked Examples | **Yes, executable + CI-tested (Path A)** | Custom Rake (kramdown + rubocop-md); no viable Ruby doctest gem; A+B hybrid fixture approach |
+| **P8b** | Doc Versioning | **Single docs with inline annotations** | 78 releases analyzed: zero language surface changes; revisit if OpenVox diverges aggressively |
+| **P8c** | Resource Type Detail | **Option C: full reference, runtime-generated** | `puppet describe` at runtime; eliminates versioning for types; always matches installed binary |
 
 ### Additional Decisions
 
@@ -475,6 +568,19 @@ flowchart TD
 | **Error Graphs** | Graphviz DOT + Mermaid (both v1) | Error relationship + pipeline flow; embedded in annotated text |
 | **Waiver Warning** | Configurable (--no-waiver) | Shown on multi-file errors and best-effort suggestions only |
 | **Renderer Architecture** | Swappable renderers | Text, JSON, DOT, Mermaid in v1; SARIF, JUnit XML future |
+| **Puppet::Pops::Parser** | All 8 claims verified TRUE | parse_string/file, ResourceExpression, Parameter, HostClassDefinition, conditionals, relationships, Visitor pattern |
+| **AST-driven scaffolding** | Full spec generation from manifest AST | Mechanical extraction of classes, resources, params, relationships, conditionals → rspec-puppet |
+| **4-metric coverage** | Unified report | SimpleCov + manifest + resource + mutation = comprehensive quality picture |
+| **Fixture generation** | Validate + generate (Option B) | metadata.json → .fixtures.yml; transitive resolution (Option C) deferred to VDK (Issue #016) |
+| **Fixture merge behaviour** | Merge-not-overwrite | Hand-crafted entries preserved; removed deps flagged not deleted; consistent with P4a |
+| **Executable documentation** | Custom Rake task (Path A) | kramdown for extraction, rubocop-md for linting, RSpec for assertions; no dead-gem deps |
+| **Ruby doctest gap** | No viable gem exists | yard-doctest (YARD only), goodread (dead 2017), markdown_exec (no assertions); custom = best path |
+| **Doc gemspec additions** | kramdown (runtime) + rubocop-md (dev) | Only dependencies needed for executable doc testing |
+| **Resource type docs** | Runtime-generated from Puppet binary | `puppet describe` + custom formatting; includes custom types; no static maintenance |
+| **Language stability** | Verified: zero surface changes across 78 releases | 89 functions, 16 types, 37 data types, 53 legacy funcs — identical 7.0→8.25 |
+| **Major version boundary** | Changed defaults, not language | strict, strict_variables, legacy facts, Hiera 3 — behavioural, not syntactic |
+| **OpenVox divergence caveat** | Revisit if language surface changes | Trigger: any addition/removal of functions, types, data types, or syntax |
+| **Reference doc generation** | Puppet uses `rakelib/generate_references.rake` | ERB templates, `puppet doc -r`, `puppet-strings`; no version logic; canonical `/puppet/latest/` |
 
 ---
 
@@ -532,10 +638,10 @@ flowchart LR
 
 | Aspect | Value |
 |--------|-------|
-| **Last completed** | P6 (Error Messages) |
-| **Next question** | P7 (Testing Integration) |
+| **Last completed** | P8c (Resource Type Detail) — **openvox-mcp-puppet COMPLETE** |
+| **Next question** | S1 (openvox-mcp-server: Tool Scope) |
 | **Branch** | `feature/gitlab-cicd-enhanced` |
-| **Questions remaining** | P7-P8 (puppet), S1-S8 (server), M1-M8 (modules) |
+| **Questions remaining** | S1-S8 (server), M1-M8 (modules) |
 
 ### Files Modified This Session
 
@@ -576,8 +682,8 @@ flowchart TD
         P4[P4 ✅]
         P5[P5 ✅]
         P6[P6 ✅]
-        P7[P7 ⏸️]
-        P8[P8 ⏳]
+        P7[P7 ✅]
+        P8[P8 ✅]
     end
 
     subgraph SERVER["openvox-mcp-server"]
@@ -612,7 +718,9 @@ flowchart TD
     style P4 fill:#9f9
     style P5 fill:#9f9
     style P6 fill:#9f9
-    style P7 fill:#ff9
+    style P7 fill:#9f9
+    style P8 fill:#9f9
+    style S1 fill:#ff9
 ```
 
 **Legend**: ✅ Complete | ⏸️ Next | ⏳ Pending
@@ -645,6 +753,18 @@ flowchart TD
 
 11. **On error graphs** (P6): *"I am having a brainfart and I believe there is an added value to be had when we can also generate a graph for visual representation in graphviz (so it can be read by low-level tools) and in mermaid (to enrich annotated text)."*
 
+12. **On test scaffolding feasibility** (P7a): *"I'm not that convinced, how will the 'scaffolding + mutation gate' be able to generate specs that are representative of manifests contents?"*
+
+13. **On parser verification** (P7a): *"Full scaffolding + mutation gate, this is the killer feature, however only do this if and only if the claims about the Puppet::Pops::Parser::EvaluatingParser is verified."*
+
+14. **On combined coverage** (P7b): *"Combined report, all four metrics, solid choice, and I love it that previous answers are coming together consistently."*
+
+15. **On fixture transitive resolution** (P7c): *"Option B makes total sense. Option C could be revisited if and only if the 'VDK' kicks off but that is now still a BIG IF."*
+
+16. **On doc versioning research** (P8b): *"The case against single docs with annotation is that the puppet documentation itself is generated based on the codebase, and thus it is versioned by nature. I have to admit/backtrack on the statement that the puppet language changes on major versions only."*
+
+17. **On research results** (P8b): *"The data is clear, single docs with inline annotations. Record it, also record the caveat for in the future and when it would diverge more aggressively."*
+
 ### Critical Thinking Applied
 
 The session included active challenges on:
@@ -662,4 +782,7 @@ The session included active challenges on:
 *P4 completed: 2026-02-28 (secondary workstation, Claude Opus 4.6)*
 *P5 completed: 2026-02-28 (secondary workstation, Claude Opus 4.6)*
 *P6 completed: 2026-02-28 (secondary workstation, Claude Opus 4.6)*
-*To be continued at P7 (Testing Integration)*
+*P7 completed: 2026-02-28 (secondary workstation, Claude Opus 4.6)*
+*P8 completed: 2026-02-28 (secondary workstation, Claude Opus 4.6)*
+***openvox-mcp-puppet: ALL DECISIONS COMPLETE (P1-P8, 26 decisions)***
+*To be continued at S1 (openvox-mcp-server)*

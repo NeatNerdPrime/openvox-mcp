@@ -1,6 +1,6 @@
 # Depth Plugins — Design Session
 
-**Status**: IN PROGRESS — Paused at P4
+**Status**: IN PROGRESS — Puppet plugin COMPLETE, Server plugin next
 **Date started**: 2026-02-27
 **Participants**: Hugo Antonio Sepulveda Manriquez (project lead), Claude Opus 4.5 (AI design assistant)
 **Method**: Interactive Q&A dialog with critical challenge on each decision
@@ -63,6 +63,14 @@ Each plugin inherits core governance from openvox-mcp (always loaded).
 | **P6b** | **Configurable, default via-resource-uri** | Self-contained MCP resource URIs (offline-safe); also supports always, when-available, never | 2026-02-28 |
 | **P6c** | **Primary + secondary with waiver** | Multi-file errors show root cause + affected locations; advisory waiver on cross-file analysis | 2026-02-28 |
 | **Error graphs** | **Both types in v1: relationship + pipeline flow** | Mermaid embedded in annotated text; standalone DOT/Mermaid via --format flag | 2026-02-28 |
+| **P7** | **Testing integration** | Full scaffolding + mutation gate + combined coverage report | 2026-02-28 |
+| **P7a** | **Full scaffolding + mutation gate** | Generate complete rspec-puppet from AST; validate with mutant; Puppet::Pops::Parser verified | 2026-02-28 |
+| **P7b** | **Combined report with 4 metrics** | SimpleCov line/branch, manifest coverage, resource coverage, mutation score | 2026-02-28 |
+| **P7c** | **Option B: validate + generate** | Validate .fixtures.yml vs metadata.json; generate from metadata; Option C deferred to VDK | 2026-02-28 |
+| **P8** | **Expanded doc list + executable examples** | 8 documents; worked examples CI-tested via custom Rake task | 2026-02-28 |
+| **P8a** | **Yes, executable + CI-tested (Path A)** | Custom Rake task with kramdown + rubocop-md; no viable Ruby doctest gem exists | 2026-02-28 |
+| **P8b** | **Single docs with inline annotations** | 78 releases analyzed: zero language surface changes; versioned trees not warranted | 2026-02-28 |
+| **P8c** | **Option C: full reference, runtime-generated** | Full detail from `puppet describe`; runtime = always accurate for installed version | 2026-02-28 |
 
 ### Additional Decisions
 
@@ -283,9 +291,199 @@ Available as standalone DOT or Mermaid via `--format=dot` / `--format=mermaid`.
 
 ---
 
-## P7-P8: PENDING
+## P7: Testing Integration — IN PROGRESS
 
-*(Questions prepared in original questionnaire document)*
+**Question**: How should the plugin support Puppet testing workflows?
+
+### P7a: Test Scaffolding — Full scaffolding + mutation gate (confirmed)
+
+The plugin generates complete rspec-puppet specs from manifest AST analysis,
+then validates their quality via mutation testing.
+
+**How it works**:
+
+1. Parse manifest with `Puppet::Pops::Parser::EvaluatingParser`
+2. Walk AST to extract: classes, defined types, resources, parameters, relationships, conditionals
+3. Generate rspec-puppet specs covering:
+   - Resource existence (`contain_<type>`)
+   - Parameter values (`with_<param>`)
+   - Relationship chains (`that_requires`, `that_notifies`)
+   - Conditional branches (positive + negative cases)
+   - Template rendering (ERB/EPP)
+4. Score generated specs with mutant (mutation testing quality gate)
+5. Report mutation survival rate — surviving mutations = test gaps
+
+**Puppet::Pops::Parser verification**: All 8 capability claims verified TRUE by
+research agent analysis of the OpenVox Puppet source code. Key findings:
+
+| Claim | Verified | Source |
+|-------|----------|--------|
+| `parse_string(s)` method | TRUE | `evaluating_parser.rb` |
+| `parse_file(file)` method | TRUE | `evaluating_parser.rb` |
+| Resource extraction via `ResourceExpression` | TRUE | `ast.rb` |
+| Parameter access via `Parameter` nodes | TRUE | `ast.rb` |
+| Class/defined type via `HostClassDefinition` | TRUE | `ast.rb` |
+| Conditional branching (`IfExpression`, `CaseExpression`) | TRUE | `ast.rb` |
+| Relationship access (`RelationshipExpression`) | TRUE | `ast.rb` |
+| Visitor pattern for traversal | TRUE | `visitor.rb` |
+
+All nodes support `_pcore_contents` (direct children) and `_pcore_all_contents`
+(recursive traversal).
+
+### P7b: Test Coverage — Combined report with 4 metrics (confirmed)
+
+A unified coverage report combining all four metrics:
+
+| Metric | Source | What it measures |
+|--------|--------|-----------------|
+| Line/branch coverage | SimpleCov | Ruby code path execution |
+| Manifest coverage | Custom (AST-based) | Which manifests have specs |
+| Resource coverage | Custom (catalog-based) | Which resources are tested |
+| Mutation score | mutant | Test behavioural quality |
+
+All four metrics appear in a single report. This is consistent with the
+unified `puppet/check_*` namespace — the meta-tool `puppet/check` can
+include coverage in its `--full` output.
+
+### P7c: Test Fixtures — DECIDED (Option B: validate + generate)
+
+**Question**: How should the plugin handle test fixtures?
+
+**Decision**: Validation + generation (Option B). The plugin validates `.fixtures.yml`
+against `metadata.json` and can generate/regenerate fixtures from metadata dependencies.
+
+**What validation checks**:
+- Missing fixture for declared dependency
+- Fixture for undeclared dependency (warning, not error — may be intentional)
+- Version mismatch between fixture ref and metadata version range
+- Duplicate or conflicting fixtures
+
+**What generation does**:
+- Parses `metadata.json` dependencies → emits `.fixtures.yml` entries
+- One-way sync: metadata → fixtures
+- Generation is an explicit action (consistent with P4c: migration = deliberate)
+
+**What is NOT in scope (v1)**:
+- Transitive dependency resolution (Option C) — deferred, may revisit if VDK proceeds
+- Transitive resolution is r10k/Puppetfile territory (consistent with P5b)
+
+**Preservation behaviour**: Merge-not-overwrite (confirmed)
+- Entries from metadata.json → generated/updated
+- Hand-crafted entries (custom git refs, local symlinks, dev overrides) → preserved
+- Entries for dependencies removed from metadata.json → flagged with warning, not silently removed
+- Consistent with P4a (config first) — user's explicit intent is respected
+
+## P8: Documentation — IN PROGRESS
+
+**Question**: What documentation should the plugin provide?
+
+### P8a: Worked Examples — Yes, executable and CI-tested (confirmed)
+
+**Decision**: Documentation includes worked examples that are reproducible and
+verified by the test suite (executable documentation).
+
+**Implementation**: Custom Rake task (Path A — no viable Ruby doctest gem exists)
+
+| Component | Tool | Role |
+|-----------|------|------|
+| Markdown parsing | `kramdown` (runtime dep) | Extract tagged fenced code blocks |
+| Syntax linting | `rubocop-md` (dev dep) | Lint Ruby code blocks in markdown |
+| Execution | Custom Rake task | Run extracted blocks against fixture modules |
+| Assertion | RSpec integration | Dynamically generated test cases from blocks |
+| Fixtures | `spec/fixtures/examples/` | Canonical source material for examples |
+
+**How it works (A+B hybrid)**:
+
+1. Fixture modules live in `spec/fixtures/examples/` — single source of truth
+2. Worked examples in `docs/workflows.md` reference those fixtures by path
+3. Code blocks tagged ```` ```ruby:testable ```` are extracted by kramdown
+4. CI job executes extracted blocks against fixtures, verifies output
+5. `rubocop-md` lints all Ruby code blocks for style/syntax
+6. If a fixture changes → test fails → doc must be updated (or vice versa)
+
+**Research finding**: No well-maintained Ruby gem provides Python-style doctest
+for markdown. `yard-doctest` (4.5M downloads) only works on YARD comments.
+`goodread` does exactly what we need but is dead since 2017. The custom Rake
+task approach with kramdown gives full control with minimal dependency risk.
+
+**Documentation deliverables** (confirmed):
+
+| Document | Purpose | Priority |
+|----------|---------|----------|
+| `README.md` | Overview, installation, quick start | Required |
+| `docs/tools.md` | Tool reference (all puppet/check_* + scaffolding + migration) | Required |
+| `docs/resources.md` | Resource URI reference | Required |
+| `docs/puppet-versions.md` | Version matrix, bidirectional validation | Required |
+| `docs/migration.md` | PDK migration, version migration | Required |
+| `docs/workflows.md` | Worked examples: dev cycle, CI integration, coverage | Required |
+| `docs/error-formats.md` | Error output format reference (renderers, graphs, waivers) | Recommended |
+| `docs/configuration.md` | All configurable options in one place | Required |
+
+### P8b: Documentation Versioning — Single docs with inline annotations (confirmed)
+
+**Question**: Should documentation be versioned per Puppet version?
+
+**Decision**: Single documentation set with inline annotations. No versioned trees.
+
+**Research evidence** (78 releases analyzed, 7.0.0 through 8.25.0):
+
+| Component | 7.0.0 | 8.25.0 | Added/Removed |
+|-----------|-------|--------|---------------|
+| Built-in functions | 89 | 89 | Zero |
+| Resource types | 16 | 16 | Zero |
+| Data types | 37 | 37 | Zero |
+| Grammar changes | — | — | 1 trivial (7.x only) |
+| Metaparameters | — | — | Zero |
+| Legacy functions | 53 | 53 | Zero |
+
+The Puppet language surface is **astonishingly stable**. The 7→8 major version
+boundary changed defaults (strict, strict_variables, legacy facts), not the
+language itself. Puppet's own reference doc generator (`rakelib/generate_references.rake`)
+contains no version-specific logic and uses `canonical: "/puppet/latest/"` URLs.
+
+**Inline annotation format**:
+```markdown
+> **Note:** In Puppet 7.x, `strict` defaults to `:warning`. In Puppet 8+, it defaults to `:error`.
+> **Since Puppet 8.7:** The `xbps` package provider is available for Void Linux.
+```
+
+**Separate migration guide**: `docs/migration.md` documents behavioural default
+changes at major version boundaries (already in doc deliverables list).
+
+**Caveat — OpenVox divergence**: If OpenVox Puppet 9 or future versions diverge
+more aggressively from upstream Puppet (adding new functions, types, syntax, or
+language features), versioned documentation trees may become necessary. This
+decision should be revisited when OpenVox Puppet 9 language features are
+finalized. The trigger for versioned trees is: **any addition or removal of
+built-in functions, resource types, data types, or syntax constructs** — the
+very things that have been zero-change across 78 upstream releases.
+
+### P8c: Resource Type Documentation Detail — Option C: Full reference, runtime-generated (confirmed)
+
+**Question**: What level of detail is needed for resource type documentation?
+
+**Decision**: Full reference (Option C), generated at runtime from the installed
+Puppet binary.
+
+**What "full reference" includes per resource type**:
+- Parameter names, types, defaults, allowed values
+- One-line and detailed descriptions
+- Usage examples (1-2 per type)
+- Parameter interactions (e.g., "content and source are mutually exclusive")
+- Platform-specific behaviour
+- Autorequire chains
+- Provider details
+- Edge cases
+
+**Implementation**: Runtime generation via `puppet describe <type>` or equivalent
+Puppet API calls. Output reformatted into MCP resource format (dual MD + JSON
+per P2c).
+
+**Why runtime generation**:
+- Guarantees accuracy for the exact Puppet version installed (consistent with P1b)
+- Eliminates doc versioning for resource types — output always matches reality
+- Custom types from installed modules are automatically included (consistent with P2b)
+- No static doc maintenance burden
 
 ---
 
@@ -303,9 +501,9 @@ Available as standalone DOT or Mermaid via `--format=dot` / `--format=mermaid`.
 
 ## Session Resume Point
 
-**Last completed**: P6 (Error Messages) for openvox-mcp-puppet
-**Next question**: P7 (Testing Integration)
-**Questions remaining**: P7-P8 (puppet), S1-S8 (server), M1-M8 (modules)
+**Last completed**: P8c (Resource Type Detail) — **openvox-mcp-puppet COMPLETE**
+**Next question**: S1 (openvox-mcp-server: Tool Scope)
+**Questions remaining**: S1-S8 (server), M1-M8 (modules)
 
 To resume: Continue with P7a, P7b, P7c, then proceed to P8.
 
@@ -316,3 +514,6 @@ To resume: Continue with P7a, P7b, P7c, then proceed to P8.
 *P4 completed with bidirectional validation design (Issue #017)*
 *P5 completed with expanded tool list, unified namespace, mutation testing, Hiera split*
 *P6 completed with annotated output, swappable renderers, error graphs (DOT + Mermaid)*
+*P7 completed with full scaffolding + mutation gate, 4-metric coverage, fixture validation*
+*P8 completed with executable docs (kramdown + rubocop-md), single versioning, runtime reference*
+***openvox-mcp-puppet: ALL DECISIONS COMPLETE (P1-P8)***
