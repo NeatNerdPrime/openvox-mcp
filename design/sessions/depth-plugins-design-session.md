@@ -33,11 +33,11 @@ Each plugin inherits core governance from openvox-mcp (always loaded).
 
 ## Decision Log
 
-### openvox-mcp-puppet Decisions (P1-P6 COMPLETE)
+### openvox-mcp-puppet Decisions (P1-P8 COMPLETE)
 
 | Question | Decision | Rationale | Date |
 |----------|----------|-----------|------|
-| **P1** | **Option C — Full suite 8+ tools** | Depth over breadth; v1 should be a "banger"; no compromise on tooling depth | 2026-02-27 |
+| **P1** | **Option C — Full suite (15 tools)** | Depth over breadth; v1 should be a "banger"; no compromise on tooling depth | 2026-02-27 (count updated 2026-02-28) |
 | **P1a** | **~~Auto-detect + configurable fallback~~ AMENDED → Config first, auto-detect fallback** | Amended by P4a: explicit user intent > auto-detection | 2026-02-27 (amended 2026-02-28) |
 | **P1b** | **Required (Puppet installation)** | Guarantees custom type discoverability; makes circumvention difficult; clear expectation to end user | 2026-02-27 |
 | **P1c** | **Warning** | By definition: deprecation = "works now, will stop in future release"; allows migration time | 2026-02-27 |
@@ -76,7 +76,7 @@ Each plugin inherits core governance from openvox-mcp (always loaded).
 
 | Item | Decision | Rationale | Date |
 |------|----------|-----------|------|
-| **Voxbox fallback** | Limited starting point with explicit warning | "Results may vary"; recommend full dev kit; VDK under community discussion | 2026-02-27 |
+| **Voxbox fallback** | ~~Limited starting point with explicit warning~~ **REMOVED (CR-1)**: no fallback mode | Either puppet binary OR voxbox container required; error if neither (consistent with P1b, P3b) | 2026-02-27 (amended 2026-02-28) |
 | **Runtime indexing** | Background indexing with TTY spinner | Configurable; 30s acceptable for large repos — "small price for excellence" | 2026-02-27 |
 | **AI resolution suggestions** | Roadmap item (post-v1) | Too ambitious for v1; core functionality is error + fail | 2026-02-27 |
 | **Bidirectional validation** | Binary selector + deprecation DB | Forward validation via --upcoming flag; Issue #017 | 2026-02-28 |
@@ -181,7 +181,7 @@ migrate. Validation applies only to the targeted version.
 | voxpupuli-test | Test helper (wraps several above) | Medium | Internal dependency |
 | r10k / Puppetfile | Dependency resolution | Medium | `puppet/check_dependencies` |
 | Hiera | Data validation | Medium | `puppet/check_hiera_*` (4 tools) |
-| PDK | NOT SUPPORTED — migration only | — | Migration tool only |
+| PDK | NOT SUPPORTED — migration only | — | `puppet/migrate --from-pdk` |
 | Bolt | Task/plan context | Low | Deferred or separate plugin |
 | onceover | Control repo testing | Low | Deferred |
 
@@ -189,10 +189,10 @@ migrate. Validation applies only to the targeted version.
 
 | Tool | Level | Speed |
 |------|-------|-------|
-| `puppet/check_syntax` | 1 | Fast |
+| `puppet/check_syntax` | 1 (includes P3 Level 3: `--strict`) | Fast |
 | `puppet/check_lint` | 2 | Fast |
 | `puppet/check_style` | 3 | Fast |
-| `puppet/check_catalog` | 4 | Medium |
+| `puppet/check_catalog` | 4 (`puppet apply --noop` + facterdb mock facts; Issue #020) | Medium |
 | `puppet/check_unit` | 5 | Medium |
 | `puppet/check_acceptance` | 6 | Slow |
 | `puppet/check_mutation` | 7 | Slow |
@@ -291,7 +291,7 @@ Available as standalone DOT or Mermaid via `--format=dot` / `--format=mermaid`.
 
 ---
 
-## P7: Testing Integration — IN PROGRESS
+## P7: Testing Integration — COMPLETE
 
 **Question**: How should the plugin support Puppet testing workflows?
 
@@ -373,7 +373,7 @@ against `metadata.json` and can generate/regenerate fixtures from metadata depen
 - Entries for dependencies removed from metadata.json → flagged with warning, not silently removed
 - Consistent with P4a (config first) — user's explicit intent is respected
 
-## P8: Documentation — IN PROGRESS
+## P8: Documentation — COMPLETE
 
 **Question**: What documentation should the plugin provide?
 
@@ -386,7 +386,7 @@ verified by the test suite (executable documentation).
 
 | Component | Tool | Role |
 |-----------|------|------|
-| Markdown parsing | `kramdown` (runtime dep) | Extract tagged fenced code blocks |
+| Markdown parsing | `kramdown` (dev dep) | Extract tagged fenced code blocks |
 | Syntax linting | `rubocop-md` (dev dep) | Lint Ruby code blocks in markdown |
 | Execution | Custom Rake task | Run extracted blocks against fixture modules |
 | Assertion | RSpec integration | Dynamically generated test cases from blocks |
@@ -505,7 +505,7 @@ per P2c).
 **Next question**: S1 (openvox-mcp-server: Tool Scope)
 **Questions remaining**: S1-S8 (server), M1-M8 (modules)
 
-To resume: Continue with P7a, P7b, P7c, then proceed to P8.
+To resume: Continue with S1 (openvox-mcp-server).
 
 ---
 
@@ -516,4 +516,5 @@ To resume: Continue with P7a, P7b, P7c, then proceed to P8.
 *P6 completed with annotated output, swappable renderers, error graphs (DOT + Mermaid)*
 *P7 completed with full scaffolding + mutation gate, 4-metric coverage, fixture validation*
 *P8 completed with executable docs (kramdown + rubocop-md), single versioning, runtime reference*
-***openvox-mcp-puppet: ALL DECISIONS COMPLETE (P1-P8)***
+*Consistency review completed: 2026-02-28 (CR-1 through Issue #9, stale content fixed)*
+***openvox-mcp-puppet: ALL DECISIONS COMPLETE (P1-P8 + consistency review)***

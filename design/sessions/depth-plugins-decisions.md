@@ -1,7 +1,7 @@
 # Depth Plugins — Comprehensive Decision Record
 
 **Session Date**: 2026-02-27
-**Status**: IN PROGRESS — Paused at P7c
+**Status**: IN PROGRESS — Puppet plugin COMPLETE, consistency review COMPLETE, Server plugin next
 **Participants**: Hugo Antonio Sepulveda Manriquez (project lead), Claude Opus 4.5 (AI, P1-P3), Claude Opus 4.6 (AI, P4-P7)
 
 ---
@@ -75,7 +75,7 @@ mindmap
       VDK under discussion
       Beaker consensus
     Configurable Defaults
-      Auto-detect + override
+      Config first + auto-detect fallback
       Background indexing
       Flexible presence
     Excellence Philosophy
@@ -111,11 +111,11 @@ flowchart TD
 
 ```mermaid
 flowchart TD
-    subgraph P1a["P1a: Version Detection"]
+    subgraph P1a["P1a: Version Detection (AMENDED by P4a)"]
         V1[Auto-detect only]
         V2[Configurable only]
-        V3[Auto + Configurable]
-        V3 -->|CHOSEN| VD["Auto-detect with fallback<br/>Recommend latest"]
+        V3[Config first + auto-detect fallback]
+        V3 -->|CHOSEN| VD["Config first, auto-detect<br/>only when no config present"]
     end
 
     subgraph P1b["P1b: Puppet Installation"]
@@ -443,7 +443,7 @@ flowchart TD
     P8 --> P8C{P8c: Resource Detail?}
 
     P8A --> EXEC["Executable + CI-tested<br/>Path A: custom Rake task"]
-    EXEC --> KRAM["kramdown (runtime dep)<br/>extract tagged code blocks"]
+    EXEC --> KRAM["kramdown (dev dep)<br/>extract tagged code blocks"]
     EXEC --> RUBMD["rubocop-md (dev dep)<br/>lint Ruby in markdown"]
     EXEC --> FIXT["spec/fixtures/examples/<br/>single source of truth"]
 
@@ -470,10 +470,7 @@ flowchart LR
 
     CHECK -->|Binary| BINARY[Use puppet binary]
     CHECK -->|Container| CONTAINER[Use voxbox/container]
-    CHECK -->|Neither| FALLBACK[Voxbox fallback mode]
-
-    FALLBACK --> WARNING["⚠️ Results may vary"]
-    WARNING --> RECOMMEND[Recommend VDK or full setup]
+    CHECK -->|Neither| ERROR["❌ Error + fail<br/>Install puppet or<br/>use voxbox container"]
 
     BINARY --> FULL[Full functionality]
     CONTAINER --> FULL
@@ -482,9 +479,14 @@ flowchart LR
     INDEX --> SPINNER[TTY spinner notification]
     SPINNER --> READY[Ready for use]
 
-    style WARNING fill:#ff9,stroke:#333
+    style ERROR fill:#f99,stroke:#333
     style FULL fill:#9f9,stroke:#333
 ```
+
+> **CR-1 Amendment** (consistency review): Original diagram showed a "Neither → Fallback"
+> path with degraded mode. Removed per CR-1 decision: either puppet binary OR voxbox
+> container is **required**. No fallback, no degraded mode. Consistent with P1b (Required)
+> and P3b (Required, binary OR container).
 
 ### Acceptance Testing Decision
 
@@ -516,7 +518,7 @@ flowchart TD
 
 | # | Question | Decision | Rationale |
 |---|----------|----------|-----------|
-| **P1** | Tool Scope | **Option C: Full 8+ tools** | V1 "banger"; depth over breadth; no compromise |
+| **P1** | Tool Scope | **Option C: Full suite (15 tools)** | V1 "banger"; depth over breadth; no compromise (count updated from "8+" after consistency review) |
 | **P1a** | Version Detection | **~~Auto-detect + configurable fallback~~ AMENDED: Config first, auto-detect fallback** | Explicit user intent takes priority; amended by P4a |
 | **P1b** | Puppet Installation | **Required** | Guarantees custom type discovery; clear expectation |
 | **P1c** | Deprecation Handling | **Warning** | By definition: works now, stops later; allows migration |
@@ -554,7 +556,7 @@ flowchart TD
 | Item | Decision | Rationale |
 |------|----------|-----------|
 | **Acceptance Testing** | Beaker primary, Litmus supported | voxpupuli-acceptance uses Beaker; cfgmgmtcamp 2026 consensus |
-| **Voxbox Fallback** | Limited mode with explicit warning | "Results may vary"; recommend full dev kit |
+| **Voxbox Fallback** | ~~Limited mode with explicit warning~~ **REMOVED (CR-1)**: no fallback mode | Either puppet binary or voxbox container required; error if neither found |
 | **Runtime Indexing** | Background with TTY spinner | Configurable; 30s acceptable for large repos |
 | **AI Resolution Suggestions** | Roadmap (post-v1) | Too ambitious for v1; core = error + fail |
 | **Bidirectional Validation** | Binary selector + deprecation database | Forward validation via --upcoming flag; Issue #017 |
@@ -575,12 +577,21 @@ flowchart TD
 | **Fixture merge behaviour** | Merge-not-overwrite | Hand-crafted entries preserved; removed deps flagged not deleted; consistent with P4a |
 | **Executable documentation** | Custom Rake task (Path A) | kramdown for extraction, rubocop-md for linting, RSpec for assertions; no dead-gem deps |
 | **Ruby doctest gap** | No viable gem exists | yard-doctest (YARD only), goodread (dead 2017), markdown_exec (no assertions); custom = best path |
-| **Doc gemspec additions** | kramdown (runtime) + rubocop-md (dev) | Only dependencies needed for executable doc testing |
+| **Doc gemspec additions** | ~~kramdown (runtime)~~ kramdown (dev) + rubocop-md (dev) — **corrected by CR-2** | Both are doc-testing tools; neither needed at runtime |
 | **Resource type docs** | Runtime-generated from Puppet binary | `puppet describe` + custom formatting; includes custom types; no static maintenance |
 | **Language stability** | Verified: zero surface changes across 78 releases | 89 functions, 16 types, 37 data types, 53 legacy funcs — identical 7.0→8.25 |
 | **Major version boundary** | Changed defaults, not language | strict, strict_variables, legacy facts, Hiera 3 — behavioural, not syntactic |
 | **OpenVox divergence caveat** | Revisit if language surface changes | Trigger: any addition/removal of functions, types, data types, or syntax |
 | **Reference doc generation** | Puppet uses `rakelib/generate_references.rake` | ERB templates, `puppet doc -r`, `puppet-strings`; no version logic; canonical `/puppet/latest/` |
+| **CR-1: No fallback mode** | Either puppet binary OR voxbox required; error if neither | Removes "Neither → Fallback" path; consistent with P1b + P3b; no degraded mode |
+| **CR-2: kramdown to dev dep** | Both kramdown and rubocop-md are dev dependencies | Doc-testing tools not needed at runtime; consistent classification |
+| **CR-3: Mindmap corrected** | "Auto-detect + override" → "Config first + auto-detect fallback" | Mindmap now matches P4a amendment |
+| **Issue #4: --strict in check_syntax** | `puppet parser --strict` merged into `puppet/check_syntax` | Same tool, adjustable strictness via flag; P3 Level 3 resolved |
+| **Issue #5: check_catalog defined** | `puppet apply --noop` with facterdb mock facts (v1); design issue for community | Catalog compile without server; consistent with P5c facterdb; Issue #020 for future scope |
+| **Issue #6: Scaffold tool named** | `puppet/scaffold` (v1: `--tests` only) | "Full scaffolding" language from P7a; broader name leaves room for future --module, --fixtures |
+| **Issue #7: Migration tools named** | `puppet/migrate` with `--version` and `--from-pdk` flags | Coherent migration concept; subcommands keep namespace clean; consistent with puppet/check flags |
+| **Issue #8: Sub-tool grouping** | Combined with `--only` flag (e.g., `check_lint --only=puppet-lint`) | P3a separation via flags; default runs all sub-tools; clean namespace preserved |
+| **Issue #9: Tool count updated** | P1 updated from "8+" to "15 tools" | Accurate count after P5-P8 expansions; aids project planning |
 
 ---
 
@@ -665,10 +676,7 @@ git pull
 # Read session state
 cat design/sessions/depth-plugins-design-session.md
 
-# Continue with P7:
-# P7a: Test scaffolding tools
-# P7b: Test coverage analysis
-# P7c: Test fixture handling
+# Continue with S1 (openvox-mcp-server)
 ```
 
 ### Pending Questions Overview
@@ -765,6 +773,8 @@ flowchart TD
 
 17. **On research results** (P8b): *"The data is clear, single docs with inline annotations. Record it, also record the caveat for in the future and when it would diverge more aggressively."*
 
+18. **On Puppet presence (CR-1)**: *"Option A is indeed solid. But can we amend that either the puppet binary OR the voxbox is at least required?"*
+
 ### Critical Thinking Applied
 
 The session included active challenges on:
@@ -784,5 +794,6 @@ The session included active challenges on:
 *P6 completed: 2026-02-28 (secondary workstation, Claude Opus 4.6)*
 *P7 completed: 2026-02-28 (secondary workstation, Claude Opus 4.6)*
 *P8 completed: 2026-02-28 (secondary workstation, Claude Opus 4.6)*
-***openvox-mcp-puppet: ALL DECISIONS COMPLETE (P1-P8, 26 decisions)***
+***openvox-mcp-puppet: ALL DECISIONS COMPLETE (P1-P8, 26 decisions + 9 consistency review items)***
+*Consistency review completed: 2026-02-28 (CR-1 through Issue #9, stale content fixed)*
 *To be continued at S1 (openvox-mcp-server)*
