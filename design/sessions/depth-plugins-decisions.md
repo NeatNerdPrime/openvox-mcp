@@ -239,6 +239,86 @@ flowchart LR
     style FINAL fill:#9f9,stroke:#333
 ```
 
+### P5: Integration Points Decision
+
+```mermaid
+flowchart TD
+    P5{P5: Integration Points?}
+
+    P5 --> TOOLS[Expanded Tool List]
+    P5 --> NS[Unified Namespace]
+    P5 --> HIERA[Hiera Split]
+
+    TOOLS --> VALIDATION["Validation: puppet-lint,<br/>rubocop, yamllint,<br/>metadata-json-lint,<br/>puppet-syntax"]
+    TOOLS --> TESTING["Testing: rspec-puppet,<br/>beaker, mutant"]
+    TOOLS --> DEPS["Dependencies:<br/>Puppetfile (r10k)"]
+    TOOLS --> NOTSUPP["NOT supported:<br/>PDK (migration only)"]
+
+    NS --> META["puppet/check (meta-tool)"]
+    META --> QUICK["--quick: syntax + lint"]
+    META --> FULL["--full: all 7 levels"]
+    META --> NOMUT["--no-mutant: skip mutation"]
+    META --> CHANGED["--changed-only --since=REF"]
+
+    HIERA --> PUPPET_H["puppet plugin:<br/>syntax, structure,<br/>data, facterdb lookup"]
+    HIERA --> SERVER_H["server plugin:<br/>backends, coverage,<br/>live lookup"]
+
+    style NOTSUPP fill:#f99,stroke:#333
+    style META fill:#9f9,stroke:#333,stroke-width:2px
+    style PUPPET_H fill:#9f9,stroke:#333
+    style SERVER_H fill:#9ff,stroke:#333
+```
+
+### P5: Mutation Testing Scopes
+
+```mermaid
+flowchart TD
+    MUT{Mutation Testing<br/>Scopes}
+
+    MUT --> A["Scope A: Ruby-only mutant<br/>types, providers, facts, functions"]
+    MUT --> B["Scope B: AI test quality gate<br/>Score AI-generated rspec tests"]
+    MUT --> C["Scope C: Puppet DSL mutator<br/>Novel tool — groundbreaking"]
+
+    A -->|v1| V1["v1 Implementation"]
+    B -->|v1| V1
+    C -->|v2+| ISSUE["Design Issue #018<br/>Community discussion"]
+
+    V1 --> INCR["Incremental: --changed-only<br/>Git-based convention mapping"]
+
+    style A fill:#9f9,stroke:#333
+    style B fill:#9f9,stroke:#333
+    style C fill:#ff9,stroke:#333
+    style ISSUE fill:#ff9,stroke:#333
+```
+
+### P5c: Hiera Split by Concern
+
+```mermaid
+flowchart LR
+    subgraph PUPPET["puppet plugin (dev-time)"]
+        HS[check_hiera_syntax]
+        HST[check_hiera_structure]
+        HD[check_hiera_data]
+        HL[check_hiera_lookup]
+    end
+
+    subgraph SERVER["server plugin (production-time)"]
+        HB[check_hiera_backends]
+        HC[check_hiera_coverage]
+        HLV[check_hiera_live]
+    end
+
+    FDB[facterdb] --> HL
+    RPF[rspec-puppet-facts] --> HL
+    HL --> MOCK["Mocked lookup<br/>(no server needed)"]
+
+    HLV --> REAL["Real server<br/>(live resolution)"]
+
+    style PUPPET fill:#9f9,stroke:#333
+    style SERVER fill:#9ff,stroke:#333
+    style FDB fill:#ff9,stroke:#333
+```
+
 ### Puppet Presence Resolution Chain
 
 ```mermaid
@@ -309,6 +389,10 @@ flowchart TD
 | **P4a** | Version Detection Priority | **Config first, auto-detect fallback** | Amends P1a; explicit intent > convenience; auto-detect only when no config |
 | **P4b** | Version Feature Mismatch | **Error + fail with deterministic guidance** | Improvement path via curated deprecation database; NOT AI suggestions (distinct from P3c) |
 | **P4c** | Migration Guidance | **Yes, separate tool** | Migration is deliberate; validation applies only to targeted version |
+| **P5** | Integration Points | **Expanded tool list + unified puppet/check_* namespace** | Added rubocop, yamllint, metadata-json-lint, puppet-syntax, mutant |
+| **P5a** | PDK Support | **Not supported — migration away only** | Perforce product, uncertain future; VDK may replace (Issue #016) |
+| **P5b** | r10k Handling | **Puppetfile-only (conservative)** | Environment awareness deferred to community (Issue #019) |
+| **P5c** | Hiera Placement | **Split by concern** | Dev-time Hiera in puppet (facterdb-powered); production-time in server |
 
 ### Additional Decisions
 
@@ -320,6 +404,12 @@ flowchart TD
 | **AI Resolution Suggestions** | Roadmap (post-v1) | Too ambitious for v1; core = error + fail |
 | **Bidirectional Validation** | Binary selector + deprecation database | Forward validation via --upcoming flag; Issue #017 |
 | **Speculative Validation** | Out of scope | No guessing about unreleased versions; requires installed binary |
+| **Mutation Testing (Ruby)** | Scopes A+B in v1 | mutant for custom types/providers/facts + AI test quality gate |
+| **Puppet DSL Mutator** | Design issue #018 (v2+) | Novel tool, groundbreaking, high R&D; community discussion |
+| **Unified Check Namespace** | `puppet/check_*` + meta-tool `puppet/check` | --quick, --full, --no-mutant, --changed-only --since=REF |
+| **Incremental Testing** | Git-based convention mapping | --changed-only uses git diff; no custom state store |
+| **facterdb Hiera Lookup** | In puppet plugin | rspec-puppet + facterdb + rspec-puppet-facts; no server needed |
+| **PDK Migration** | Migration tool only | PDK not supported; only tooling to migrate away from it |
 
 ---
 
@@ -343,6 +433,7 @@ gantt
 | AI Resolution Suggestions | Suggest modules/fixes for dependency errors | v2+ | Identified |
 | VDK Integration | Vox Development Kit integration point | TBD | Design issue #016 |
 | Bidirectional Validation | Forward validation via --upcoming flag + deprecation DB | v1 | Design issue #017 |
+| Puppet DSL Mutator | Custom mutation engine for Puppet manifests | v2+ | Design issue #018 |
 
 ---
 
@@ -376,10 +467,10 @@ flowchart LR
 
 | Aspect | Value |
 |--------|-------|
-| **Last completed** | P4 (Puppet Version Support) |
-| **Next question** | P5 (Integration Points) |
+| **Last completed** | P5 (Integration Points) |
+| **Next question** | P6 (Error Messages) |
 | **Branch** | `feature/gitlab-cicd-enhanced` |
-| **Questions remaining** | P5-P8 (puppet), S1-S8 (server), M1-M8 (modules) |
+| **Questions remaining** | P6-P8 (puppet), S1-S8 (server), M1-M8 (modules) |
 
 ### Files Modified This Session
 
@@ -403,10 +494,10 @@ git pull
 # Read session state
 cat design/sessions/depth-plugins-design-session.md
 
-# Continue with P5:
-# P5a: PDK required or optional
-# P5b: r10k environment handling
-# P5c: Hiera validation placement
+# Continue with P6:
+# P6a: Error fix suggestions
+# P6b: Documentation URL references
+# P6c: Multi-file error reporting
 ```
 
 ### Pending Questions Overview
@@ -418,8 +509,8 @@ flowchart TD
         P2[P2 ✅]
         P3[P3 ✅]
         P4[P4 ✅]
-        P5[P5 ⏸️]
-        P6[P6 ⏳]
+        P5[P5 ✅]
+        P6[P6 ⏸️]
         P7[P7 ⏳]
         P8[P8 ⏳]
     end
@@ -454,7 +545,8 @@ flowchart TD
     style P2 fill:#9f9
     style P3 fill:#9f9
     style P4 fill:#9f9
-    style P5 fill:#ff9
+    style P5 fill:#9f9
+    style P6 fill:#ff9
 ```
 
 **Legend**: ✅ Complete | ⏸️ Next | ⏳ Pending
@@ -479,6 +571,12 @@ flowchart TD
 
 7. **On migration as separate tool** (P4c): *"Migrating to a newer version must be a well intended action. Validation should only be applied to the version it is targeted to."*
 
+8. **On PDK** (P5a): *"Not supported, the only thing we intend to support is migrating away from it!"*
+
+9. **On Puppet DSL mutator** (P5): *"This is groundbreaking. This can change the puppet ecosystem in so many possible positive ways."*
+
+10. **On Hiera with facterdb** (P5c): *"There is a thing called 'facterdb' that helps a lot in module development with hiera lookups... In the development of a module the hiera lookup resolution is just scoped into a mocked setup."*
+
 ### Critical Thinking Applied
 
 The session included active challenges on:
@@ -494,4 +592,5 @@ The session included active challenges on:
 *Document generated: 2026-02-27*
 *P1-P3 completed: 2026-02-27 (primary workstation, Claude Opus 4.5)*
 *P4 completed: 2026-02-28 (secondary workstation, Claude Opus 4.6)*
-*To be continued at P5 (Integration Points)*
+*P5 completed: 2026-02-28 (secondary workstation, Claude Opus 4.6)*
+*To be continued at P6 (Error Messages)*

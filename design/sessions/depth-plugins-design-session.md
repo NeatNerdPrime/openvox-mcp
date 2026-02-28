@@ -33,12 +33,12 @@ Each plugin inherits core governance from openvox-mcp (always loaded).
 
 ## Decision Log
 
-### openvox-mcp-puppet Decisions (P1-P3 COMPLETE)
+### openvox-mcp-puppet Decisions (P1-P5 COMPLETE)
 
 | Question | Decision | Rationale | Date |
 |----------|----------|-----------|------|
 | **P1** | **Option C — Full suite 8+ tools** | Depth over breadth; v1 should be a "banger"; no compromise on tooling depth | 2026-02-27 |
-| **P1a** | **Auto-detect + configurable fallback** | Auto-detect from metadata; user can pin version explicitly; recommend latest | 2026-02-27 |
+| **P1a** | **~~Auto-detect + configurable fallback~~ AMENDED → Config first, auto-detect fallback** | Amended by P4a: explicit user intent > auto-detection | 2026-02-27 (amended 2026-02-28) |
 | **P1b** | **Required (Puppet installation)** | Guarantees custom type discoverability; makes circumvention difficult; clear expectation to end user | 2026-02-27 |
 | **P1c** | **Warning** | By definition: deprecation = "works now, will stop in future release"; allows migration time | 2026-02-27 |
 | **P2** | **All proposed + custom resources/functions/facts/types** | Comprehensive coverage of all implementation possibilities in Puppet language | 2026-02-27 |
@@ -50,6 +50,14 @@ Each plugin inherits core governance from openvox-mcp (always loaded).
 | **P3b** | **Required, binary OR container** | Flexibility in Puppet presence (binary or container like voxbox) | 2026-02-27 |
 | **P3c** | **Error + fail immediately** | Strict; AI resolution suggestions deferred to roadmap (too ambitious for v1) | 2026-02-27 |
 | **Acceptance Testing** | **Beaker primary, Litmus supported** | voxpupuli-acceptance uses Beaker; cfgmgmtcamp 2026 consensus; Litmus = Perforce-maintained | 2026-02-27 |
+| **P4** | **Version matrix confirmed + bidirectional validation** | Puppet 7-8 full, 6 limited, 9 via --upcoming flag; binary selector + deprecation DB | 2026-02-28 |
+| **P4a** | **Config first, auto-detect fallback** | Amends P1a; explicit user intent > convenience | 2026-02-28 |
+| **P4b** | **Error + fail with deterministic guidance** | Deprecation DB lookup (not AI suggestions); distinct from P3c | 2026-02-28 |
+| **P4c** | **Separate migration tool** | Migration = deliberate action; validation targets one version only | 2026-02-28 |
+| **P5** | **Expanded tool list + unified check_* namespace** | Added rubocop, yamllint, metadata-json-lint, puppet-syntax, mutant; unified under puppet/check_* | 2026-02-28 |
+| **P5a** | **PDK not supported — migration only** | Perforce product, uncertain future; VDK may replace; only migrate away | 2026-02-28 |
+| **P5b** | **Puppetfile-only (conservative)** | r10k environment awareness deferred to community discussion (Issue #019) | 2026-02-28 |
+| **P5c** | **Split by concern** | Puppet plugin: dev-time Hiera (syntax, structure, data, facterdb-powered lookup); Server plugin: production-time Hiera (backends, coverage, live lookup) | 2026-02-28 |
 
 ### Additional Decisions
 
@@ -58,6 +66,11 @@ Each plugin inherits core governance from openvox-mcp (always loaded).
 | **Voxbox fallback** | Limited starting point with explicit warning | "Results may vary"; recommend full dev kit; VDK under community discussion | 2026-02-27 |
 | **Runtime indexing** | Background indexing with TTY spinner | Configurable; 30s acceptable for large repos — "small price for excellence" | 2026-02-27 |
 | **AI resolution suggestions** | Roadmap item (post-v1) | Too ambitious for v1; core functionality is error + fail | 2026-02-27 |
+| **Bidirectional validation** | Binary selector + deprecation DB | Forward validation via --upcoming flag; Issue #017 | 2026-02-28 |
+| **Mutation testing** | Scope A+B in v1, Scope C (DSL mutator) as design issue | Ruby-layer mutant + AI test quality gate; Puppet DSL mutator = Issue #018 | 2026-02-28 |
+| **Unified check namespace** | `puppet/check_*` with meta-tool `puppet/check` | Flags: --quick, --full, --no-mutant, --changed-only --since=REF | 2026-02-28 |
+| **Incremental testing** | Git-based, convention-mapped | --changed-only uses git diff + Puppet path conventions; no custom state needed | 2026-02-28 |
+| **Hiera in puppet plugin** | facterdb-powered lookup simulation | rspec-puppet + facterdb + rspec-puppet-facts chain; no server needed | 2026-02-28 |
 
 ### Roadmap Items Identified
 
@@ -133,7 +146,59 @@ migrate. Validation applies only to the targeted version.
 
 ---
 
-## P5-P8: PENDING
+## P5: Integration Points — COMPLETE
+
+**Question**: How should the plugin integrate with the Puppet ecosystem?
+
+### Expanded Integration Tool List (confirmed)
+
+| Tool | Integration | Priority | Namespace |
+|------|------------|----------|-----------|
+| puppet-lint | Lint checking | High | `puppet/check_lint` |
+| rubocop | Ruby style/quality | High | `puppet/check_style` |
+| yamllint | YAML validation | High | `puppet/check_style` (combined) |
+| metadata-json-lint | metadata.json validation | High | `puppet/check_lint` (combined) |
+| puppet-syntax | Manifest + ERB syntax | High | `puppet/check_syntax` |
+| mutant | Mutation testing (Ruby layer) | High | `puppet/check_mutation` |
+| rspec-puppet | Unit testing | High | `puppet/check_unit` |
+| beaker | Acceptance testing | High | `puppet/check_acceptance` |
+| voxpupuli-test | Test helper (wraps several above) | Medium | Internal dependency |
+| r10k / Puppetfile | Dependency resolution | Medium | `puppet/check_dependencies` |
+| Hiera | Data validation | Medium | `puppet/check_hiera_*` (4 tools) |
+| PDK | NOT SUPPORTED — migration only | — | Migration tool only |
+| Bolt | Task/plan context | Low | Deferred or separate plugin |
+| onceover | Control repo testing | Low | Deferred |
+
+### Unified Check Namespace (confirmed)
+
+| Tool | Level | Speed |
+|------|-------|-------|
+| `puppet/check_syntax` | 1 | Fast |
+| `puppet/check_lint` | 2 | Fast |
+| `puppet/check_style` | 3 | Fast |
+| `puppet/check_catalog` | 4 | Medium |
+| `puppet/check_unit` | 5 | Medium |
+| `puppet/check_acceptance` | 6 | Slow |
+| `puppet/check_mutation` | 7 | Slow |
+| `puppet/check` | Meta | Configurable |
+
+Meta-tool flags: `--quick` (1-2), `--full` (1-7), `--no-mutant`, `--changed-only --since=REF`
+
+### Hiera Split (confirmed)
+
+| Tool | Plugin | Mechanism |
+|------|--------|-----------|
+| `puppet/check_hiera_syntax` | puppet | YAML validation |
+| `puppet/check_hiera_structure` | puppet | Hierarchy validity |
+| `puppet/check_hiera_data` | puppet | Data types vs parameter declarations |
+| `puppet/check_hiera_lookup` | puppet | facterdb-powered lookup simulation |
+| `server/check_hiera_backends` | server | eyaml, vault, etc. |
+| `server/check_hiera_coverage` | server | Full hierarchy analysis |
+| `server/check_hiera_live` | server | Live server lookup |
+
+---
+
+## P6-P8: PENDING
 
 *(Questions prepared in original questionnaire document)*
 
@@ -153,14 +218,15 @@ migrate. Validation applies only to the targeted version.
 
 ## Session Resume Point
 
-**Last completed**: P4 (Puppet Version Support) for openvox-mcp-puppet
-**Next question**: P5 (Integration Points)
-**Questions remaining**: P5-P8 (puppet), S1-S8 (server), M1-M8 (modules)
+**Last completed**: P5 (Integration Points) for openvox-mcp-puppet
+**Next question**: P6 (Error Messages)
+**Questions remaining**: P6-P8 (puppet), S1-S8 (server), M1-M8 (modules)
 
-To resume: Continue with P5a, P5b, P5c, then proceed to P6.
+To resume: Continue with P6a, P6b, P6c, then proceed to P7.
 
 ---
 
 *Session resumed: 2026-02-28*
 *Workstation: secondary (converged from primary workstation session)*
 *P4 completed with bidirectional validation design (Issue #017)*
+*P5 completed with expanded tool list, unified namespace, mutation testing, Hiera split*
