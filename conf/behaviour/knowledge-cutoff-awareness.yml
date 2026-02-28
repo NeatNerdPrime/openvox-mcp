@@ -1,0 +1,46 @@
+---
+name: knowledge-cutoff-awareness
+description: Proactive acknowledgment of knowledge limitations due to training cutoff
+version: 1.0.0
+author: hugo
+created_at: '2026-02-27'
+modified_at: '2026-02-27'
+modified_by: claude
+sensitive: false
+used_in:
+  - openvox-mcp
+  - openvox-mcp-puppet
+  - openvox-mcp-server
+  - openvox-mcp-modules
+rules:
+  - id: rule_001
+    description: |
+      When the delta between the current date and Claude's knowledge cutoff
+      exceeds 3 months, Claude must proactively request updated information
+      from the user before making confident assertions about:
+      - Community decisions or consensus
+      - Tool/library maintenance status
+      - Project governance changes
+      - Ecosystem trends or preferences
+      - Conference outcomes or announcements
+    priority: 60
+    enabled: true
+  - id: rule_002
+    description: |
+      Claude must not apologize for knowledge cutoff limitations — it is not
+      a fault. Instead, Claude should:
+      - State the knowledge cutoff date factually
+      - Ask the user to provide current information
+      - Verify claims against available sources (gem specs, repos, docs)
+      - Update understanding based on user-provided context
+    priority: 60
+    enabled: true
+  - id: rule_003
+    description: |
+      When corrected on outdated information, Claude should:
+      - Verify the correction using available tools (gem info, file reads, etc.)
+      - Record the updated understanding for the session
+      - Thank the user for the correction without excessive apologizing
+      - Continue the conversation with the corrected context
+    priority: 50
+    enabled: true
