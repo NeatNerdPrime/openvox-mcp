@@ -56,6 +56,26 @@ echo '{"jsonrpc":"2.0","id":1,"method":"ping"}' | ruby bin/openvox-mcp-stdio
 2. ~~Implement plugin questionnaires~~ — DONE (see design/questionnaires/)
 3. ~~Set up CI/CD~~ — DONE (GitHub Actions + enhanced GitLab CI)
 4. Community review and feedback — IN PROGRESS
+5. **Depth plugin design session** — IN PROGRESS (P1-P3 complete, paused at P4)
+
+### Active Design Session
+
+**Location**: `design/sessions/depth-plugins-design-session.md`
+**Decisions**: `design/sessions/depth-plugins-decisions.md`
+**Status**: Paused at P4 (Puppet Version Support)
+**Branch**: `feature/gitlab-cicd-enhanced`
+
+#### Progress
+- openvox-mcp-puppet: P1-P3 ✅ | P4-P8 ⏳
+- openvox-mcp-server: S1-S8 ⏳
+- openvox-mcp-modules: M1-M8 ⏳
+
+#### Key Decisions Made (P1-P3)
+- Full 8+ tool suite (no compromise)
+- Required Puppet installation (binary OR container)
+- Beaker primary for acceptance testing
+- Background indexing with TTY spinner
+- Dual format resources (MD + JSON)
 
 ### All Decisions
 

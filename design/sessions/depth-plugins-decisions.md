@@ -1,0 +1,433 @@
+# Depth Plugins — Comprehensive Decision Record
+
+**Session Date**: 2026-02-27
+**Status**: IN PROGRESS — Paused at P4
+**Participants**: Hugo Antonio Sepulveda Manriquez (project lead), Claude Opus 4.5 (AI)
+
+---
+
+## Table of Contents
+
+1. [Session Context](#session-context)
+2. [Design Principles](#design-principles)
+3. [Decision Trees](#decision-trees)
+4. [openvox-mcp-puppet Decisions](#openvox-mcp-puppet-decisions)
+5. [Roadmap Items](#roadmap-items)
+6. [Knowledge Corrections](#knowledge-corrections)
+7. [Resume Information](#resume-information)
+
+---
+
+## Session Context
+
+This session is part of the OpenVox MCP Server project implementation. Prior to this session:
+
+- **Phase 1-6**: Core MCP server implemented (96 tests passing)
+- **GitLab CI/CD**: Enhanced with mutation testing, security gates (commit `3a08895`)
+- **Questionnaires**: Created for 3 depth plugins (commit `7f27fae`)
+
+This session: Interactive design Q&A for depth plugin specifications.
+
+```mermaid
+flowchart TB
+    subgraph "Project Timeline"
+        P1[Phase 1: Design] --> P2[Phase 2: Core Implementation]
+        P2 --> P3[Phase 3: Documentation]
+        P3 --> P4[Phase 4: Depth Plugins]
+        P4 --> P5[Phase 5: CI/CD]
+        P5 --> P6[Phase 6: Community Review]
+        P6 --> DS[Design Session: Depth Plugin Specs]
+    end
+
+    DS --> PUPPET[openvox-mcp-puppet]
+    DS --> SERVER[openvox-mcp-server]
+    DS --> MODULES[openvox-mcp-modules]
+
+    style DS fill:#f9f,stroke:#333,stroke-width:2px
+    style PUPPET fill:#ff9,stroke:#333
+    style SERVER fill:#9ff,stroke:#333
+    style MODULES fill:#9f9,stroke:#333
+```
+
+---
+
+## Design Principles
+
+These principles guide all depth plugin decisions (inherited from core):
+
+```mermaid
+mindmap
+  root((Design Principles))
+    Depth over Breadth
+      Full tool suites
+      Comprehensive coverage
+      No compromise on quality
+    Governance Always Present
+      Cannot be bypassed
+      Plugin loads with core
+      Policy enforced
+    Security First
+      Required installations
+      No circumvention
+      Clear expectations
+    Community Driven
+      Major changes voted
+      VDK under discussion
+      Beaker consensus
+    Configurable Defaults
+      Auto-detect + override
+      Background indexing
+      Flexible presence
+    Excellence Philosophy
+      Small price for quality
+      30s indexing acceptable
+      V1 should be a banger
+```
+
+---
+
+## Decision Trees
+
+### P1: Tool Scope Decision
+
+```mermaid
+flowchart TD
+    P1{P1: Tool Scope?}
+    P1 -->|Option A| A[Minimal: 4 tools]
+    P1 -->|Option B| B[Balanced: 6-7 tools]
+    P1 -->|Option C| C[Comprehensive: 8+ tools]
+
+    C -->|CHOSEN| DECISION1[Full suite - no compromise]
+
+    DECISION1 --> RATIONALE1["V1 should be a 'banger'"]
+    DECISION1 --> RATIONALE2[Depth over breadth principle]
+    DECISION1 --> RATIONALE3[Fits core functionality philosophy]
+
+    style C fill:#9f9,stroke:#333,stroke-width:2px
+    style DECISION1 fill:#9f9,stroke:#333,stroke-width:2px
+```
+
+### P1a-c: Tool Scope Sub-decisions
+
+```mermaid
+flowchart TD
+    subgraph P1a["P1a: Version Detection"]
+        V1[Auto-detect only]
+        V2[Configurable only]
+        V3[Auto + Configurable]
+        V3 -->|CHOSEN| VD["Auto-detect with fallback<br/>Recommend latest"]
+    end
+
+    subgraph P1b["P1b: Puppet Installation"]
+        I1[Required]
+        I2[Optional/Degraded]
+        I3[Embedded static]
+        I1 -->|CHOSEN| ID["Required - guarantees<br/>custom type discovery"]
+    end
+
+    subgraph P1c["P1c: Deprecation Handling"]
+        D1[Error]
+        D2[Warning]
+        D3[Info only]
+        D2 -->|CHOSEN| DD["Warning - by definition<br/>still works, will stop later"]
+    end
+
+    style V3 fill:#9f9,stroke:#333
+    style I1 fill:#9f9,stroke:#333
+    style D2 fill:#9f9,stroke:#333
+```
+
+### P2: Resource Types Decision
+
+```mermaid
+flowchart TD
+    P2{P2: Resources?}
+    P2 --> R1[Proposed list only]
+    P2 --> R2[Proposed + custom]
+
+    R2 -->|CHOSEN| RDEC[All proposed +<br/>custom resources/functions/facts/types]
+
+    RDEC --> SCOPE["Comprehensive coverage of ALL<br/>implementation possibilities"]
+
+    subgraph P2_SUB["Sub-decisions"]
+        P2A[P2a: Single URI<br/>not versioned]
+        P2B[P2b: Discoverable +<br/>runtime topography]
+        P2C[P2c: Dual format<br/>MD + JSON]
+    end
+
+    RDEC --> P2_SUB
+
+    style R2 fill:#9f9,stroke:#333,stroke-width:2px
+    style RDEC fill:#9f9,stroke:#333,stroke-width:2px
+```
+
+### P3: Validation Depth Decision
+
+```mermaid
+flowchart TD
+    subgraph LEVELS["Validation Levels"]
+        L1[1. Syntax - ruby]
+        L2[2. Lint - puppet-lint]
+        L3[3. Strict - puppet parser]
+        L4[4. Catalog - puppet apply]
+        L5[5. Unit - rspec-puppet]
+        L6[6. Idempotency - Beaker]
+    end
+
+    L6 -->|ADDED| NEW["Level 6 added per user request"]
+
+    NEW --> BEAKER["Beaker for acceptance testing<br/>(not Litmus - community consensus)"]
+
+    subgraph P3_SUB["Sub-decisions"]
+        P3A["P3a: Separated by default<br/>configurable chaining"]
+        P3B["P3b: Required Puppet<br/>binary OR container"]
+        P3C["P3c: Error + fail immediately<br/>AI suggestions = roadmap"]
+    end
+
+    BEAKER --> P3_SUB
+
+    style L6 fill:#ff9,stroke:#333,stroke-width:2px
+    style BEAKER fill:#9f9,stroke:#333,stroke-width:2px
+```
+
+### Puppet Presence Resolution Chain
+
+```mermaid
+flowchart LR
+    START[User starts development] --> CHECK{Puppet present?}
+
+    CHECK -->|Binary| BINARY[Use puppet binary]
+    CHECK -->|Container| CONTAINER[Use voxbox/container]
+    CHECK -->|Neither| FALLBACK[Voxbox fallback mode]
+
+    FALLBACK --> WARNING["⚠️ Results may vary"]
+    WARNING --> RECOMMEND[Recommend VDK or full setup]
+
+    BINARY --> FULL[Full functionality]
+    CONTAINER --> FULL
+
+    FULL --> INDEX[Background indexing]
+    INDEX --> SPINNER[TTY spinner notification]
+    SPINNER --> READY[Ready for use]
+
+    style WARNING fill:#ff9,stroke:#333
+    style FULL fill:#9f9,stroke:#333
+```
+
+### Acceptance Testing Decision
+
+```mermaid
+flowchart TD
+    QUESTION{Which acceptance<br/>testing framework?}
+
+    QUESTION --> LITMUS[Litmus]
+    QUESTION --> BEAKER[Beaker]
+    QUESTION --> BOTH[Both]
+
+    LITMUS --> LITMUS_INFO["Maintained by Perforce<br/>Not community-owned"]
+    BEAKER --> BEAKER_INFO["cfgmgmtcamp 2026 consensus<br/>voxpupuli-acceptance uses it"]
+
+    BOTH -->|CHOSEN| DECISION["Beaker PRIMARY<br/>Litmus supported"]
+
+    BEAKER_INFO --> VERIFIED["✓ Verified via gem spec:<br/>voxpupuli-acceptance depends on beaker"]
+
+    style BOTH fill:#9f9,stroke:#333,stroke-width:2px
+    style DECISION fill:#9f9,stroke:#333,stroke-width:2px
+    style VERIFIED fill:#9f9,stroke:#333
+```
+
+---
+
+## openvox-mcp-puppet Decisions
+
+### Complete Decision Matrix
+
+| # | Question | Decision | Rationale |
+|---|----------|----------|-----------|
+| **P1** | Tool Scope | **Option C: Full 8+ tools** | V1 "banger"; depth over breadth; no compromise |
+| **P1a** | Version Detection | **Auto-detect + configurable fallback** | Auto from metadata; user can pin; recommend latest |
+| **P1b** | Puppet Installation | **Required** | Guarantees custom type discovery; clear expectation |
+| **P1c** | Deprecation Handling | **Warning** | By definition: works now, stops later; allows migration |
+| **P2** | Resources | **All proposed + custom** | Comprehensive coverage of all Puppet implementation possibilities |
+| **P2a** | Resource Versioning | **Single URI (not versioned)** | Puppet language stable; breaking changes rare |
+| **P2b** | Custom Discovery | **Yes + runtime topography** | Custom resources matter; background indexing at startup |
+| **P2c** | Documentation Format | **Dual (MD + JSON)** | Markdown for humans; JSON for AI parseability |
+| **P3** | Validation Depth | **Add Level 6 (Idempotency)** | Beaker integration; raises MCP value immensely |
+| **P3a** | Tool Separation | **Separated by default, configurable** | Fine control + chaining convenience |
+| **P3b** | Puppet Presence | **Required (binary OR container)** | Flexibility in how Puppet is present |
+| **P3c** | Missing Dependencies | **Error + fail immediately** | Strict; AI suggestions deferred to roadmap |
+
+### Additional Decisions
+
+| Item | Decision | Rationale |
+|------|----------|-----------|
+| **Acceptance Testing** | Beaker primary, Litmus supported | voxpupuli-acceptance uses Beaker; cfgmgmtcamp 2026 consensus |
+| **Voxbox Fallback** | Limited mode with explicit warning | "Results may vary"; recommend full dev kit |
+| **Runtime Indexing** | Background with TTY spinner | Configurable; 30s acceptable for large repos |
+| **AI Resolution Suggestions** | Roadmap (post-v1) | Too ambitious for v1; core = error + fail |
+
+---
+
+## Roadmap Items
+
+```mermaid
+gantt
+    title Roadmap Items Identified
+    dateFormat  YYYY-MM-DD
+    section v1.0
+    Core functionality (error+fail)    :done, v1core, 2026-02-27, 30d
+    section v2.0+
+    AI resolution suggestions          :v2ai, after v1core, 60d
+    VDK integration                    :v2vdk, after v1core, 45d
+    section TBD
+    Community discussion items         :tbd, after v2vdk, 30d
+```
+
+| Item | Description | Target | Status |
+|------|-------------|--------|--------|
+| AI Resolution Suggestions | Suggest modules/fixes for dependency errors | v2+ | Identified |
+| VDK Integration | Vox Development Kit integration point | TBD | Design issue #016 |
+
+---
+
+## Knowledge Corrections
+
+During this session, a knowledge correction was made:
+
+```mermaid
+flowchart LR
+    CLAIM["Initial claim:<br/>Litmus is Voxpupuli standard"]
+
+    CLAIM --> CHALLENGE["User challenge:<br/>cfgmgmtcamp 2026 changed this"]
+
+    CHALLENGE --> VERIFY["Verification:<br/>gem spec voxpupuli-acceptance"]
+
+    VERIFY --> RESULT["Result: depends on beaker,<br/>not litmus"]
+
+    RESULT --> CORRECTION["Correction accepted:<br/>Beaker primary, Litmus supported"]
+
+    style CLAIM fill:#f99,stroke:#333
+    style CORRECTION fill:#9f9,stroke:#333
+```
+
+**Lesson**: Knowledge cutoff (May 2025) missed cfgmgmtcamp 2026 developments. Behaviour file created: `conf/behaviour/knowledge-cutoff-awareness.yml`
+
+---
+
+## Resume Information
+
+### Session State
+
+| Aspect | Value |
+|--------|-------|
+| **Last completed** | P3 (Validation Depth) |
+| **Next question** | P4 (Puppet Version Support) |
+| **Branch** | `feature/gitlab-cicd-enhanced` |
+| **Questions remaining** | P4-P8 (puppet), S1-S8 (server), M1-M8 (modules) |
+
+### Files Modified This Session
+
+| File | Purpose |
+|------|---------|
+| `design/sessions/depth-plugins-design-session.md` | Live session document |
+| `design/sessions/depth-plugins-decisions.md` | This comprehensive record |
+| `conf/behaviour/knowledge-cutoff-awareness.yml` | Behaviour config |
+
+### To Resume on Another Workstation
+
+```bash
+# Clone/pull the repository
+cd /path/to/openvox-mcp
+git fetch origin
+git checkout feature/gitlab-cicd-enhanced
+git pull
+
+# Read session state
+cat design/sessions/depth-plugins-design-session.md
+
+# Continue with P4:
+# P4a: Version detection
+# P4b: Version-specific features
+# P4c: Migration guidance
+```
+
+### Pending Questions Overview
+
+```mermaid
+flowchart TD
+    subgraph PUPPET["openvox-mcp-puppet"]
+        P1[P1 ✅]
+        P2[P2 ✅]
+        P3[P3 ✅]
+        P4[P4 ⏸️]
+        P5[P5 ⏳]
+        P6[P6 ⏳]
+        P7[P7 ⏳]
+        P8[P8 ⏳]
+    end
+
+    subgraph SERVER["openvox-mcp-server"]
+        S1[S1 ⏳]
+        S2[S2 ⏳]
+        S3[S3 ⏳]
+        S4[S4 ⏳]
+        S5[S5 ⏳]
+        S6[S6 ⏳]
+        S7[S7 ⏳]
+        S8[S8 ⏳]
+    end
+
+    subgraph MODULES["openvox-mcp-modules"]
+        M1[M1 ⏳]
+        M2[M2 ⏳]
+        M3[M3 ⏳]
+        M4[M4 ⏳]
+        M5[M5 ⏳]
+        M6[M6 ⏳]
+        M7[M7 ⏳]
+        M8[M8 ⏳]
+    end
+
+    P4 --> P5 --> P6 --> P7 --> P8
+    P8 --> S1
+    S8 --> M1
+
+    style P1 fill:#9f9
+    style P2 fill:#9f9
+    style P3 fill:#9f9
+    style P4 fill:#ff9
+```
+
+**Legend**: ✅ Complete | ⏸️ Next | ⏳ Pending
+
+---
+
+## Conversation Context
+
+### Key Quotes from User
+
+1. **On tool scope**: *"I don't want to compromise, the depth of tooling... should encompass nothing less than that. The v1 release should be a banger."*
+
+2. **On deprecations**: *"Deprecations should - by definition - always be a warning, the definition of a deprecation is that it will stop working in a future release, but for now it still does."*
+
+3. **On custom resources**: *"The AI tool should have a profound understanding of what lives in the end user puppet ecosystem."*
+
+4. **On indexing time**: *"30 seconds is for a huge quantity acceptable... a small price to pay for obtaining excellence."*
+
+5. **On Beaker vs Litmus**: *"Ever since cfgmgmtcamp 2026 it seemed to be the consensus that 'beaker' gained favor in the voxpupuli community."*
+
+### Critical Thinking Applied
+
+The session included active challenges on:
+
+- Level 6 idempotency (execution vs validation scope)
+- AI resolution suggestions (v1 feasibility)
+- P1 MVP scope (all tools needed?)
+- P2b topography (startup cost concerns)
+- Litmus vs Beaker (corrected based on current data)
+
+---
+
+*Document generated: 2026-02-27*
+*Session paused for breakfast*
+*To be continued at P4 (Puppet Version Support)*
