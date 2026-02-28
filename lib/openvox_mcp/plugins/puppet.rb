@@ -2,133 +2,128 @@
 # SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
 # frozen_string_literal: true
 
-require_relative 'puppet/tools/validate_manifest'
-require_relative 'puppet/tools/get_resource_types'
+# Foundation modules
+require_relative 'puppet/configuration'
+require_relative 'puppet/puppet_presence'
+require_relative 'puppet/version_support'
+require_relative 'puppet/deprecation_db'
+
+# Error model + renderers
+require_relative 'puppet/error_model'
+require_relative 'puppet/renderers/base'
+require_relative 'puppet/renderers/annotated_text'
+require_relative 'puppet/renderers/json_renderer'
+require_relative 'puppet/renderers/dot_renderer'
+require_relative 'puppet/renderers/mermaid_renderer'
+
+# Support modules
+require_relative 'puppet/fixture_manager'
+require_relative 'puppet/coverage_report'
+
+# Tools (base + all check tools)
+require_relative 'puppet/tools/base_check'
 require_relative 'puppet/tools/check_syntax'
-require_relative 'puppet/tools/get_facts_schema'
+require_relative 'puppet/tools/check_lint'
+require_relative 'puppet/tools/check_style'
+require_relative 'puppet/tools/check_catalog'
+require_relative 'puppet/tools/check_unit'
+require_relative 'puppet/tools/check_acceptance'
+require_relative 'puppet/tools/check_mutation'
+require_relative 'puppet/tools/check'
+require_relative 'puppet/tools/check_dependencies'
+require_relative 'puppet/tools/check_hiera_syntax'
+require_relative 'puppet/tools/check_hiera_structure'
+require_relative 'puppet/tools/check_hiera_data'
+require_relative 'puppet/tools/check_hiera_lookup'
+require_relative 'puppet/tools/scaffold'
+require_relative 'puppet/tools/migrate'
+
+# Resources
+require_relative 'puppet/resources/resource_types'
+require_relative 'puppet/resources/functions'
+require_relative 'puppet/resources/data_types'
+require_relative 'puppet/resources/facts'
+require_relative 'puppet/resources/metaparameters'
+require_relative 'puppet/resources/style_guide'
 
 module OpenvoxMCP
   module Plugins
-    # Puppet language depth plugin
+    # Puppet language depth plugin.
     #
-    # Provides tools for working with Puppet manifests, resources, and syntax.
-    # This plugin is loaded when the :puppet plugin is enabled in configuration.
+    # Provides 15 tools for comprehensive Puppet development workflow:
+    # check levels 1-7, meta-tool, dependencies, 4 hiera tools,
+    # scaffold, and migrate.
+    #
+    # Plus 6 resources: resource types, functions, data types,
+    # facts, metaparameters, and style guide.
+    #
+    # Design: P1-P8 decisions, 26 decisions + 9 consistency review items.
     module Puppet
       PLUGIN_NAME = 'puppet'
-      PLUGIN_VERSION = '0.1.0'
+      PLUGIN_VERSION = '0.2.0'
+
+      TOOL_COUNT = 15
+      RESOURCE_COUNT = 6
 
       class << self
+        # Plugin configuration singleton
+        def configuration
+          @configuration ||= Configuration.new
+        end
+
+        def reset_configuration!
+          @configuration = nil
+          PuppetPresence.reset!
+        end
+
         def register(server)
+          @configuration = Configuration.new
           register_tools(server)
           register_resources(server)
         end
 
         def available?
-          # Check if puppet-lint and other Puppet tools are available
-          system('which puppet-lint > /dev/null 2>&1') ||
-            defined?(PuppetLint)
+          PuppetPresence.available?
+        rescue StandardError
+          false
         end
 
         private
 
         def register_tools(server)
-          Tools::ValidateManifest.register(server)
-          Tools::GetResourceTypes.register(server)
+          # Level 1-7: Individual check tools
           Tools::CheckSyntax.register(server)
-          Tools::GetFactsSchema.register(server)
+          Tools::CheckLint.register(server)
+          Tools::CheckStyle.register(server)
+          Tools::CheckCatalog.register(server)
+          Tools::CheckUnit.register(server)
+          Tools::CheckAcceptance.register(server)
+          Tools::CheckMutation.register(server)
+
+          # Meta-tool: orchestrates levels
+          Tools::Check.register(server)
+
+          # Dependency validation
+          Tools::CheckDependencies.register(server)
+
+          # Hiera tools (P5c: puppet plugin dev-time checks)
+          Tools::CheckHieraSyntax.register(server)
+          Tools::CheckHieraStructure.register(server)
+          Tools::CheckHieraData.register(server)
+          Tools::CheckHieraLookup.register(server)
+
+          # Scaffold + migrate
+          Tools::Scaffold.register(server)
+          Tools::Migrate.register(server)
         end
 
         def register_resources(server)
-          server.register_resource(
-            uri: 'openvox://puppet/style-guide',
-            name: 'Puppet Style Guide',
-            description: 'Puppet coding style guidelines and best practices',
-            mime_type: 'text/markdown'
-          ) do
-            { contents: style_guide_content }
-          end
-
-          server.register_resource(
-            uri: 'openvox://puppet/resource-types',
-            name: 'Puppet Resource Types',
-            description: 'List of core Puppet resource types',
-            mime_type: 'application/json'
-          ) do
-            { contents: JSON.pretty_generate(core_resource_types) }
-          end
-        end
-
-        def style_guide_content
-          <<~MARKDOWN
-            # Puppet Style Guide
-
-            ## File Structure
-
-            - One class per file
-            - File name matches class name (e.g., `init.pp` for main class)
-            - Use `manifests/` for Puppet code, `files/` for static files
-
-            ## Naming Conventions
-
-            - Classes and defined types: lowercase with underscores (`my_module::my_class`)
-            - Variables: lowercase with underscores (`$my_variable`)
-            - Parameters: lowercase with underscores
-
-            ## Resource Declarations
-
-            ```puppet
-            # Good: explicit parameters, one per line
-            file { '/etc/myapp/config':
-              ensure  => file,
-              owner   => 'root',
-              group   => 'root',
-              mode    => '0644',
-              content => template('myapp/config.erb'),
-            }
-            ```
-
-            ## Class Parameters
-
-            ```puppet
-            # Good: typed parameters with defaults
-            class myapp (
-              String           $version   = '1.0.0',
-              Boolean          $enabled   = true,
-              Optional[String] $api_key   = undef,
-            ) {
-              # class body
-            }
-            ```
-
-            ## Conditionals
-
-            - Use `case` for multiple conditions
-            - Use `if` for simple boolean checks
-            - Avoid deeply nested conditionals
-
-            ## Dependencies
-
-            - Use `require` for ordering, not `before`/`after` unless necessary
-            - Prefer `contain` over `include` in profiles
-            - Document inter-class dependencies
-
-            See: https://puppet.com/docs/puppet/latest/style_guide.html
-          MARKDOWN
-        end
-
-        def core_resource_types
-          {
-            types: %w[
-              file package service user group exec cron mount
-              notify schedule tidy augeas host mailalias
-              resources router selboolean selmodule ssh_authorized_key
-              sshkey yumrepo zfs zone zpool
-            ],
-            metaparameters: %w[
-              alias audit before loglevel noop notify
-              require schedule stage subscribe tag
-            ]
-          }
+          Resources::ResourceTypes.register(server)
+          Resources::Functions.register(server)
+          Resources::DataTypes.register(server)
+          Resources::Facts.register(server)
+          Resources::Metaparameters.register(server)
+          Resources::StyleGuide.register(server)
         end
       end
     end

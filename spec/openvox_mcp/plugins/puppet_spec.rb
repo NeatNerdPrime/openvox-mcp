@@ -5,6 +5,24 @@
 require 'spec_helper'
 
 RSpec.describe OpenvoxMCP::Plugins::Puppet do
+  describe 'PLUGIN_VERSION' do
+    it 'is 0.2.0' do
+      expect(described_class::PLUGIN_VERSION).to eq('0.2.0')
+    end
+  end
+
+  describe 'TOOL_COUNT' do
+    it 'is 15' do
+      expect(described_class::TOOL_COUNT).to eq(15)
+    end
+  end
+
+  describe 'RESOURCE_COUNT' do
+    it 'is 6' do
+      expect(described_class::RESOURCE_COUNT).to eq(6)
+    end
+  end
+
   describe '.register' do
     let(:server) { double('MCP::Server') }
 
@@ -13,70 +31,96 @@ RSpec.describe OpenvoxMCP::Plugins::Puppet do
       allow(server).to receive(:register_resource)
     end
 
-    it 'registers tools' do
-      expect(server).to receive(:register_tool).at_least(4).times
+    it 'registers 15 tools' do
+      expect(server).to receive(:register_tool).exactly(15).times
       described_class.register(server)
     end
 
-    it 'registers resources' do
-      expect(server).to receive(:register_resource).at_least(2).times
+    it 'registers 6 resources' do
+      expect(server).to receive(:register_resource).exactly(6).times
       described_class.register(server)
     end
-  end
 
-  describe 'Tools::GetResourceTypes' do
-    describe '.call' do
-      it 'returns all resource types when no type specified' do
-        result = OpenvoxMCP::Plugins::Puppet::Tools::GetResourceTypes.call({})
-        content = JSON.parse(result[:content].first[:text])
-
-        expect(content['types']).to be_an(Array)
-        expect(content['count']).to be > 0
+    it 'registers all expected tool names' do
+      tool_names = []
+      allow(server).to receive(:register_tool) do |**kwargs, &_block|
+        tool_names << kwargs[:name]
       end
 
-      it 'returns specific type info' do
-        result = OpenvoxMCP::Plugins::Puppet::Tools::GetResourceTypes.call({ 'type' => 'file' })
-        content = JSON.parse(result[:content].first[:text])
+      described_class.register(server)
 
-        expect(content['type']).to eq('file')
-        expect(content['description']).to include('files')
-        expect(content['parameters']).to include('ensure')
+      expected_tools = %w[
+        puppet/check_syntax
+        puppet/check_lint
+        puppet/check_style
+        puppet/check_catalog
+        puppet/check_unit
+        puppet/check_acceptance
+        puppet/check_mutation
+        puppet/check
+        puppet/check_dependencies
+        puppet/check_hiera_syntax
+        puppet/check_hiera_structure
+        puppet/check_hiera_data
+        puppet/check_hiera_lookup
+        puppet/scaffold
+        puppet/migrate
+      ]
+
+      expected_tools.each do |name|
+        expect(tool_names).to include(name), "Expected tool '#{name}' to be registered"
+      end
+    end
+
+    it 'registers all expected resource URIs' do
+      resource_uris = []
+      allow(server).to receive(:register_resource) do |**kwargs, &_block|
+        resource_uris << kwargs[:uri]
       end
 
-      it 'handles unknown types' do
-        result = OpenvoxMCP::Plugins::Puppet::Tools::GetResourceTypes.call({ 'type' => 'unknown' })
-        content = JSON.parse(result[:content].first[:text])
+      described_class.register(server)
 
-        expect(content['found']).to be false
+      expected_uris = %w[
+        openvox://puppet/resource-types
+        openvox://puppet/functions
+        openvox://puppet/data-types
+        openvox://puppet/facts
+        openvox://puppet/metaparameters
+        openvox://puppet/style-guide
+      ]
+
+      expected_uris.each do |uri|
+        expect(resource_uris).to include(uri), "Expected resource '#{uri}' to be registered"
       end
     end
   end
 
-  describe 'Tools::GetFactsSchema' do
-    describe '.call' do
-      it 'returns all facts when no fact specified' do
-        result = OpenvoxMCP::Plugins::Puppet::Tools::GetFactsSchema.call({})
-        content = JSON.parse(result[:content].first[:text])
+  describe '.configuration' do
+    it 'returns a Configuration instance' do
+      expect(described_class.configuration).to be_a(
+        OpenvoxMCP::Plugins::Puppet::Configuration
+      )
+    end
 
-        expect(content['facts']).to be_an(Array)
-        expect(content['count']).to be > 0
-      end
+    it 'returns the same instance on multiple calls' do
+      config1 = described_class.configuration
+      config2 = described_class.configuration
+      expect(config1).to equal(config2)
+    end
+  end
 
-      it 'returns specific fact schema' do
-        result = OpenvoxMCP::Plugins::Puppet::Tools::GetFactsSchema.call({ 'fact' => 'os' })
-        content = JSON.parse(result[:content].first[:text])
+  describe '.reset_configuration!' do
+    it 'creates a new configuration instance' do
+      old = described_class.configuration
+      described_class.reset_configuration!
+      new = described_class.configuration
+      expect(new).not_to equal(old)
+    end
+  end
 
-        expect(content['fact']).to eq('os')
-        expect(content['type']).to eq('hash')
-      end
-
-      it 'returns facts by category' do
-        result = OpenvoxMCP::Plugins::Puppet::Tools::GetFactsSchema.call({ 'category' => 'system' })
-        content = JSON.parse(result[:content].first[:text])
-
-        expect(content['category']).to eq('system')
-        expect(content['facts']).to be_an(Array)
-      end
+  describe '.available?' do
+    it 'returns a boolean' do
+      expect(described_class.available?).to be(true).or be(false)
     end
   end
 end

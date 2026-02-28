@@ -2,27 +2,33 @@
 # SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
 # frozen_string_literal: true
 
+require_relative 'base_check'
+
 module OpenvoxMCP
   module Plugins
     module Puppet
       module Tools
-        # Checks Puppet manifest syntax without full linting
+        # Level 1: Puppet parser syntax validation.
+        #
+        # Uses `puppet parser validate` with optional --strict flag (Issue #4).
+        # Checks PuppetPresence before running.
         module CheckSyntax
+          extend BaseCheck
+
           class << self
             def register(server)
               server.register_tool(
                 name: 'puppet/check_syntax',
-                description: 'Check Puppet manifest syntax (parser validation only)',
+                description: 'Check Puppet manifest syntax (Level 1: parser validation with optional strict mode)',
                 input_schema: {
                   type: 'object',
                   properties: {
-                    path: {
+                    **BaseCheck::COMMON_PROPERTIES,
+                    strict: {
                       type: 'string',
-                      description: 'Path to the manifest file'
-                    },
-                    content: {
-                      type: 'string',
-                      description: 'Manifest content to check (alternative to path)'
+                      enum: %w[off warning error],
+                      description: 'Strict mode level (Issue #4: merged into check_syntax)',
+                      default: 'off'
                     }
                   }
                 }
@@ -32,112 +38,80 @@ module OpenvoxMCP
             end
 
             def call(args)
-              path = args['path']
-              content = args['content']
+              ensure_puppet!
 
-              if path
-                check_file(path)
-              elsif content
-                check_content(content)
-              else
-                error_response('Either path or content is required')
+              with_file_or_content(args, extension: '.pp') do |path|
+                check(path, args)
               end
+            rescue PuppetPresence::PuppetNotFoundError => e
+              error_response(e.message)
             end
 
             private
 
-            def check_file(path)
-              unless File.exist?(path)
-                return error_response("File not found: #{path}")
-              end
+            def check(path, args)
+              strict = args['strict'] || 'off'
+              cmd = build_command(path, strict)
+              output, exit_code = run_command(cmd)
 
-              # Check file access
-              access_check = OpenvoxMCP::ProtectedFiles.modification_allowed?(path, :read)
-              unless access_check[:allowed]
-                return error_response("Access denied: #{access_check[:reason]}")
-              end
+              result = ErrorModel::CheckResult.new(
+                file_path: path,
+                check_name: 'check_syntax'
+              )
 
-              output = `puppet parser validate #{path} 2>&1`
-              exit_code = $CHILD_STATUS.exitstatus
-
-              parse_result(output, exit_code, path)
-            end
-
-            def check_content(content)
-              require 'tempfile'
-
-              Tempfile.create(['manifest', '.pp']) do |f|
-                f.write(content)
-                f.flush
-                check_file(f.path)
-              end
-            end
-
-            def parse_result(output, exit_code, path)
               if exit_code.zero?
-                success_response({
-                  valid: true,
-                  path: path,
-                  message: 'Syntax is valid'
-                })
+                result.add(ErrorModel::CheckError.new(
+                  severity: :info,
+                  message: 'Syntax is valid',
+                  file: path,
+                  check_name: 'puppet_parser'
+                ))
               else
-                errors = parse_errors(output)
-                error_response_with_details({
-                  valid: false,
-                  path: path,
-                  errors: errors
-                })
+                parse_errors(output, path).each { |e| result.add(e) }
               end
+
+              render_result(result, args)
             end
 
-            def parse_errors(output)
+            def build_command(path, strict)
+              cmd = [PuppetPresence.puppet_command, 'parser', 'validate']
+              cmd << "--strict=#{strict}" unless strict == 'off'
+              cmd << Shellwords.escape(path)
+              cmd.join(' ')
+            end
+
+            def parse_errors(output, path)
               errors = []
               output.each_line do |line|
                 next if line.strip.empty?
 
-                # Parse error format: Error: ... at /path/file.pp:line:column
                 if line =~ /Error:\s*(.+?)\s+at\s+.+:(\d+):?(\d+)?/
-                  errors << {
+                  errors << ErrorModel::CheckError.new(
+                    severity: :error,
                     message: ::Regexp.last_match(1).strip,
+                    file: path,
                     line: ::Regexp.last_match(2).to_i,
-                    column: ::Regexp.last_match(3)&.to_i
-                  }
+                    column: ::Regexp.last_match(3)&.to_i,
+                    check_name: 'puppet_parser',
+                    reference_uri: 'https://www.puppet.com/docs/puppet/latest/lang_summary.html'
+                  )
                 elsif line =~ /Error:\s*(.+)/
-                  errors << { message: ::Regexp.last_match(1).strip }
+                  errors << ErrorModel::CheckError.new(
+                    severity: :error,
+                    message: ::Regexp.last_match(1).strip,
+                    file: path,
+                    check_name: 'puppet_parser'
+                  )
+                elsif line =~ /Warning:\s*(.+)/
+                  errors << ErrorModel::CheckError.new(
+                    severity: :warning,
+                    message: ::Regexp.last_match(1).strip,
+                    file: path,
+                    check_name: 'puppet_parser'
+                  )
                 end
               end
               errors
-            end
-
-            def success_response(data)
-              {
-                content: [{
-                  type: 'text',
-                  text: JSON.pretty_generate(data)
-                }]
-              }
-            end
-
-            def error_response(message)
-              {
-                content: [{
-                  type: 'text',
-                  text: JSON.pretty_generate({
-                    valid: false,
-                    error: message
-                  })
-                }],
-                isError: true
-              }
-            end
-
-            def error_response_with_details(data)
-              {
-                content: [{
-                  type: 'text',
-                  text: JSON.pretty_generate(data)
-                }]
-              }
             end
           end
         end
