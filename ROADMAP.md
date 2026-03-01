@@ -36,7 +36,20 @@ The initial implementation is complete and ready for community review.
 - Performance optimization
 - Error handling improvements
 - Logging and observability enhancements
-- OAuth 2.1 integration for HTTP transport
+- Transport selection documentation (#022)
+- API key authentication for HTTP transport (#024, Phase 1)
+- TLS termination guidance (reverse proxy)
+
+### v0.4.0 — Deployment & Packaging
+
+**Target**: TBD
+
+- systemd service unit for HTTP transport (#021)
+- Container image for CI/CD use (`ghcr.io/openvoxproject/openvox-mcp`)
+- CI-specific renderers: JUnit XML, SARIF, GitLab Code Quality (#025)
+- CLI wrapper `openvox-mcp-check` for pipeline use (#025)
+- RPM and Debian packaging (#021)
+- Read-only resource server deployment pattern (#023, Phase 1)
 
 ### v1.0.0 — Production Release
 
@@ -47,6 +60,8 @@ The initial implementation is complete and ready for community review.
 - Community-approved governance policy
 - Production-ready CI/CD
 - Published to RubyGems and GHCR
+- OAuth 2.1 or mTLS authentication (#024, Phase 2)
+- Per-user audit logging
 
 ## Planned Features
 
@@ -57,6 +72,10 @@ The initial implementation is complete and ready for community review.
 - [ ] Voxbox container integration examples
 - [ ] Policy version management tools
 - [ ] AI provider vetting workflow
+- [ ] Transport selection documentation (#022)
+- [ ] API key authentication for HTTP transport (#024)
+- [ ] systemd service packaging (#021)
+- [ ] CI/CD pipeline templates (#025)
 
 ### Medium Term (v1.x)
 
@@ -65,14 +84,21 @@ The initial implementation is complete and ready for community review.
 - [ ] Module quality scoring
 - [ ] Automated migration assistance
 - [ ] Metrics dashboard
+- [ ] Central resource server deployment (#023, Phase 1-2)
+- [ ] CI-specific output renderers (JUnit, SARIF) (#025)
+- [ ] OAuth 2.1 / mTLS for HTTP transport (#024)
+- [ ] Container image for CI services (#025)
 
 ### Long Term (v2.x)
 
 - [ ] Multi-language support (Go, Python SDKs)
-- [ ] Federation between MCP servers
+- [ ] Federation between MCP servers (#023, Topology C)
 - [ ] Advanced provenance tracking
 - [ ] Machine-readable policy format
 - [ ] AAIF formal alignment
+- [ ] Full multi-tenant centralized deployment (#023, Phase 4)
+- [ ] Role-based access control (#024, Phase 3)
+- [ ] Sandboxed execution for network-exposed tools (#023)
 
 ## Plugin Roadmap
 
@@ -112,4 +138,4 @@ Major roadmap changes require community discussion per AI_POLICY.md Section H3.
 
 ---
 
-*Last updated: 2026-02-26*
+*Last updated: 2026-02-28*
