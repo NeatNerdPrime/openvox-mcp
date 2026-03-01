@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# Flay Duplicate Code Detection Job
+#
+quality:flay:
+  stage: code_quality
+  extends:
+    - .ruby_base
+    - .resource_limits_medium
+  script:
+    - |
+      echo "Checking for duplicate code..."
+      bundle exec flay --mass 25 lib/
+  artifacts:
+    when: on_failure
+    expire_in: 1 week
+    paths:
+      - flay-report.txt

@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# RSpec Test Job
+#
+test:rspec:
+  stage: test
+  extends:
+    - .ruby_base
+    - .resource_limits_medium
+  script:
+    - bundle exec rspec --format progress --format RspecJunitFormatter --out rspec-report.xml
+  coverage: '/\(\d+.\d+\%\) covered/'
+  artifacts:
+    when: always
+    expire_in: 1 week
+    paths:
+      - coverage/
+      - rspec-report.xml
+    reports:
+      junit: rspec-report.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: coverage/coverage.xml

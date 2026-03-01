@@ -75,19 +75,41 @@ jobs:
         run: |
           python -c "
           import json, sys
+
+          # OpenVox license allowlist (from AI_POLICY.md Section B)
+          ALLOWLIST = {
+              # Preferred
+              'GPL-3.0-only',
+              # Accepted (GPL-3.0 compatible)
+              'MIT',
+              'Apache-2.0',
+              'BSD-2-Clause',
+              'BSD-3-Clause',
+              'ISC',
+              'CC0-1.0',
+              'MPL-2.0',
+              'LGPL-3.0-only',
+              'LGPL-3.0-or-later',
+              'Unlicense',
+              'Zlib',
+          }
+
           with open('scan-results.json') as f:
               data = json.load(f)
+
           violations = []
-          for f in data.get('files', []):
-              for lic in f.get('licenses', []):
+          for file in data.get('files', []):
+              for lic in file.get('licenses', []):
                   key = lic.get('spdx_license_key', '')
                   if key and key not in ALLOWLIST:
-                      violations.append(f'{f[\"path\"]}: {key}')
+                      violations.append(f'{file[\"path\"]}: {key}')
+
           if violations:
               print('License violations found:')
               for v in violations:
                   print(f'  - {v}')
               sys.exit(1)
+
           print('All licenses compliant.')
           "
 
@@ -159,3 +181,136 @@ scancode --license --ignore "vendor/*" --ignore "*.min.js" .
 4. Re-run the scan to confirm resolution
 
 See `AI_POLICY.md` Section B2 for the enforcement policy.
+
+## MCP Tool Integration
+
+The MCP server provides a `validate_license` tool that checks SPDX identifiers:
+
+```json
+{
+  "method": "tools/call",
+  "params": {
+    "name": "validate_license",
+    "arguments": {
+      "spdx_id": "MIT"
+    }
+  }
+}
+```
+
+Response:
+```json
+{
+  "allowed": true,
+  "status": "accepted",
+  "reason": "MIT is a GPL-3.0-compatible license"
+}
+```
+
+### License Status Values
+
+| Status | Meaning |
+|--------|---------|
+| `preferred` | GPL-3.0-only, the project's primary license |
+| `accepted` | GPL-3.0-compatible, allowed for dependencies |
+| `rejected` | Explicitly incompatible or problematic |
+| `unknown` | Not in the allowlist, requires review |
+
+## Complete CI Script
+
+For a standalone license check script (`scripts/check-licenses.py`):
+
+```python
+#!/usr/bin/env python3
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+
+import json
+import sys
+from pathlib import Path
+
+ALLOWLIST = {
+    'GPL-3.0-only',
+    'MIT',
+    'Apache-2.0',
+    'BSD-2-Clause',
+    'BSD-3-Clause',
+    'ISC',
+    'CC0-1.0',
+    'MPL-2.0',
+    'LGPL-3.0-only',
+    'LGPL-3.0-or-later',
+    'Unlicense',
+    'Zlib',
+}
+
+REJECTED = {
+    'BSL-1.1',      # Business Source License
+    'SSPL-1.0',     # Server Side Public License
+    'GPL-2.0-only', # GPL-2.0 is not compatible with GPL-3.0
+    'AGPL-3.0-only', # AGPL adds network distribution requirements
+}
+
+def check_licenses(scan_file: str) -> int:
+    with open(scan_file) as f:
+        data = json.load(f)
+
+    violations = []
+    warnings = []
+
+    for file in data.get('files', []):
+        for lic in file.get('licenses', []):
+            key = lic.get('spdx_license_key', '')
+            if not key:
+                continue
+
+            if key in REJECTED:
+                violations.append(f"{file['path']}: {key} (REJECTED)")
+            elif key not in ALLOWLIST:
+                warnings.append(f"{file['path']}: {key} (unknown)")
+
+    if violations:
+        print('LICENSE VIOLATIONS (blocking):')
+        for v in violations:
+            print(f'  - {v}')
+
+    if warnings:
+        print('LICENSE WARNINGS (review required):')
+        for w in warnings:
+            print(f'  - {w}')
+
+    if violations:
+        print(f'\n{len(violations)} violation(s) found. Build failed.')
+        return 1
+
+    if warnings:
+        print(f'\n{len(warnings)} warning(s). Please review.')
+
+    print('License check passed.')
+    return 0
+
+if __name__ == '__main__':
+    if len(sys.argv) != 2:
+        print(f'Usage: {sys.argv[0]} <scan-results.json>')
+        sys.exit(1)
+    sys.exit(check_licenses(sys.argv[1]))
+```
+
+## Pre-commit Hook
+
+Add ScanCode as a pre-commit hook for early detection:
+
+```yaml
+# .pre-commit-config.yaml
+repos:
+  - repo: local
+    hooks:
+      - id: scancode-license
+        name: ScanCode License Check
+        entry: bash -c 'scancode --license --only-findings --json-pp /tmp/scan.json . && python scripts/check-licenses.py /tmp/scan.json'
+        language: system
+        pass_filenames: false
+        stages: [commit]
+```
+
+Note: Pre-commit ScanCode runs can be slow. Consider running only on CI for large projects.

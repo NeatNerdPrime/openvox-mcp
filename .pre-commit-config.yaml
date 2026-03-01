@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+
+# Pre-commit hooks configuration
+# Install: pip install pre-commit && pre-commit install
+# Run manually: pre-commit run --all-files
+
+repos:
+  # Standard pre-commit hooks
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-json
+      - id: check-added-large-files
+        args: ['--maxkb=500']
+      - id: check-merge-conflict
+      - id: detect-private-key
+
+  # SPDX header check
+  - repo: local
+    hooks:
+      - id: spdx-headers
+        name: Check SPDX headers
+        entry: bash -c 'for f in "$@"; do head -1 "$f" | grep -q "SPDX-License-Identifier" || (echo "Missing SPDX header: $f" && exit 1); done' --
+        language: system
+        files: '\.(rb|py)$'
+        exclude: '^(vendor/|spec/fixtures/)'
+
+  # AI disclosure trailer check (for commits)
+  - repo: local
+    hooks:
+      - id: ai-trailer-check
+        name: Check AI disclosure trailers
+        entry: bash -c '
+          msg=$(cat "$1")
+          if echo "$msg" | grep -qiE "(AI|Claude|GPT|Copilot|generated|assisted)"; then
+            if ! echo "$msg" | grep -qE "^AI-(Co-Author|Assisted-By|Generated-By|Reviewed-By):"; then
+              echo "Commit message mentions AI but lacks AI disclosure trailer"
+              echo "Add one of: AI-Co-Author, AI-Assisted-By, AI-Generated-By, AI-Reviewed-By"
+              exit 1
+            fi
+          fi
+        '
+        language: system
+        stages: [commit-msg]
+        always_run: true
+
+  # DCO sign-off check
+  - repo: local
+    hooks:
+      - id: dco-signoff
+        name: Check DCO sign-off
+        entry: bash -c '
+          msg=$(cat "$1")
+          if ! echo "$msg" | grep -qE "^Signed-off-by:"; then
+            echo "Missing DCO sign-off. Use: git commit -s"
+            exit 1
+          fi
+        '
+        language: system
+        stages: [commit-msg]
+        always_run: true
+
+  # RuboCop (if bundle available)
+  - repo: local
+    hooks:
+      - id: rubocop
+        name: RuboCop
+        entry: bundle exec rubocop --force-exclusion
+        language: system
+        types: [ruby]
+        pass_filenames: true
+
+  # YAML lint
+  - repo: https://github.com/adrienverge/yamllint
+    rev: v1.33.0
+    hooks:
+      - id: yamllint
+        args: [-d, relaxed]

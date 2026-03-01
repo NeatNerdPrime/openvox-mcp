@@ -1,0 +1,105 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+
+name: Bug Report
+description: Report a bug in the OpenVox MCP Server
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to fill out this bug report!
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: A clear and concise description of the bug
+      placeholder: What happened?
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to Reproduce
+      description: Steps to reproduce the behavior
+      placeholder: |
+        1. Run command '...'
+        2. Send request '...'
+        3. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected Behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual Behavior
+      description: What actually happened?
+    validations:
+      required: true
+
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Transport
+      description: Which transport are you using?
+      options:
+        - stdio
+        - HTTP
+        - Both
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: Version
+      description: What version of openvox-mcp are you running?
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: input
+    id: ruby_version
+    attributes:
+      label: Ruby Version
+      description: What version of Ruby are you using?
+      placeholder: "3.2.0"
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Any other relevant environment information
+      placeholder: |
+        OS: Ubuntu 22.04
+        AI Tool: Claude Code
+        Container: No
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Paste any relevant log output
+      render: shell
+
+  - type: checkboxes
+    id: ai_disclosure
+    attributes:
+      label: AI Disclosure
+      description: Was AI used in preparing this issue?
+      options:
+        - label: I used AI assistance in preparing this issue
+          required: false

@@ -3,10 +3,79 @@
 # SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
 # frozen_string_literal: true
 
-require_relative "../lib/openvox_mcp"
+require_relative '../lib/openvox_mcp'
 
 # HTTP entry point — primary transport for external AI tools
-# Usage: bin/openvox-mcp-server [--port PORT]
+# Usage: bin/openvox-mcp-server [--port PORT] [--host HOST] [--config PATH]
 
-$stderr.puts "OpenVox MCP Server v#{OpenvoxMCP::VERSION} (HTTP)"
-$stderr.puts "Not yet implemented — scaffold only"
+config_path = nil
+plugins = []
+stateless = false
+
+# Parse command line arguments
+i = 0
+while i < ARGV.length
+  case ARGV[i]
+  when '--port', '-p'
+    ENV['OPENVOX_MCP_PORT'] = ARGV[i + 1]
+    i += 2
+  when '--host', '-H'
+    ENV['OPENVOX_MCP_HOST'] = ARGV[i + 1]
+    i += 2
+  when '--config', '-c'
+    config_path = ARGV[i + 1]
+    i += 2
+  when '--plugin'
+    plugins << ARGV[i + 1]
+    i += 2
+  when '--stateless'
+    stateless = true
+    i += 1
+  when '--help', '-h'
+    puts <<~HELP
+      OpenVox MCP Server — HTTP transport (Streamable HTTP)
+
+      Usage: openvox-mcp-server [options]
+
+      Options:
+        -p, --port PORT      HTTP port (default: 9393, env: OPENVOX_MCP_PORT)
+        -H, --host HOST      HTTP host (default: localhost, env: OPENVOX_MCP_HOST)
+        -c, --config PATH    Path to .openvox-mcp.yml config file
+            --plugin NAME    Load a specific plugin (can be repeated)
+            --stateless      Run in stateless mode (no sessions, no SSE)
+        -h, --help           Show this help message
+
+      The server accepts JSON-RPC requests via HTTP POST and supports SSE
+      for real-time notifications. Governance policy is always loaded.
+
+      Endpoints:
+        POST /   JSON-RPC requests
+        GET  /   SSE stream (requires Mcp-Session-Id header)
+        DELETE / End session
+
+      Example:
+        # Start server
+        bin/openvox-mcp-server --port 9393
+
+        # Initialize session
+        curl -X POST http://localhost:9393 \\
+          -H "Content-Type: application/json" \\
+          -H "Accept: application/json, text/event-stream" \\
+          -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{
+            "protocolVersion":"2024-11-05",
+            "capabilities":{},
+            "clientInfo":{"name":"test","version":"1.0"}
+          }}'
+
+    HELP
+    exit 0
+  else
+    i += 1
+  end
+end
+
+OpenvoxMCP::Server.run_http(
+  config_path: config_path,
+  plugins: plugins,
+  stateless: stateless
+)

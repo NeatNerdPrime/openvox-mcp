@@ -1,8 +1,72 @@
 # OpenVox Puppet MCP Server — Design Session
 
-**Status**: DESIGN COMPLETE — all questions resolved, ready for implementation
+**Status**: CORE IMPLEMENTATION COMPLETE — v0.1.0 ready
 **Date started**: 2026-02-26
 **Working directory**: /home/hugo/git/Community/OpenVoxProject
+
+---
+
+## Implementation Status
+
+### Core MCP Server — COMPLETE
+
+| Component | Status | Notes |
+|-----------|--------|-------|
+| `lib/openvox_mcp.rb` | ✅ Done | Main entry point, module definition, error classes |
+| `lib/openvox_mcp/version.rb` | ✅ Done | v0.1.0 |
+| `lib/openvox_mcp/configuration.rb` | ✅ Done | Configuration management, file loading |
+| `lib/openvox_mcp/tier.rb` | ✅ Done | Tier 1/2/3 classification |
+| `lib/openvox_mcp/trailers.rb` | ✅ Done | AI disclosure trailer parsing/generation |
+| `lib/openvox_mcp/policy.rb` | ✅ Done | All 9 areas (A-I), instructions summary |
+| `lib/openvox_mcp/deny_list.rb` | ✅ Done | Security deny-list patterns |
+| `lib/openvox_mcp/protected_files.rb` | ✅ Done | Protected files list |
+| `lib/openvox_mcp/provenance.rb` | ✅ Done | AI provenance tracking |
+| `lib/openvox_mcp/governance.rb` | ✅ Done | Tool/resource/prompt registration |
+| `lib/openvox_mcp/tools/*.rb` | ✅ Done | 8 governance tools implemented |
+| `lib/openvox_mcp/resources.rb` | ✅ Done | 8 policy resources at openvox://policy/* |
+| `lib/openvox_mcp/prompts.rb` | ✅ Done | Commit message prompt template |
+| `lib/openvox_mcp/server.rb` | ✅ Done | Server builder, both transports |
+| `lib/openvox_mcp/plugins.rb` | ✅ Done | Plugin architecture |
+| `bin/openvox-mcp-stdio` | ✅ Done | stdio transport entry point |
+| `bin/openvox-mcp-server` | ✅ Done | HTTP transport entry point |
+
+### Tools Implemented (8)
+
+| Tool | Description |
+|------|-------------|
+| `validate_commit` | Validate commit message for AI policy compliance |
+| `check_disclosure` | Check AI disclosure trailers |
+| `check_file_access` | Check if file can be accessed/modified |
+| `get_policy` | Get AI policy information |
+| `get_tier` | Determine tier classification |
+| `format_trailer` | Generate properly formatted AI disclosure trailer |
+| `validate_license` | Check license SPDX identifier |
+| `record_provenance` | Record AI provenance information |
+
+### Resources Implemented (8)
+
+| URI | Description |
+|-----|-------------|
+| `openvox://policy/summary` | AI policy summary (instructions field) |
+| `openvox://policy/full` | Complete policy (all 9 areas) |
+| `openvox://policy/licenses` | License allowlist |
+| `openvox://policy/dco` | DCO v1.1 text |
+| `openvox://policy/provenance-format` | Provenance file spec |
+| `openvox://policy/trailers` | Trailer reference |
+| `openvox://policy/deny-list` | Security deny-list |
+| `openvox://policy/protected-files` | Protected files list |
+
+### Test Coverage
+
+- 74 specs, all passing
+- Covers: Tier, Trailers, DenyList, ProtectedFiles, Policy, Tools
+
+### Verified MCP Protocol
+
+- `ping` — works
+- `tools/list` — returns 8 tools
+- `resources/list` — returns 8 resources
+- `tools/call` — validated with `validate_license`
 
 ---
 

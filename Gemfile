@@ -2,12 +2,27 @@
 # SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
 # frozen_string_literal: true
 
-source "https://rubygems.org"
+source 'https://rubygems.org'
 
 gemspec
 
 group :development, :test do
-  gem "rspec", "~> 3.13"
-  gem "rubocop", "~> 1.71"
-  gem "rubocop-rspec", "~> 3.3"
+  # Testing
+  gem 'rspec', '~> 3.13'
+  gem 'rspec_junit_formatter', '~> 0.6'
+  gem 'simplecov', '~> 0.22'
+  gem 'simplecov-cobertura', '~> 2.1'
+
+  # Mutation testing - especially valuable for AI-generated code
+  gem 'mutant-rspec', '~> 0.12'
+
+  # Code quality
+  gem 'flay', '~> 2.13'
+  gem 'reek', '~> 6.3'
+  gem 'rubocop', '~> 1.71'
+  gem 'rubocop-rspec', '~> 3.3'
+
+  # Security scanning
+  gem 'bundler-audit', '~> 0.9'
+  gem 'ruby_audit', '~> 2.3'
 end

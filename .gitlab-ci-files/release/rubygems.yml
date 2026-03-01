@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# RubyGems Release Job
+#
+release:rubygems:
+  stage: release
+  image: ruby:3.2
+  extends:
+    - .resource_limits_small
+  dependencies:
+    - build:gem
+  script:
+    - |
+      mkdir -p ~/.gem
+      echo "---" > ~/.gem/credentials
+      echo ":rubygems_api_key: $RUBYGEMS_API_KEY" >> ~/.gem/credentials
+      chmod 0600 ~/.gem/credentials
+      gem push *.gem
+  when: manual
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/

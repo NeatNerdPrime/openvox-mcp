@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+#
+# AI Policy Override Configuration
+#
+# This file allows repositories to customize AI policy enforcement.
+# Key principle: Overrides can only TIGHTEN policy or OPT OUT, never weaken.
+#
+# Copy this file to .ai-policy-override.yml and customize as needed.
+
+# Rate limiting override (I2)
+# Set a stricter threshold than the default (5)
+# Cannot be higher than the default
+ai_pr_threshold: 3
+
+# Opt-out specific directories from AI modification (H2)
+# Files in these paths are readable but not writable by AI tools
+ai_modification_disabled:
+  # - "src/security/**"
+  # - "config/secrets/**"
+
+# Require additional review for AI contributions
+# This adds extra human oversight requirements
+require_additional_review: false
+
+# Completely disable AI modification for this repository
+# Use this for security-critical or legally-sensitive repos
+# ai_modification: disabled

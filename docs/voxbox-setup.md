@@ -131,3 +131,112 @@ pip install yamllint
 ```
 
 The MCP server works with locally installed tools. Voxbox is a convenience, not a requirement.
+
+## MCP Server in Voxbox
+
+### Running the MCP Server
+
+```bash
+# stdio mode (for Claude Code, etc.)
+docker run -it \
+  -v $(pwd):/workspace \
+  -w /workspace \
+  ghcr.io/voxpupuli/voxbox:8 \
+  ruby bin/openvox-mcp-stdio
+
+# HTTP mode (for external AI tools)
+docker run -d \
+  -v $(pwd):/workspace \
+  -w /workspace \
+  -p 8080:8080 \
+  ghcr.io/voxpupuli/voxbox:8 \
+  ruby bin/openvox-mcp-server
+```
+
+### Development with MCP
+
+```bash
+# Start interactive session with MCP server available
+docker run -it \
+  -v $(pwd):/workspace \
+  -w /workspace \
+  -e MCP_LOG_LEVEL=standard \
+  ghcr.io/voxpupuli/voxbox:8 \
+  /bin/bash
+
+# Inside container:
+bundle install
+bundle exec rspec           # Run tests
+bundle exec rubocop         # Run linter
+ruby bin/openvox-mcp-stdio  # Start MCP server
+```
+
+## Validate Style Tool
+
+The MCP `validate_style` tool (planned for depth plugins) integrates with Voxbox linters:
+
+```json
+{
+  "method": "tools/call",
+  "params": {
+    "name": "puppet/validate_style",
+    "arguments": {
+      "path": "manifests/init.pp",
+      "linters": ["puppet-lint", "metadata-json-lint"]
+    }
+  }
+}
+```
+
+### Supported Linters
+
+| Linter | Language | Voxbox | Standalone Install |
+|--------|----------|--------|-------------------|
+| RuboCop | Ruby | ✅ | `gem install rubocop` |
+| puppet-lint | Puppet | ✅ | `gem install puppet-lint` |
+| metadata-json-lint | JSON | ✅ | `gem install metadata-json-lint` |
+| yamllint | YAML | ✅ | `pip install yamllint` |
+| shellcheck | Shell | ✅ | Package manager |
+| markdownlint | Markdown | ✅ | `gem install mdl` |
+| erb | ERB templates | ✅ | Built into Ruby |
+
+## Voxbox Versions
+
+| Tag | Ruby | Puppet | Use Case |
+|-----|------|--------|----------|
+| `8` | 3.2+ | 8.x | Current, recommended |
+| `7` | 2.7+ | 7.x | Legacy support |
+
+Always use the latest major version matching your Puppet version.
+
+## Troubleshooting
+
+### Bundle install fails
+
+```bash
+# Ensure Gemfile.lock matches container Ruby version
+rm Gemfile.lock
+docker run --rm -v $(pwd):/workspace -w /workspace ghcr.io/voxpupuli/voxbox:8 bundle install
+```
+
+### Permission issues
+
+```bash
+# Run as current user
+docker run --rm -u $(id -u):$(id -g) -v $(pwd):/workspace -w /workspace ghcr.io/voxpupuli/voxbox:8 bundle exec rspec
+```
+
+### Network access in CI
+
+Some tests may require network access. Ensure your CI environment allows outbound connections or mock external services.
+
+## Alternative: Podman
+
+Voxbox works with Podman (rootless containers):
+
+```bash
+podman pull ghcr.io/voxpupuli/voxbox:8
+podman run -it -v $(pwd):/workspace:Z -w /workspace ghcr.io/voxpupuli/voxbox:8 /bin/bash
+```
+
+Note the `:Z` suffix for SELinux relabeling on Fedora/RHEL systems.

@@ -1,0 +1,96 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+#
+# OpenVox MCP Server - Gitleaks Configuration
+# Secret detection rules
+
+title = "openvox-mcp gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Global allowlist"
+regexTarget = "line"
+paths = [
+    '''\.gitignore$''',
+    '''spec/.*\.rb$''',
+    '''doc/.*\.md$''',
+    '''gitleaks-report\.json$''',
+    '''spec/examples\.txt$''',
+    # Build artifacts
+    '''tmp/''',
+    '''vendor/''',
+    # Design documents describe conventions, not real secrets
+    '''design/.*\.md$''',
+    # Changelog describes features, not real secrets
+    '''CHANGELOG\.md$'''
+]
+regexes = [
+    # Example/placeholder patterns
+    '''(?i)(example|placeholder|changeme|your[_-]?|xxx|TODO|FIXME)''',
+    # Environment variable references
+    '''ENV\.fetch\(''',
+    '''ENV\['''
+]
+
+# Additional rules for OpenVox specific patterns
+[[rules]]
+id = "puppet-api-key"
+description = "Puppet/OpenVox API Key"
+regex = '''(?i)(puppet|openvox)[_-]?(api[_-]?)?key\s*[=:]\s*['"]?([a-zA-Z0-9]{32,})['"]?'''
+secretGroup = 3
+tags = ["api", "puppet", "openvox"]
+
+[[rules]]
+id = "gitlab-personal-token"
+description = "GitLab Personal Access Token"
+regex = '''glpat-[0-9a-zA-Z\-_]{20,}'''
+tags = ["gitlab", "token"]
+
+[[rules]]
+id = "gitlab-pipeline-token"
+description = "GitLab Pipeline Token"
+regex = '''glptt-[0-9a-zA-Z\-_]{20,}'''
+tags = ["gitlab", "token"]
+
+[[rules]]
+id = "github-token"
+description = "GitHub Token"
+regex = '''gh[pousr]_[0-9a-zA-Z]{36,}'''
+tags = ["github", "token"]
+
+[[rules]]
+id = "env-secret-assignment"
+description = "Environment variable secret assignment"
+regex = '''(?i)(password|secret|token|api_key|apikey|auth|credential)\s*[=:]\s*['"]?([^'"\s]{8,})['"]?'''
+secretGroup = 2
+tags = ["env", "secret"]
+[rules.allowlist]
+regexTarget = "line"
+regexes = [
+    '''ENV\.fetch\(''',
+    '''ENV\[''',
+    '''(?i)(example|placeholder|changeme|your[_-]?|xxx|TODO|FIXME)''',
+    '''\{\s*type:'''
+]
+
+[[rules]]
+id = "yaml-secret"
+description = "YAML secret value"
+regex = '''(?i)(password|secret|token|api_key):\s*['"]?([^'"\n]{8,})['"]?'''
+secretGroup = 2
+tags = ["yaml", "secret"]
+[rules.allowlist]
+regexTarget = "line"
+regexes = [
+    '''(?i)(example|placeholder|changeme|your[_-]?|xxx|TODO|FIXME)''',
+    '''spec/.*_spec\.rb''',
+    '''ENV\.fetch\('''
+]
+paths = [
+    '''\.example$''',
+    '''\.sample$''',
+    '''\.template$''',
+    '''spec/fixtures/'''
+]

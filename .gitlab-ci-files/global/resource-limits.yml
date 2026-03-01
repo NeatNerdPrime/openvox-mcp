@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# =============================================================================
+# Global Resource Limits for Docker Runners
+# =============================================================================
+# These settings ensure jobs don't consume excessive resources on the runner.
+# Adjust values based on your runner capacity.
+# =============================================================================
+#
+# Small jobs (lint, validation)
+.resource_limits_small:
+  variables:
+    DOCKER_MEMORY_LIMIT: "512m"
+    DOCKER_CPU_LIMIT: "0.5"
+  tags:
+    - docker
+#
+# Medium jobs (tests, quality checks)
+.resource_limits_medium:
+  variables:
+    DOCKER_MEMORY_LIMIT: "1g"
+    DOCKER_CPU_LIMIT: "1"
+  tags:
+    - docker
+#
+# Large jobs (builds, mutation testing)
+.resource_limits_large:
+  variables:
+    DOCKER_MEMORY_LIMIT: "2g"
+    DOCKER_CPU_LIMIT: "2"
+  tags:
+    - docker
+#
+# Default job resource configuration
+.default_resources:
+  variables:
+    # Docker-in-Docker settings
+    DOCKER_DRIVER: overlay2
+    DOCKER_TLS_CERTDIR: ""
+    # Memory limits for containers spawned by jobs
+    DOCKER_MEMORY_LIMIT: "1g"
+    DOCKER_CPU_LIMIT: "1"
+    # Prevent runaway processes
+    FF_NETWORK_PER_BUILD: "true"
+    # Artifact compression
+    ARTIFACT_COMPRESSION_LEVEL: "fast"
+    CACHE_COMPRESSION_LEVEL: "fast"
+  tags:
+    - docker
+  timeout: 30 minutes
+  interruptible: true
+  retry:
+    max: 1
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure

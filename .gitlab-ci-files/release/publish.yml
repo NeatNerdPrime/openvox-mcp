@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# GitLab Release Publishing
+#
+# Creates a GitLab release when a tag matching v* is pushed.
+# Extracts the corresponding CHANGELOG section as release notes.
+#
+release:publish:
+  stage: release
+  image: registry.gitlab.com/gitlab-org/release-cli:latest
+  extends:
+    - .resource_limits_small
+  rules:
+    - if: $CI_COMMIT_TAG =~ /^v\d+\.\d+\.\d+$/
+      when: on_success
+  script:
+    - |
+      echo "Creating release for tag ${CI_COMMIT_TAG}"
+      VERSION="${CI_COMMIT_TAG#v}"
+      # Extract CHANGELOG section for this version
+      NOTES=$(awk "/^## \[${VERSION}\]/{found=1; next} /^## \[/{if(found) exit} found{print}" CHANGELOG.md)
+      if [ -z "$NOTES" ]; then
+        NOTES="Release ${CI_COMMIT_TAG}"
+      fi
+      echo "$NOTES" > release_notes.md
+      cat release_notes.md
+  release:
+    tag_name: $CI_COMMIT_TAG
+    name: "OpenVox MCP Server ${CI_COMMIT_TAG}"
+    description: ./release_notes.md
+  needs:
+    - job: build:gem
+      artifacts: true

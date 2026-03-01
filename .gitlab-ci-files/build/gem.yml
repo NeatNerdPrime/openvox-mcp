@@ -1,0 +1,28 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# Gem Build Job
+#
+build:gem:
+  stage: build
+  extends:
+    - .ruby_base
+    - .resource_limits_medium
+  script:
+    - gem build openvox-mcp.gemspec
+    - |
+      GEM_FILE=$(ls *.gem)
+      echo "GEM_FILE=${GEM_FILE}" >> build.env
+      echo "Built gem: ${GEM_FILE}"
+  artifacts:
+    paths:
+      - '*.gem'
+    expire_in: 4 weeks
+    reports:
+      dotenv: build.env
+  rules:
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH
+      when: manual
+      allow_failure: true

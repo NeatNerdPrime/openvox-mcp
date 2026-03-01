@@ -1,0 +1,231 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# OpenVox MCP Server - Reek Configuration
+# Code smell detection settings
+#
+detectors:
+  Attribute:
+    enabled: true
+    exclude: []
+  #
+  BooleanParameter:
+    enabled: true
+    exclude:
+      # Plugin registration uses boolean for autoload control
+      - OpenvoxMcp::Plugins#register
+  #
+  ClassVariable:
+    enabled: true
+    exclude: []
+  #
+  ControlParameter:
+    enabled: true
+    exclude:
+      # Handler methods branch on request type
+      - OpenvoxMcp::Handler#handle_request
+      # Transport methods branch on mode
+      - OpenvoxMcp::Transport#initialize
+  #
+  DataClump:
+    enabled: true
+    max_copies: 2
+    min_clump_size: 3
+    exclude: []
+  #
+  DuplicateMethodCall:
+    enabled: true
+    max_calls: 2
+    allow_calls:
+      - puts
+      - print
+      - '\[\]'
+    exclude:
+      # Tool execution methods may repeat result building
+      - OpenvoxMcp::Tools::Base
+      - OpenvoxMcp::Governance::Tools
+  #
+  FeatureEnvy:
+    enabled: true
+    exclude:
+      # Handler methods operate on request objects
+      - OpenvoxMcp::Handler
+      # JSON-RPC processing operates on message objects
+      - OpenvoxMcp::Transport::JsonRpc
+  #
+  InstanceVariableAssumption:
+    enabled: true
+    exclude:
+      # Plugins use lazy-loaded instance variables
+      - OpenvoxMcp::Plugins::Base
+  #
+  IrresponsibleModule:
+    enabled: false
+  #
+  LongParameterList:
+    enabled: true
+    max_params: 4
+    overrides:
+      initialize:
+        max_params: 5
+    exclude: []
+  #
+  LongYieldList:
+    enabled: true
+    max_params: 3
+    exclude: []
+  #
+  ManualDispatch:
+    enabled: true
+    exclude:
+      # Plugin system uses respond_to?/send for dynamic dispatch
+      - OpenvoxMcp::Plugins
+  #
+  MissingSafeMethod:
+    enabled: false
+  #
+  ModuleInitialize:
+    enabled: true
+    exclude: []
+  #
+  NestedIterators:
+    enabled: true
+    max_allowed_nesting: 1
+    ignore_iterators:
+      - tap
+    exclude:
+      # Resource listing iterates nested structures
+      - OpenvoxMcp::Resources::PolicyResources
+  #
+  NilCheck:
+    enabled: true
+    exclude:
+      # Optional configuration values may be nil
+      - OpenvoxMcp::Configuration
+  #
+  RepeatedConditional:
+    enabled: true
+    max_ifs: 3
+    exclude: []
+  #
+  SubclassedFromCoreClass:
+    enabled: true
+    exclude:
+      # Error classes inherit from StandardError
+      - OpenvoxMcp::Error
+  #
+  TooManyConstants:
+    enabled: true
+    max_constants: 7
+    exclude: []
+  #
+  TooManyInstanceVariables:
+    enabled: true
+    max_instance_variables: 5
+    exclude:
+      # Server tracks multiple state variables
+      - OpenvoxMcp::Server
+  #
+  TooManyMethods:
+    enabled: true
+    max_methods: 12
+    exclude:
+      # Governance provides many tools
+      - OpenvoxMcp::Governance::Tools
+      # Plugin base provides lifecycle methods
+      - OpenvoxMcp::Plugins::Base
+  #
+  TooManyStatements:
+    enabled: true
+    max_statements: 8
+    exclude:
+      # Server startup performs multi-step initialization
+      - OpenvoxMcp::Server#start
+      # Handler processes multi-step requests
+      - OpenvoxMcp::Handler#process
+  #
+  UncommunicativeMethodName:
+    enabled: true
+    reject:
+      - "/^[a-z]$/"
+      - "/[0-9]$/"
+    accept: []
+    exclude: []
+  #
+  UncommunicativeModuleName:
+    enabled: true
+    reject:
+      - "/^.$/"
+      - "/[0-9]$/"
+    accept:
+      - MCP
+    exclude: []
+  #
+  UncommunicativeParameterName:
+    enabled: true
+    reject:
+      - "/^.$/"
+      - "/[0-9]$/"
+    accept:
+      - e
+      - k
+      - v
+      - _
+    exclude: []
+  #
+  UncommunicativeVariableName:
+    enabled: true
+    reject:
+      - "/^.$/"
+      - "/[0-9]$/"
+    accept:
+      - e
+      - f
+      - i
+      - k
+      - m
+      - r
+      - v
+      - w
+      - _
+    exclude: []
+  #
+  UnusedParameters:
+    enabled: true
+    exclude:
+      # Base class methods define interface for subclass override
+      - OpenvoxMcp::Tools::Base#execute
+      - OpenvoxMcp::Resources::Base#read
+      - OpenvoxMcp::Plugins::Base#register_tools
+  #
+  UnusedPrivateMethod:
+    enabled: true
+    exclude: []
+  #
+  UtilityFunction:
+    enabled: true
+    public_methods_only: true
+    exclude:
+      # JSON-RPC helpers are stateless utilities
+      - OpenvoxMcp::Transport::JsonRpc
+#
+directories:
+  'spec':
+    BooleanParameter:
+      enabled: false
+    DuplicateMethodCall:
+      enabled: false
+    NestedIterators:
+      enabled: false
+    UtilityFunction:
+      enabled: false
+    FeatureEnvy:
+      enabled: false
+    TooManyStatements:
+      enabled: false
+#
+exclude_paths:
+  - vendor
+  - tmp
+  - coverage
+  - .git

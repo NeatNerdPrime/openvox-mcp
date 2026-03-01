@@ -13,40 +13,92 @@ Governance is always loaded. Depth plugins are optional. This ensures that gover
 ## Component Structure
 
 ```
-openvox-mcp
+openvox-mcp/
 ├── lib/openvox_mcp/
-│   ├── server.rb              # Main server setup and plugin loading
-│   ├── version.rb             # Version constant
-│   ├── tools/
-│   │   ├── governance/        # Governance tools (always loaded)
-│   │   ├── openvox/           # OpenVox core tools (plugin)
-│   │   └── voxpupuli/         # Voxpupuli tools (plugin)
-│   ├── resources/
-│   │   ├── governance/        # Policy resources (always loaded)
-│   │   ├── openvox/           # OpenVox resources (plugin)
-│   │   └── voxpupuli/         # Voxpupuli resources (plugin)
-│   └── prompts/               # MCP prompts (policy templates)
+│   ├── server.rb              # Server builder
+│   ├── version.rb             # Version constant (0.1.0)
+│   ├── configuration.rb       # Configuration management
+│   ├── governance.rb          # Tool/resource/prompt registration
+│   ├── policy.rb              # 9 policy areas (A-I)
+│   ├── tier.rb                # Tier classification (core/community/external)
+│   ├── trailers.rb            # AI disclosure trailer parsing/generation
+│   ├── deny_list.rb           # Security deny-list patterns
+│   ├── protected_files.rb     # Protected files list
+│   ├── provenance.rb          # AI provenance tracking
+│   ├── plugins.rb             # Plugin architecture
+│   ├── resources.rb           # Policy resources (openvox://policy/*)
+│   ├── prompts.rb             # MCP prompts
+│   ├── prompts/
+│   │   └── commit_message.rb  # Commit message prompt template
+│   └── tools/
+│       ├── validate_commit.rb     # Commit validation
+│       ├── check_disclosure.rb    # AI disclosure checks
+│       ├── check_file_access.rb   # File access validation
+│       ├── get_policy.rb          # Policy retrieval
+│       ├── get_tier.rb            # Tier classification
+│       ├── format_trailer.rb      # Trailer formatting
+│       ├── validate_license.rb    # License validation
+│       └── record_provenance.rb   # Provenance recording
 ├── bin/
-│   ├── openvox-mcp-server     # HTTP entry point (Rack/Puma)
+│   ├── openvox-mcp-server     # HTTP entry point
 │   └── openvox-mcp-stdio      # stdio entry point
-└── spec/                      # Tests
+├── spec/                      # 74 RSpec examples
+└── design/                    # Design documentation
 ```
 
 ## Plugin Architecture
 
+The server is built using `OpenvoxMCP.server`:
+
 ```ruby
-server = MCP::Server.new(name: "openvox-mcp")
+# Basic usage — governance always loaded
+server = OpenvoxMCP.server
 
-# Governance is always loaded — cannot be bypassed
-OpenvoxMCP::Governance.register(server)
+# With depth plugins
+server = OpenvoxMCP.server(plugins: [:puppet, :server, :modules])
 
-# Depth plugins loaded conditionally
-OpenvoxMCP::Puppet.register(server)    if available?(:puppet)
-OpenvoxMCP::Server.register(server)    if available?(:server)
-OpenvoxMCP::Modules.register(server)   if available?(:modules)
+# With custom configuration
+server = OpenvoxMCP.server(
+  config_path: '/path/to/.openvox-mcp.yml',
+  plugins: [:puppet]
+)
 ```
 
-Plugins register their tools, resources, and prompts with the shared server instance. The governance plugin has access to all registered components for cross-cutting validation.
+Internally, the server builder ensures governance is always loaded:
+
+```ruby
+# lib/openvox_mcp/server.rb
+module OpenvoxMCP
+  module Server
+    def self.build(config_path: nil, plugins: [])
+      server = MCP::Server.new(
+        name: config.server_name,
+        version: config.server_version,
+        instructions: Policy.instructions_summary
+      )
+
+      Governance.register(server)  # Always loaded — cannot be bypassed
+      Plugins.load_all(server, plugins) if config.plugins_enabled
+
+      server
+    end
+  end
+end
+```
+
+### Plugin Discovery
+
+Depth plugins are discovered via Ruby gems:
+
+```ruby
+# Plugins implement a register method
+module OpenvoxMCP::Puppet
+  def self.register(server)
+    server.define_tool(name: 'puppet/validate_manifest') { |args| ... }
+    # ...
+  end
+end
+```
 
 ## Transport Layer
 
@@ -78,14 +130,20 @@ Configuration file: `.openvox-mcp.yml` in the project root.
 
 ```yaml
 # Example configuration
+server:
+  name: openvox-mcp
+  version: 0.1.0
+
 transport: http
 port: 8080
-log_level: minimal  # minimal | standard | full
+log_level: minimal  # minimal | standard | comprehensive
 
 plugins:
-  puppet: true
-  server: true
-  modules: true
+  enabled: true
+  load:
+    - puppet
+    - server
+    - modules
 
 security:
   deny_list: default  # default | custom path
@@ -94,6 +152,41 @@ security:
     - "https://api.github.com/*"
     - "https://rubygems.org/*"
 ```
+
+The `OpenvoxMCP::Configuration` class manages all settings with sensible defaults.
+
+## Governance Layer
+
+The governance layer provides 8 tools and 8 resources:
+
+### Tools
+
+| Tool | Input | Output |
+|------|-------|--------|
+| `validate_commit` | message, author_email, tier | valid, issues[], warnings[] |
+| `check_disclosure` | message | has_disclosure, trailers[] |
+| `check_file_access` | path, operation | allowed, reason |
+| `get_policy` | area | policy content |
+| `get_tier` | repo_path | tier, mandatory_enforcement |
+| `format_trailer` | type, tool, provider | trailer string |
+| `validate_license` | spdx_id | allowed, status, reason |
+| `record_provenance` | entry | success, path |
+
+### Resources
+
+All resources are read-only and available at `openvox://policy/*` URIs.
+
+## Tier Classification
+
+Repositories are classified into three tiers:
+
+| Tier | Name | Enforcement | Example |
+|------|------|-------------|---------|
+| 1 | Core | Mandatory | OpenVoxProject/* |
+| 2 | Community | Mandatory | voxpupuli/* |
+| 3 | External | Advisory | Personal/self-hosted |
+
+Classification is determined by `OpenvoxMCP::Tier.classify(repo_path)`.
 
 ## For Contributors
 

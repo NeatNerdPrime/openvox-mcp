@@ -1,0 +1,51 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# =============================================================================
+# Global Default Configuration
+# =============================================================================
+# Default settings applied to all jobs unless overridden
+# =============================================================================
+#
+# Base template for Ruby-based jobs
+.ruby_base:
+  image: "ruby:${RUBY_VERSION}-${DEBIAN_RELEASE}"
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - job_execution_timeout
+      - stuck_or_timeout_failure
+      - api_failure
+  before_script:
+    - ruby --version
+    - gem install bundler --no-document
+    - bundle config set --local path "$BUNDLE_PATH"
+    - bundle config set --local jobs "$BUNDLE_JOBS"
+    - bundle install --quiet
+  cache:
+    key:
+      files:
+        - Gemfile.lock
+    paths:
+      - vendor/bundle/
+    policy: pull-push
+#
+# Base template for security scanning jobs
+.security_base:
+  image: "debian:bookworm"
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - stuck_or_timeout_failure
+  before_script:
+    - export DEBIAN_FRONTEND=noninteractive
+    - apt-get update -qq
+#
+# Minimal base for lightweight jobs
+.minimal_base:
+  image: "debian:bookworm"
+  before_script:
+    - export DEBIAN_FRONTEND=noninteractive
+    - apt-get update -qq

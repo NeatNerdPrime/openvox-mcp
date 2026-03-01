@@ -2,8 +2,45 @@
 # SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
 # frozen_string_literal: true
 
-require_relative "openvox_mcp/version"
+require_relative 'openvox_mcp/version'
+require_relative 'openvox_mcp/configuration'
+require_relative 'openvox_mcp/policy'
+require_relative 'openvox_mcp/deny_list'
+require_relative 'openvox_mcp/protected_files'
+require_relative 'openvox_mcp/provenance'
+require_relative 'openvox_mcp/tier'
+require_relative 'openvox_mcp/trailers'
+require_relative 'openvox_mcp/governance'
+require_relative 'openvox_mcp/tools'
+require_relative 'openvox_mcp/resources'
+require_relative 'openvox_mcp/prompts'
+require_relative 'openvox_mcp/server'
+require_relative 'openvox_mcp/plugins'
 
 module OpenvoxMCP
   class Error < StandardError; end
+  class ConfigurationError < Error; end
+  class PolicyViolation < Error; end
+  class DenyListViolation < PolicyViolation; end
+  class ProtectedFileViolation < PolicyViolation; end
+
+  class << self
+    def configuration
+      @configuration ||= Configuration.new
+    end
+
+    def configure
+      yield(configuration) if block_given?
+      configuration
+    end
+
+    def reset_configuration!
+      @configuration = Configuration.new
+    end
+
+    # Create and return a configured MCP server instance
+    def server(config_path: nil, plugins: [])
+      Server.build(config_path: config_path, plugins: plugins)
+    end
+  end
 end

@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+#
+# OpenVox MCP Server - GitLab CI/CD Pipeline
+# =============================================================================
+# Modular pipeline configuration with comprehensive quality and security gates.
+# Based on NeatNerds Code Companion (nncc) CI/CD patterns.
+#
+# Stages:
+#   1. validate     - Syntax checking, SPDX headers
+#   2. code_quality - RuboCop, Reek, Flay
+#   3. security_scan - Bundler-audit, Ruby-audit, Trivy, Gitleaks, ScanCode
+#   4. test         - RSpec, Mutation testing
+#   5. build        - Gem, Container
+#   6. release      - RubyGems, Registry, GitLab Release
+# =============================================================================
+#
+include:
+  # Global configuration
+  - local: '.gitlab-ci-files/global/stages.yml'
+  - local: '.gitlab-ci-files/global/defaults.yml'
+  - local: '.gitlab-ci-files/global/variables.yml'
+  - local: '.gitlab-ci-files/global/resource-limits.yml'
+  #
+  # Validation jobs
+  - local: '.gitlab-ci-files/validate/yaml.yml'
+  - local: '.gitlab-ci-files/validate/ruby-syntax.yml'
+  - local: '.gitlab-ci-files/validate/spdx.yml'
+  #
+  # Code quality jobs
+  - local: '.gitlab-ci-files/code_quality/rubocop.yml'
+  - local: '.gitlab-ci-files/code_quality/reek.yml'
+  - local: '.gitlab-ci-files/code_quality/flay.yml'
+  #
+  # Security scanning jobs
+  - local: '.gitlab-ci-files/security_scan/bundler-audit.yml'
+  - local: '.gitlab-ci-files/security_scan/ruby-audit.yml'
+  - local: '.gitlab-ci-files/security_scan/trivy.yml'
+  - local: '.gitlab-ci-files/security_scan/gitleaks.yml'
+  - local: '.gitlab-ci-files/security_scan/scancode.yml'
+  #
+  # Test jobs
+  - local: '.gitlab-ci-files/test/rspec.yml'
+  - local: '.gitlab-ci-files/test/rspec-matrix.yml'
+  - local: '.gitlab-ci-files/test/mutant.yml'
+  #
+  # Build jobs
+  - local: '.gitlab-ci-files/build/gem.yml'
+  - local: '.gitlab-ci-files/build/container.yml'
+  #
+  # Release publishing
+  - local: '.gitlab-ci-files/release/rubygems.yml'
+  - local: '.gitlab-ci-files/release/container.yml'
+  - local: '.gitlab-ci-files/release/publish.yml'
+#
+workflow:
+  rules:
+    - if: $CI_MERGE_REQUEST_IID
+    - if: $CI_COMMIT_TAG
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+    - if: $CI_COMMIT_BRANCH
