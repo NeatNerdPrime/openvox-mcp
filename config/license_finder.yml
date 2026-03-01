@@ -1,0 +1,4 @@
+---
+decisions_file: doc/dependency_decisions.yml
+enabled_package_managers:
+  - bundler

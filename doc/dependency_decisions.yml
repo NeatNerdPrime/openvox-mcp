@@ -1,0 +1,109 @@
+---
+- - :permit
+  - GPL-3.0-only
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:34.598455667 Z
+- - :permit
+  - GPL-3.0-or-later
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:36.455789195 Z
+- - :permit
+  - MIT
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:38.185950173 Z
+- - :permit
+  - Apache-2.0
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:39.924894057 Z
+- - :permit
+  - BSD-2-Clause
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:41.527897034 Z
+- - :permit
+  - BSD-3-Clause
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:43.140607453 Z
+- - :permit
+  - ISC
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:44.644736748 Z
+- - :permit
+  - CC0-1.0
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:46.249789038 Z
+- - :permit
+  - MPL-2.0
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:47.775077097 Z
+- - :permit
+  - LGPL-3.0-only
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:49.698392944 Z
+- - :permit
+  - LGPL-3.0-or-later
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:51.455285741 Z
+- - :permit
+  - Unlicense
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:53.132719564 Z
+- - :permit
+  - Zlib
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:54.693901094 Z
+- - :permit
+  - Ruby
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:56.299175241 Z
+- - :permit
+  - PSF-2.0
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:57.932476513 Z
+- - :permit
+  - Python-2.0
+  - :who:
+    :why:
+    :versions: []
+    :when: 2026-03-01 22:45:59.474869954 Z
+- - :approve
+  - mutant
+  - :who:
+    :why: Mutant EULA permits free use for open-source projects (GPL-3.0-only)
+    :versions: []
+    :when: 2026-03-01 22:46:27.946596683 Z
+- - :approve
+  - mutant-rspec
+  - :who:
+    :why: Mutant EULA permits free use for open-source projects (GPL-3.0-only)
+    :versions: []
+    :when: 2026-03-01 22:46:29.566837483 Z

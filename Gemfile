@@ -16,6 +16,9 @@ group :development, :test do
   # Mutation testing - especially valuable for AI-generated code
   gem 'mutant-rspec', '~> 0.12'
 
+  # License compliance
+  gem 'license_finder', '~> 7.2'
+
   # Code quality
   gem 'flay', '~> 2.13'
   gem 'reek', '~> 6.3'
