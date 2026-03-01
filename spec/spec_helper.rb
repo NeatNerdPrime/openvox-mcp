@@ -18,9 +18,9 @@ SimpleCov.start do
 
   # Generate both HTML and Cobertura (for CI)
   formatter SimpleCov::Formatter::MultiFormatter.new([
-    SimpleCov::Formatter::HTMLFormatter,
-    SimpleCov::Formatter::CoberturaFormatter
-  ])
+                                                       SimpleCov::Formatter::HTMLFormatter,
+                                                       SimpleCov::Formatter::CoberturaFormatter
+                                                     ])
 end
 
 require 'bundler/setup'
@@ -43,7 +43,7 @@ RSpec.configure do |config|
   Kernel.srand config.seed
 
   # Reset configuration between tests
-  config.before(:each) do
+  config.before do
     OpenvoxMCP.reset_configuration!
   end
 end

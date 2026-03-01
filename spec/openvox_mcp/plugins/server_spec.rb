@@ -19,7 +19,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server do
     end
 
     it 'registers resources' do
-      expect(server).to receive(:register_resource).at_least(2).times
+      expect(server).to receive(:register_resource).at_least(:twice)
       described_class.register(server)
     end
   end

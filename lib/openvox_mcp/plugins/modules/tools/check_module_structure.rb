@@ -68,9 +68,7 @@ module OpenvoxMCP
               path = args['path']
               standard = args['standard'] || 'voxpupuli'
 
-              unless File.directory?(path)
-                return error_response("Not a directory: #{path}")
-              end
+              return error_response("Not a directory: #{path}") unless File.directory?(path)
 
               check_structure(path, standard)
             end
@@ -91,9 +89,7 @@ module OpenvoxMCP
                 present = File.exist?(file_path)
                 structure[:files][file] = { present: present, required: true }
 
-                unless present
-                  issues << { type: 'missing_file', file: file, message: "Required file missing: #{file}" }
-                end
+                issues << { type: 'missing_file', file: file, message: "Required file missing: #{file}" } unless present
               end
 
               # Check recommended files based on standard
@@ -148,14 +144,14 @@ module OpenvoxMCP
               module_name = extract_module_name(path)
 
               success_response({
-                valid: issues.empty?,
-                path: path,
-                module_name: module_name,
-                standard: standard,
-                structure: structure,
-                issues: issues,
-                warnings: warnings
-              })
+                                 valid: issues.empty?,
+                                 path: path,
+                                 module_name: module_name,
+                                 standard: standard,
+                                 structure: structure,
+                                 issues: issues,
+                                 warnings: warnings
+                               })
             end
 
             def count_files(dir)
@@ -182,23 +178,22 @@ module OpenvoxMCP
               end
 
               classes_dir = File.join(spec_dir, 'classes')
-              unless File.directory?(classes_dir)
-                warnings << { type: 'missing_dir', dir: 'spec/classes', message: 'No class tests found' }
-              end
+              return if File.directory?(classes_dir)
+
+              warnings << { type: 'missing_dir', dir: 'spec/classes', message: 'No class tests found' }
             end
 
             def check_ci_config(path, warnings)
               github_workflows = File.join(path, '.github', 'workflows')
-              if File.directory?(github_workflows)
-                return if Dir.glob(File.join(github_workflows, '*.yml')).any?
-              end
+              return if File.directory?(github_workflows) && Dir.glob(File.join(github_workflows, '*.yml')).any?
 
               gitlab_ci = File.join(path, '.gitlab-ci.yml')
               travis = File.join(path, '.travis.yml')
 
-              unless File.exist?(gitlab_ci) || File.exist?(travis)
-                warnings << { type: 'missing_ci', message: 'No CI configuration found (GitHub Actions, GitLab CI, or Travis)' }
-              end
+              return if File.exist?(gitlab_ci) || File.exist?(travis)
+
+              warnings << { type: 'missing_ci',
+                            message: 'No CI configuration found (GitHub Actions, GitLab CI, or Travis)' }
             end
 
             def success_response(data)

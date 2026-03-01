@@ -48,16 +48,12 @@ module OpenvoxMCP
                 # If path is a directory, look for metadata.json
                 metadata_path = File.directory?(path) ? File.join(path, 'metadata.json') : path
 
-                unless File.exist?(metadata_path)
-                  return error_response("File not found: #{metadata_path}")
-                end
+                return error_response("File not found: #{metadata_path}") unless File.exist?(metadata_path)
 
                 content = File.read(metadata_path)
               end
 
-              unless content
-                return error_response('Either path or content is required')
-              end
+              return error_response('Either path or content is required') unless content
 
               validate_metadata(content, strict, path)
             end
@@ -76,9 +72,7 @@ module OpenvoxMCP
 
               # Check required fields
               REQUIRED_FIELDS.each do |field|
-                unless metadata[field]
-                  issues << { field: field, message: "Required field '#{field}' is missing" }
-                end
+                issues << { field: field, message: "Required field '#{field}' is missing" } unless metadata[field]
               end
 
               # Check recommended fields
@@ -99,36 +93,36 @@ module OpenvoxMCP
               validate_os_support(metadata['operatingsystem_support'], warnings)
 
               success_response({
-                valid: issues.empty?,
-                path: path,
-                module_name: metadata['name'],
-                version: metadata['version'],
-                issues: issues,
-                warnings: warnings,
-                field_count: metadata.keys.size
-              })
+                                 valid: issues.empty?,
+                                 path: path,
+                                 module_name: metadata['name'],
+                                 version: metadata['version'],
+                                 issues: issues,
+                                 warnings: warnings,
+                                 field_count: metadata.keys.size
+                               })
             end
 
             def validate_name(name, issues)
               return unless name
 
-              unless name.match?(/^[a-z][a-z0-9_]*-[a-z][a-z0-9_]*$/)
-                issues << {
-                  field: 'name',
-                  message: "Invalid name format '#{name}'. Expected 'author-modulename' with lowercase letters, numbers, and underscores."
-                }
-              end
+              return if name.match?(/^[a-z][a-z0-9_]*-[a-z][a-z0-9_]*$/)
+
+              issues << {
+                field: 'name',
+                message: "Invalid name format '#{name}'. Expected 'author-modulename' with lowercase letters, numbers, and underscores."
+              }
             end
 
             def validate_version(version, issues)
               return unless version
 
-              unless version.match?(/^\d+\.\d+\.\d+(-[a-zA-Z0-9.]+)?$/)
-                issues << {
-                  field: 'version',
-                  message: "Invalid version format '#{version}'. Expected semantic versioning (X.Y.Z)."
-                }
-              end
+              return if version.match?(/^\d+\.\d+\.\d+(-[a-zA-Z0-9.]+)?$/)
+
+              issues << {
+                field: 'version',
+                message: "Invalid version format '#{version}'. Expected semantic versioning (X.Y.Z)."
+              }
             end
 
             def validate_dependencies(deps, issues, warnings)
@@ -147,24 +141,24 @@ module OpenvoxMCP
                   }
                 end
 
-                unless dep['version_requirement']
-                  warnings << {
-                    field: "dependencies[#{index}]",
-                    message: "Dependency '#{dep['name']}' has no version constraint"
-                  }
-                end
+                next if dep['version_requirement']
+
+                warnings << {
+                  field: "dependencies[#{index}]",
+                  message: "Dependency '#{dep['name']}' has no version constraint"
+                }
               end
             end
 
             def validate_os_support(os_support, warnings)
               return unless os_support
 
-              if os_support.empty?
-                warnings << {
-                  field: 'operatingsystem_support',
-                  message: 'No operating systems listed. Consider adding supported platforms.'
-                }
-              end
+              return unless os_support.empty?
+
+              warnings << {
+                field: 'operatingsystem_support',
+                message: 'No operating systems listed. Consider adding supported platforms.'
+              }
             end
 
             def success_response(data)

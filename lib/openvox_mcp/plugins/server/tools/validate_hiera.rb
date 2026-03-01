@@ -55,9 +55,7 @@ module OpenvoxMCP
             private
 
             def validate_config(path, check_hierarchy)
-              unless File.exist?(path)
-                return error_response("File not found: #{path}")
-              end
+              return error_response("File not found: #{path}") unless File.exist?(path)
 
               issues = []
               warnings = []
@@ -75,14 +73,14 @@ module OpenvoxMCP
                 hierarchy_info = validate_hierarchy(config, path, check_hierarchy, issues, warnings)
 
                 success_response({
-                  valid: issues.empty?,
-                  path: path,
-                  version: config['version'],
-                  hierarchy_levels: hierarchy_info[:count],
-                  hierarchy: hierarchy_info[:levels],
-                  issues: issues,
-                  warnings: warnings
-                })
+                                   valid: issues.empty?,
+                                   path: path,
+                                   version: config['version'],
+                                   hierarchy_levels: hierarchy_info[:count],
+                                   hierarchy: hierarchy_info[:levels],
+                                   issues: issues,
+                                   warnings: warnings
+                                 })
               rescue Psych::SyntaxError => e
                 error_response("YAML syntax error: #{e.message}")
               end
@@ -104,9 +102,9 @@ module OpenvoxMCP
                 warnings << { message: 'No default datadir. Each hierarchy level must specify its own.' }
               end
 
-              unless defaults['data_hash']
-                warnings << { message: 'No default data_hash. Assuming yaml_data.' }
-              end
+              return if defaults['data_hash']
+
+              warnings << { message: 'No default data_hash. Assuming yaml_data.' }
             end
 
             def validate_hierarchy(config, config_path, check_paths, issues, warnings)
@@ -124,17 +122,13 @@ module OpenvoxMCP
                   paths: level['path'] ? [level['path']] : (level['paths'] || [])
                 }
 
-                unless level['name']
-                  warnings << { message: "Hierarchy level #{index + 1} has no name" }
-                end
+                warnings << { message: "Hierarchy level #{index + 1} has no name" } unless level['name']
 
                 if level_info[:paths].empty? && !level['mapped_paths']
                   warnings << { message: "Hierarchy level '#{level_info[:name]}' has no paths" }
                 end
 
-                if check_paths
-                  check_hierarchy_paths(config_path, level, level_info, warnings)
-                end
+                check_hierarchy_paths(config_path, level, level_info, warnings) if check_paths
 
                 levels << level_info
               end
@@ -151,19 +145,17 @@ module OpenvoxMCP
                 next if path.include?('%{')
 
                 full_path = File.join(base_path, datadir, path)
-                unless File.exist?(full_path)
-                  warnings << {
-                    message: "Hierarchy path does not exist: #{path}",
-                    level: level_info[:name]
-                  }
-                end
+                next if File.exist?(full_path)
+
+                warnings << {
+                  message: "Hierarchy path does not exist: #{path}",
+                  level: level_info[:name]
+                }
               end
             end
 
             def validate_data_file(path)
-              unless File.exist?(path)
-                return error_response("File not found: #{path}")
-              end
+              return error_response("File not found: #{path}") unless File.exist?(path)
 
               issues = []
               warnings = []
@@ -175,13 +167,13 @@ module OpenvoxMCP
                 check_data_structure(data, issues, warnings)
 
                 success_response({
-                  valid: issues.empty?,
-                  path: path,
-                  key_count: data&.keys&.size || 0,
-                  keys: data&.keys || [],
-                  issues: issues,
-                  warnings: warnings
-                })
+                                   valid: issues.empty?,
+                                   path: path,
+                                   key_count: data&.keys&.size || 0,
+                                   keys: data&.keys || [],
+                                   issues: issues,
+                                   warnings: warnings
+                                 })
               rescue Psych::SyntaxError => e
                 error_response("YAML syntax error: #{e.message}")
               end

@@ -57,9 +57,7 @@ module OpenvoxMCP
               path = args['path']
               strict = args['strict'] || false
 
-              unless File.directory?(path)
-                return error_response("Not a directory: #{path}")
-              end
+              return error_response("Not a directory: #{path}") unless File.directory?(path)
 
               check_environment(path, strict)
             end
@@ -107,26 +105,22 @@ module OpenvoxMCP
 
               # Validate environment.conf if present
               env_conf = File.join(path, 'environment.conf')
-              if File.exist?(env_conf)
-                validate_environment_conf(env_conf, issues, warnings)
-              end
+              validate_environment_conf(env_conf, issues, warnings) if File.exist?(env_conf)
 
               # Validate hiera.yaml if present
               hiera_yaml = File.join(path, 'hiera.yaml')
-              if File.exist?(hiera_yaml)
-                validate_hiera_yaml(hiera_yaml, issues, warnings)
-              end
+              validate_hiera_yaml(hiera_yaml, issues, warnings) if File.exist?(hiera_yaml)
 
               valid = issues.empty? && (!strict || warnings.empty?)
 
               success_response({
-                valid: valid,
-                path: path,
-                environment_name: File.basename(path),
-                structure: structure,
-                issues: issues,
-                warnings: warnings
-              })
+                                 valid: valid,
+                                 path: path,
+                                 environment_name: File.basename(path),
+                                 structure: structure,
+                                 issues: issues,
+                                 warnings: warnings
+                               })
             end
 
             def validate_environment_conf(path, issues, warnings)

@@ -44,9 +44,7 @@ module OpenvoxMCP
               target = args['target'] || 'voxpupuli'
               check_license = args['check_license'] != false
 
-              unless File.directory?(path)
-                return error_response("Not a directory: #{path}")
-              end
+              return error_response("Not a directory: #{path}") unless File.directory?(path)
 
               analyze_migration(path, target, check_license)
             end
@@ -65,9 +63,7 @@ module OpenvoxMCP
               end
 
               # Check license compatibility
-              if check_license
-                check_license_compatibility(metadata, target, issues, warnings)
-              end
+              check_license_compatibility(metadata, target, issues, warnings) if check_license
 
               # Check metadata fields
               check_metadata_requirements(metadata, target, issues, warnings, recommendations)
@@ -125,7 +121,7 @@ module OpenvoxMCP
               end
             end
 
-            def check_metadata_requirements(metadata, target, issues, warnings, recommendations)
+            def check_metadata_requirements(metadata, target, _issues, warnings, recommendations)
               # Check author/name format
               name = metadata['name']
               if name
@@ -161,16 +157,16 @@ module OpenvoxMCP
 
               # Check for missing recommended fields
               %w[project_page issues_url].each do |field|
-                unless metadata[field]
-                  warnings << {
-                    category: 'metadata',
-                    message: "Missing recommended field: #{field}"
-                  }
-                end
+                next if metadata[field]
+
+                warnings << {
+                  category: 'metadata',
+                  message: "Missing recommended field: #{field}"
+                }
               end
             end
 
-            def check_dependencies(metadata, _target, issues, warnings)
+            def check_dependencies(metadata, _target, _issues, warnings)
               deps = metadata['dependencies'] || []
 
               deps.each do |dep|
@@ -193,12 +189,12 @@ module OpenvoxMCP
                 end
 
                 # Check for version constraints
-                unless dep['version_requirement']
-                  warnings << {
-                    category: 'dependencies',
-                    message: "Dependency #{dep_name} has no version constraint"
-                  }
-                end
+                next if dep['version_requirement']
+
+                warnings << {
+                  category: 'dependencies',
+                  message: "Dependency #{dep_name} has no version constraint"
+                }
               end
             end
 
@@ -251,7 +247,7 @@ module OpenvoxMCP
             end
 
             def generate_recommendations(path, metadata, target, recommendations)
-              module_name = metadata['name']&.split('-', 2)&.last || File.basename(path)
+              metadata['name']&.split('-', 2)&.last || File.basename(path)
 
               # AI policy compliance
               recommendations << {
@@ -267,37 +263,37 @@ module OpenvoxMCP
               }
 
               # Target-specific recommendations
-              if target == 'voxpupuli'
-                recommendations << {
-                  category: 'process',
-                  action: 'contact',
-                  message: 'Contact Voxpupuli PMC to request module adoption',
-                  link: 'https://voxpupuli.org/docs/migrate_module/'
-                }
-              else
-                recommendations << {
-                  category: 'process',
-                  action: 'contact',
-                  message: 'Open issue in OpenVoxProject to discuss migration',
-                  link: 'https://github.com/OpenVoxProject'
-                }
-              end
+              recommendations << if target == 'voxpupuli'
+                                   {
+                                     category: 'process',
+                                     action: 'contact',
+                                     message: 'Contact Voxpupuli PMC to request module adoption',
+                                     link: 'https://voxpupuli.org/docs/migrate_module/'
+                                   }
+                                 else
+                                   {
+                                     category: 'process',
+                                     action: 'contact',
+                                     message: 'Open issue in OpenVoxProject to discuss migration',
+                                     link: 'https://github.com/OpenVoxProject'
+                                   }
+                                 end
             end
 
             def migration_result(path, target, issues, warnings, recommendations, metadata)
               can_migrate = issues.empty?
 
               success_response({
-                can_migrate: can_migrate,
-                path: path,
-                target: target,
-                module_name: metadata&.dig('name'),
-                current_version: metadata&.dig('version'),
-                issues: issues,
-                warnings: warnings,
-                recommendations: recommendations,
-                next_steps: can_migrate ? generate_next_steps(target) : ['Resolve blocking issues first']
-              })
+                                 can_migrate: can_migrate,
+                                 path: path,
+                                 target: target,
+                                 module_name: metadata&.dig('name'),
+                                 current_version: metadata&.dig('version'),
+                                 issues: issues,
+                                 warnings: warnings,
+                                 recommendations: recommendations,
+                                 next_steps: can_migrate ? generate_next_steps(target) : ['Resolve blocking issues first']
+                               })
             end
 
             def generate_next_steps(target)

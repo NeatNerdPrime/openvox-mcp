@@ -42,9 +42,7 @@ module OpenvoxMCP
 
               content ||= read_puppetfile(path) if path
 
-              unless content
-                return error_response('Either path or content is required')
-              end
+              return error_response('Either path or content is required') unless content
 
               validate_puppetfile(content, path)
             end
@@ -87,22 +85,22 @@ module OpenvoxMCP
               check_unpinned_versions(modules, warnings)
 
               success_response({
-                valid: issues.empty?,
-                path: path,
-                modules: modules.map { |m| m.slice(:name, :version, :source) },
-                module_count: modules.size,
-                issues: issues,
-                warnings: warnings
-              })
+                                 valid: issues.empty?,
+                                 path: path,
+                                 modules: modules.map { |m| m.slice(:name, :version, :source) },
+                                 module_count: modules.size,
+                                 issues: issues,
+                                 warnings: warnings
+                               })
             end
 
             def validate_forge(line, line_num, warnings)
-              unless line.include?('forge.puppet.com')
-                warnings << {
-                  line: line_num,
-                  message: 'Non-standard forge URL. Ensure it is intentional.'
-                }
-              end
+              return if line.include?('forge.puppet.com')
+
+              warnings << {
+                line: line_num,
+                message: 'Non-standard forge URL. Ensure it is intentional.'
+              }
             end
 
             def parse_mod(line, line_num, issues, warnings)
@@ -140,11 +138,12 @@ module OpenvoxMCP
             end
 
             def extract_git_ref(line)
-              if line =~ /:tag\s*=>\s*['"]([^'"]+)['"]/
+              case line
+              when /:tag\s*=>\s*['"]([^'"]+)['"]/
                 "tag:#{::Regexp.last_match(1)}"
-              elsif line =~ /:branch\s*=>\s*['"]([^'"]+)['"]/
+              when /:branch\s*=>\s*['"]([^'"]+)['"]/
                 "branch:#{::Regexp.last_match(1)}"
-              elsif line =~ /:ref\s*=>\s*['"]([^'"]+)['"]/
+              when /:ref\s*=>\s*['"]([^'"]+)['"]/
                 "ref:#{::Regexp.last_match(1)}"
               else
                 'HEAD'
@@ -168,12 +167,12 @@ module OpenvoxMCP
               modules.each do |mod|
                 next if mod[:source] == :git
 
-                unless mod[:version] && mod[:version] != 'latest'
-                  warnings << {
-                    line: mod[:line],
-                    message: "Module '#{mod[:name]}' should have a pinned version"
-                  }
-                end
+                next if mod[:version] && mod[:version] != 'latest'
+
+                warnings << {
+                  line: mod[:line],
+                  message: "Module '#{mod[:name]}' should have a pinned version"
+                }
               end
             end
 
