@@ -13,43 +13,70 @@ module OpenvoxMCP
           tier_sym = tier.to_sym
           trailers = Trailers.extract_trailers(message)
 
+          issues = collect_issues(message, trailers, tier_sym, author_email)
+          warnings = collect_warnings(trailers, tier_sym)
+
+          valid = issues.empty?
+          response_data = build_response_data(valid, tier_sym, trailers, author_email)
+          response_data[:issues] = issues unless issues.empty?
+          response_data[:warnings] = warnings unless warnings.empty?
+
+          return ResponseHelper.success('Commit message is compliant', response_data) if valid
+
+          ResponseHelper.error('Commit message has compliance issues', response_data)
+        end
+
+        private
+
+        def collect_issues(message, trailers, tier_sym, author_email)
           issues = []
-          warnings = []
-
-          # Check DCO sign-off (always required)
           issues << 'Missing DCO sign-off (Signed-off-by trailer required)' unless Trailers.has_dco_signoff?(trailers)
+          validate_ai_disclosure(issues, message, trailers)
+          validate_ai_trailer_formats(issues, trailers)
+          validate_human_review(issues, trailers, tier_sym, author_email)
+          issues
+        end
 
-          # Check AI disclosure if AI-related content detected
-          if contains_ai_patterns?(message) && !Trailers.has_ai_disclosure?(trailers)
-            issues << 'AI involvement indicated but no AI disclosure trailer found'
-          end
+        def validate_ai_disclosure(issues, message, trailers)
+          return unless contains_ai_patterns?(message) && !Trailers.has_ai_disclosure?(trailers)
 
-          # Validate AI trailer format if present
-          ai_trailers = Trailers.get_ai_trailers(trailers)
-          ai_trailers.each do |type, values|
+          issues << 'AI involvement indicated but no AI disclosure trailer found'
+        end
+
+        def validate_ai_trailer_formats(issues, trailers)
+          Trailers.get_ai_trailers(trailers).each do |type, values|
             values.each do |value|
               issues << "Invalid #{type} trailer format: #{value}" unless Trailers.valid_ai_trailer?(value)
             end
           end
+        end
 
-          # Check human review for Tier 1 and 2
-          if Tier.mandatory?(tier_sym) && Trailers.has_ai_disclosure?(trailers) && !Trailers.has_human_review?(
-            trailers, author_email: author_email
-          )
-            issues << if author_email
-                        'Human review required from a different person (Human-Reviewed-By trailer)'
-                      else
-                        'Human review required (Human-Reviewed-By trailer)'
-                      end
+        def validate_human_review(issues, trailers, tier_sym, author_email)
+          return unless Tier.mandatory?(tier_sym) && Trailers.has_ai_disclosure?(trailers)
+          return if Trailers.has_human_review?(trailers, author_email: author_email)
+
+          issues << human_review_message(author_email)
+        end
+
+        def human_review_message(author_email)
+          if author_email
+            'Human review required from a different person (Human-Reviewed-By trailer)'
+          else
+            'Human review required (Human-Reviewed-By trailer)'
           end
+        end
 
-          # Advisory warnings for Tier 3
-          if !Tier.mandatory?(tier_sym) && Trailers.has_ai_disclosure?(trailers) && !Trailers.has_human_review?(trailers)
+        def collect_warnings(trailers, tier_sym)
+          warnings = []
+          if !Tier.mandatory?(tier_sym) && Trailers.has_ai_disclosure?(trailers) &&
+             !Trailers.has_human_review?(trailers)
             warnings << 'Human review recommended for AI-assisted contributions'
           end
+          warnings
+        end
 
-          valid = issues.empty?
-          response_data = {
+        def build_response_data(valid, tier_sym, trailers, author_email)
+          {
             valid: valid,
             tier: Tier.name(tier_sym),
             mandatory_enforcement: Tier.mandatory?(tier_sym),
@@ -58,32 +85,13 @@ module OpenvoxMCP
             dco_present: Trailers.has_dco_signoff?(trailers),
             human_review_present: Trailers.has_human_review?(trailers, author_email: author_email)
           }
-
-          response_data[:issues] = issues unless issues.empty?
-          response_data[:warnings] = warnings unless warnings.empty?
-
-          if valid
-            ResponseHelper.success('Commit message is compliant', response_data)
-          else
-            ResponseHelper.error('Commit message has compliance issues', response_data)
-          end
         end
 
-        private
-
         def contains_ai_patterns?(message)
-          # Check for common AI-related indicators
           ai_patterns = [
-            /\bAI\b/i,
-            /\bClaude\b/i,
-            /\bGPT\b/i,
-            /\bGemini\b/i,
-            /\bCopilot\b/i,
-            /\bLLM\b/i,
-            /generated/i,
-            /assisted/i
+            /\bAI\b/i, /\bClaude\b/i, /\bGPT\b/i, /\bGemini\b/i,
+            /\bCopilot\b/i, /\bLLM\b/i, /generated/i, /assisted/i
           ]
-
           ai_patterns.any? { |pattern| message.match?(pattern) }
         end
       end

@@ -10,7 +10,21 @@ module OpenvoxMCP
     module RecordProvenance
       class << self
         def call(repo_path:, commit:, contributor:, ai_tool:, ai_role:, files: [])
-          # Validate inputs
+          error = validate_inputs(repo_path, ai_role)
+          return error if error
+
+          file_sources = build_file_sources(files)
+          entry = build_entry(commit, contributor, ai_tool, ai_role, file_sources)
+
+          error = validate_entry(entry)
+          return error if error
+
+          save_entry(repo_path, entry)
+        end
+
+        private
+
+        def validate_inputs(repo_path, ai_role)
           unless File.directory?(repo_path)
             return ResponseHelper.error(
               'Repository path does not exist',
@@ -18,66 +32,67 @@ module OpenvoxMCP
             )
           end
 
-          unless Trailers::AI_TRAILERS.key?(ai_role)
-            return ResponseHelper.error(
-              'Invalid AI role',
-              {
-                provided: ai_role,
-                valid_roles: Trailers::AI_TRAILERS.keys
-              }
-            )
-          end
+          return if Trailers::AI_TRAILERS.key?(ai_role)
 
-          # Build file sources
-          file_sources = files.map do |file|
-            sources = (file['sources'] || file[:sources] || []).map do |source|
-              Provenance::Source.new(
-                type: source['type'] || source[:type],
-                reference: source['reference'] || source[:reference],
-                url: source['url'] || source[:url]
-              )
-            end
+          ResponseHelper.error(
+            'Invalid AI role',
+            { provided: ai_role, valid_roles: Trailers::AI_TRAILERS.keys }
+          )
+        end
 
+        def build_file_sources(files)
+          files.map do |file|
+            sources = build_sources(file)
             Provenance::FileSource.new(
               path: file['path'] || file[:path],
               sources: sources
             )
           end
+        end
 
-          # Create the entry
-          entry = Provenance::Entry.new(
+        def build_sources(file)
+          (file['sources'] || file[:sources] || []).map do |source|
+            Provenance::Source.new(
+              type: source['type'] || source[:type],
+              reference: source['reference'] || source[:reference],
+              url: source['url'] || source[:url]
+            )
+          end
+        end
+
+        def build_entry(commit, contributor, ai_tool, ai_role, file_sources)
+          Provenance::Entry.new(
             commit: commit,
             contributor: contributor,
             ai_tool: ai_tool,
             ai_role: ai_role,
             files: file_sources
           )
+        end
 
-          # Validate entry
+        def validate_entry(entry)
           validation_errors = Provenance.validate_entry(entry.to_h)
-          unless validation_errors.empty?
-            return ResponseHelper.error(
-              'Invalid provenance entry',
-              { validation_errors: validation_errors }
-            )
-          end
+          return if validation_errors.empty?
 
-          # Save to file
-          begin
-            Provenance.add_entry(repo_path, entry)
-          rescue StandardError => e
-            return ResponseHelper.error(
-              'Failed to save provenance entry',
-              { error: e.message }
-            )
-          end
+          ResponseHelper.error(
+            'Invalid provenance entry',
+            { validation_errors: validation_errors }
+          )
+        end
 
+        def save_entry(repo_path, entry)
+          Provenance.add_entry(repo_path, entry)
           ResponseHelper.success(
             'Provenance entry recorded',
             {
               provenance_file: File.join(repo_path, Provenance::PROVENANCE_FILE),
               entry: entry.to_h
             }
+          )
+        rescue StandardError => e
+          ResponseHelper.error(
+            'Failed to save provenance entry',
+            { error: e.message }
           )
         end
       end

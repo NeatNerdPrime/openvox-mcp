@@ -8,48 +8,44 @@ module OpenvoxMCP
     module CommitMessage
       class << self
         def template(args)
-          summary = args[:summary] || args['summary']
-          body = args[:body] || args['body']
-          ai_role = args[:ai_role] || args['ai_role']
-          ai_tool = args[:ai_tool] || args['ai_tool']
-          ai_provider = args[:ai_provider] || args['ai_provider']
-          author_name = args[:author_name] || args['author_name']
-          author_email = args[:author_email] || args['author_email']
+          params = extract_params(args)
+          tool_name, version = parse_tool_name(params[:ai_tool])
+          commit_message = build_commit_message(params, tool_name, version)
+          build_prompt_result(params, commit_message)
+        end
 
-          # Parse tool name and version
-          tool_parts = ai_tool.to_s.strip.split(/\s+/)
-          if tool_parts.size >= 2 && tool_parts.last.match?(/\d/)
-            version = tool_parts.pop
-            tool_name = tool_parts.join(' ')
+        private
+
+        def extract_params(args)
+          %i[summary body ai_role ai_tool ai_provider author_name author_email].to_h do |key|
+            [key, args[key] || args[key.to_s]]
+          end
+        end
+
+        def parse_tool_name(ai_tool)
+          parts = ai_tool.to_s.strip.split(/\s+/)
+          if parts.size >= 2 && parts.last.match?(/\d/)
+            [parts[0..-2].join(' '), parts.last]
           else
-            tool_name = ai_tool
-            version = 'unknown'
+            [ai_tool, 'unknown']
           end
+        end
 
-          # Build the commit message
-          message_lines = [summary]
-
-          if body && !body.strip.empty?
-            message_lines << ''
-            message_lines << body
+        def build_commit_message(params, tool_name, version)
+          lines = [params[:summary]]
+          if params[:body] && !params[:body].strip.empty?
+            lines << ''
+            lines << params[:body]
           end
-
-          message_lines << ''
-
-          # AI trailer
-          ai_trailer = Trailers.generate_trailer(
-            ai_role,
-            tool: tool_name,
-            version: version,
-            provider: ai_provider
+          lines << ''
+          lines << Trailers.generate_trailer(
+            params[:ai_role], tool: tool_name, version: version, provider: params[:ai_provider]
           )
-          message_lines << ai_trailer
+          lines << "Signed-off-by: #{params[:author_name]} <#{params[:author_email]}>"
+          lines.join("\n")
+        end
 
-          # DCO sign-off
-          message_lines << "Signed-off-by: #{author_name} <#{author_email}>"
-
-          commit_message = message_lines.join("\n")
-
+        def build_prompt_result(params, commit_message)
           MCP::Prompt::Result.new(
             description: 'Commit message with AI disclosure',
             messages: [
@@ -63,9 +59,9 @@ module OpenvoxMCP
                   ```
 
                   This commit message includes:
-                  - Summary line: #{summary}
-                  - AI disclosure trailer: #{ai_role}
-                  - DCO sign-off for #{author_name}
+                  - Summary line: #{params[:summary]}
+                  - AI disclosure trailer: #{params[:ai_role]}
+                  - DCO sign-off for #{params[:author_name]}
 
                   You can copy this message directly for your commit.
                 RESPONSE

@@ -72,22 +72,15 @@ RSpec.describe OpenvoxMCP::Plugins::Server do
     describe '.call' do
       it 'validates valid hiera.yaml content' do
         require 'tempfile'
-
         config = {
-          'version' => 5,
-          'defaults' => { 'datadir' => 'data' },
-          'hierarchy' => [
-            { 'name' => 'Common', 'path' => 'common.yaml' }
-          ]
+          'version' => 5, 'defaults' => { 'datadir' => 'data' },
+          'hierarchy' => [{ 'name' => 'Common', 'path' => 'common.yaml' }]
         }
-
         Tempfile.create(['hiera', '.yaml']) do |f|
           f.write(config.to_yaml)
           f.flush
-
           result = OpenvoxMCP::Plugins::Server::Tools::ValidateHiera.call({ 'config_path' => f.path })
           data = JSON.parse(result[:content].first[:text])
-
           expect(data['valid']).to be true
           expect(data['version']).to eq(5)
         end

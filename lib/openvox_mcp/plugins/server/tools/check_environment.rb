@@ -67,12 +67,21 @@ module OpenvoxMCP
             def check_environment(path, strict)
               issues = []
               warnings = []
-              structure = {
-                files: {},
-                directories: {}
-              }
+              structure = { files: {}, directories: {} }
 
-              # Check required files
+              check_env_required_files(path, structure, issues)
+              check_env_required_dirs(path, structure, issues)
+              check_env_optional_dirs(path, structure)
+              validate_config_files(path, issues, warnings)
+
+              success_response(
+                valid: issues.empty? && (!strict || warnings.empty?),
+                path: path, environment_name: File.basename(path),
+                structure: structure, issues: issues, warnings: warnings
+              )
+            end
+
+            def check_env_required_files(path, structure, issues)
               REQUIRED_FILES.each do |file|
                 file_path = File.join(path, file)
                 if File.exist?(file_path)
@@ -82,8 +91,9 @@ module OpenvoxMCP
                   structure[:files][file] = { present: false }
                 end
               end
+            end
 
-              # Check required directories
+            def check_env_required_dirs(path, structure, issues)
               REQUIRED_DIRS.each do |dir|
                 dir_path = File.join(path, dir)
                 if File.directory?(dir_path)
@@ -93,34 +103,20 @@ module OpenvoxMCP
                   structure[:directories][dir] = { present: false }
                 end
               end
+            end
 
-              # Check optional directories
+            def check_env_optional_dirs(path, structure)
               OPTIONAL_DIRS.each do |dir|
-                dir_path = File.join(path, dir)
-                structure[:directories][dir] = {
-                  present: File.directory?(dir_path),
-                  optional: true
-                }
+                structure[:directories][dir] = { present: File.directory?(File.join(path, dir)), optional: true }
               end
+            end
 
-              # Validate environment.conf if present
+            def validate_config_files(path, issues, warnings)
               env_conf = File.join(path, 'environment.conf')
               validate_environment_conf(env_conf, issues, warnings) if File.exist?(env_conf)
 
-              # Validate hiera.yaml if present
               hiera_yaml = File.join(path, 'hiera.yaml')
               validate_hiera_yaml(hiera_yaml, issues, warnings) if File.exist?(hiera_yaml)
-
-              valid = issues.empty? && (!strict || warnings.empty?)
-
-              success_response({
-                                 valid: valid,
-                                 path: path,
-                                 environment_name: File.basename(path),
-                                 structure: structure,
-                                 issues: issues,
-                                 warnings: warnings
-                               })
             end
 
             def validate_environment_conf(path, issues, warnings)

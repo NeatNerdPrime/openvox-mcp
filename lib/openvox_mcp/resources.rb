@@ -6,149 +6,108 @@ module OpenvoxMCP
   # MCP Resources for governance policy documents.
   # Exposes policy via openvox://policy/* URIs.
   module Resources
+    RESOURCE_DEFINITIONS = [
+      { uri: 'openvox://policy/summary', name: 'policy-summary', title: 'AI Policy Summary',
+        description: 'Summary of the OpenVox AI governance policy', mime_type: 'text/plain' },
+      { uri: 'openvox://policy/full', name: 'policy-full', title: 'Full AI Policy',
+        description: 'Complete AI governance policy (all 9 areas)', mime_type: 'application/json' },
+      { uri: 'openvox://policy/licenses', name: 'policy-licenses', title: 'License Allowlist',
+        description: 'Accepted and rejected licenses for contributions', mime_type: 'application/json' },
+      { uri: 'openvox://policy/dco', name: 'policy-dco', title: 'Developer Certificate of Origin',
+        description: 'DCO v1.1 text', mime_type: 'text/plain' },
+      { uri: 'openvox://policy/provenance-format', name: 'policy-provenance-format',
+        title: 'AI Provenance Format',
+        description: 'Format specification for .ai-provenance.yml files', mime_type: 'application/json' },
+      { uri: 'openvox://policy/trailers', name: 'policy-trailers', title: 'Commit Trailer Reference',
+        description: 'Valid AI disclosure trailers and their formats', mime_type: 'application/json' },
+      { uri: 'openvox://policy/deny-list', name: 'policy-deny-list', title: 'Security Deny List',
+        description: 'File patterns AI tools must never access', mime_type: 'application/json' },
+      { uri: 'openvox://policy/protected-files', name: 'policy-protected-files',
+        title: 'Protected Files List',
+        description: 'Files that are read-only for AI tools', mime_type: 'application/json' }
+    ].freeze
+
     class << self
       def register_governance_resources(server)
-        # Register static resource definitions
-        resources = [
-          MCP::Resource.new(
-            uri: 'openvox://policy/summary',
-            name: 'policy-summary',
-            title: 'AI Policy Summary',
-            description: 'Summary of the OpenVox AI governance policy',
-            mime_type: 'text/plain'
-          ),
-          MCP::Resource.new(
-            uri: 'openvox://policy/full',
-            name: 'policy-full',
-            title: 'Full AI Policy',
-            description: 'Complete AI governance policy (all 9 areas)',
-            mime_type: 'application/json'
-          ),
-          MCP::Resource.new(
-            uri: 'openvox://policy/licenses',
-            name: 'policy-licenses',
-            title: 'License Allowlist',
-            description: 'Accepted and rejected licenses for contributions',
-            mime_type: 'application/json'
-          ),
-          MCP::Resource.new(
-            uri: 'openvox://policy/dco',
-            name: 'policy-dco',
-            title: 'Developer Certificate of Origin',
-            description: 'DCO v1.1 text',
-            mime_type: 'text/plain'
-          ),
-          MCP::Resource.new(
-            uri: 'openvox://policy/provenance-format',
-            name: 'policy-provenance-format',
-            title: 'AI Provenance Format',
-            description: 'Format specification for .ai-provenance.yml files',
-            mime_type: 'application/json'
-          ),
-          MCP::Resource.new(
-            uri: 'openvox://policy/trailers',
-            name: 'policy-trailers',
-            title: 'Commit Trailer Reference',
-            description: 'Valid AI disclosure trailers and their formats',
-            mime_type: 'application/json'
-          ),
-          MCP::Resource.new(
-            uri: 'openvox://policy/deny-list',
-            name: 'policy-deny-list',
-            title: 'Security Deny List',
-            description: 'File patterns AI tools must never access',
-            mime_type: 'application/json'
-          ),
-          MCP::Resource.new(
-            uri: 'openvox://policy/protected-files',
-            name: 'policy-protected-files',
-            title: 'Protected Files List',
-            description: 'Files that are read-only for AI tools',
-            mime_type: 'application/json'
-          )
-        ]
+        RESOURCE_DEFINITIONS.each do |defn|
+          server.resources << MCP::Resource.new(**defn)
+        end
 
-        # Add resources to server
-        resources.each { |r| server.resources << r }
-
-        # Set up the read handler
         server.resources_read_handler do |params|
-          uri = params[:uri]
-          read_resource(uri)
+          read_resource(params[:uri])
         end
       end
 
       def read_resource(uri)
-        case uri
-        when 'openvox://policy/summary'
-          [{
-            uri: uri,
-            mimeType: 'text/plain',
-            text: Policy.instructions_summary
-          }]
-        when 'openvox://policy/full'
-          [{
-            uri: uri,
-            mimeType: 'application/json',
-            text: JSON.pretty_generate({
-                                         version: Policy::VERSION,
-                                         principles: Policy::PRINCIPLES,
-                                         areas: Policy.areas
-                                       })
-          }]
-        when 'openvox://policy/licenses'
-          [{
-            uri: uri,
-            mimeType: 'application/json',
-            text: JSON.pretty_generate({
-                                         preferred: Policy::PREFERRED_LICENSE,
-                                         accepted: Policy::ACCEPTED_LICENSES,
-                                         rejected: Policy::REJECTED_LICENSES
-                                       })
-          }]
-        when 'openvox://policy/dco'
-          [{
-            uri: uri,
-            mimeType: 'text/plain',
-            text: dco_text
-          }]
-        when 'openvox://policy/provenance-format'
-          [{
-            uri: uri,
-            mimeType: 'application/json',
-            text: JSON.pretty_generate(provenance_format_spec)
-          }]
-        when 'openvox://policy/trailers'
-          [{
-            uri: uri,
-            mimeType: 'application/json',
-            text: JSON.pretty_generate(trailers_spec)
-          }]
-        when 'openvox://policy/deny-list'
-          [{
-            uri: uri,
-            mimeType: 'application/json',
-            text: JSON.pretty_generate(DenyList.patterns_by_category)
-          }]
-        when 'openvox://policy/protected-files'
-          [{
-            uri: uri,
-            mimeType: 'application/json',
-            text: JSON.pretty_generate({
-                                         governance_files: ProtectedFiles::GOVERNANCE_FILES,
-                                         ai_files: ProtectedFiles::AI_FILES,
-                                         lock_files: ProtectedFiles::LOCK_FILES,
-                                         config_files: ProtectedFiles::CONFIG_FILES,
-                                         license_patterns: ProtectedFiles::LICENSE_PATTERNS
-                                       })
-          }]
-        else
-          # Unknown resource
-          []
-        end
+        handler = resource_handlers[uri]
+        return [] unless handler
+
+        [{ uri: uri, mimeType: handler[:mime], text: handler[:content].call }]
       end
 
       private
+
+      def resource_handlers
+        @resource_handlers ||= policy_text_handlers.merge(policy_json_handlers)
+      end
+
+      def policy_text_handlers
+        {
+          'openvox://policy/summary' => {
+            mime: 'text/plain',
+            content: -> { Policy.instructions_summary }
+          },
+          'openvox://policy/dco' => {
+            mime: 'text/plain',
+            content: -> { dco_text }
+          }
+        }
+      end
+
+      def policy_json_handlers
+        {
+          'openvox://policy/full' => { mime: 'application/json', content: -> { full_policy_json } },
+          'openvox://policy/licenses' => { mime: 'application/json', content: -> { licenses_json } },
+          'openvox://policy/provenance-format' => {
+            mime: 'application/json', content: -> { JSON.pretty_generate(provenance_format_spec) }
+          },
+          'openvox://policy/trailers' => {
+            mime: 'application/json', content: -> { JSON.pretty_generate(trailers_spec) }
+          },
+          'openvox://policy/deny-list' => {
+            mime: 'application/json', content: -> { JSON.pretty_generate(DenyList.patterns_by_category) }
+          },
+          'openvox://policy/protected-files' => {
+            mime: 'application/json', content: -> { JSON.pretty_generate(protected_files_data) }
+          }
+        }
+      end
+
+      def full_policy_json
+        JSON.pretty_generate(
+          version: Policy::VERSION,
+          principles: Policy::PRINCIPLES,
+          areas: Policy.areas
+        )
+      end
+
+      def licenses_json
+        JSON.pretty_generate(
+          preferred: Policy::PREFERRED_LICENSE,
+          accepted: Policy::ACCEPTED_LICENSES,
+          rejected: Policy::REJECTED_LICENSES
+        )
+      end
+
+      def protected_files_data
+        {
+          governance_files: ProtectedFiles::GOVERNANCE_FILES,
+          ai_files: ProtectedFiles::AI_FILES,
+          lock_files: ProtectedFiles::LOCK_FILES,
+          config_files: ProtectedFiles::CONFIG_FILES,
+          license_patterns: ProtectedFiles::LICENSE_PATTERNS
+        }
+      end
 
       def dco_text
         <<~DCO
@@ -193,49 +152,55 @@ module OpenvoxMCP
           version: Provenance::PROVENANCE_VERSION,
           file_name: Provenance::PROVENANCE_FILE,
           source_types: Provenance::SOURCE_TYPES,
-          schema: {
-            type: 'object',
-            properties: {
-              version: { type: 'string' },
-              entries: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    commit: { type: 'string', description: 'Commit SHA' },
-                    date: { type: 'string', format: 'date' },
-                    contributor: { type: 'string', description: 'Name <email>' },
-                    ai_tool: { type: 'string', description: 'Tool Version (Provider)' },
-                    ai_role: { type: 'string', enum: Trailers::AI_TRAILERS.keys },
-                    files: {
-                      type: 'array',
-                      items: {
-                        type: 'object',
-                        properties: {
-                          path: { type: 'string' },
-                          sources: {
-                            type: 'array',
-                            items: {
-                              type: 'object',
-                              properties: {
-                                type: { type: 'string', enum: Provenance::SOURCE_TYPES },
-                                reference: { type: 'string' },
-                                url: { type: 'string' },
-                                lines: { type: 'string' }
-                              },
-                              required: %w[type reference]
-                            }
-                          }
-                        },
-                        required: ['path']
-                      }
-                    }
-                  },
-                  required: %w[commit contributor ai_tool ai_role]
-                }
+          schema: provenance_json_schema
+        }
+      end
+
+      def provenance_json_schema
+        {
+          type: 'object',
+          properties: {
+            version: { type: 'string' },
+            entries: { type: 'array', items: provenance_entry_schema }
+          }
+        }
+      end
+
+      def provenance_entry_schema
+        {
+          type: 'object',
+          properties: {
+            commit: { type: 'string', description: 'Commit SHA' },
+            date: { type: 'string', format: 'date' },
+            contributor: { type: 'string', description: 'Name <email>' },
+            ai_tool: { type: 'string', description: 'Tool Version (Provider)' },
+            ai_role: { type: 'string', enum: Trailers::AI_TRAILERS.keys },
+            files: { type: 'array', items: provenance_file_schema }
+          },
+          required: %w[commit contributor ai_tool ai_role]
+        }
+      end
+
+      def provenance_file_schema
+        {
+          type: 'object',
+          properties: {
+            path: { type: 'string' },
+            sources: {
+              type: 'array',
+              items: {
+                type: 'object',
+                properties: {
+                  type: { type: 'string', enum: Provenance::SOURCE_TYPES },
+                  reference: { type: 'string' },
+                  url: { type: 'string' },
+                  lines: { type: 'string' }
+                },
+                required: %w[type reference]
               }
             }
-          }
+          },
+          required: ['path']
         }
       end
 

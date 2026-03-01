@@ -104,28 +104,44 @@ module OpenvoxMCP
     end
 
     def apply_config(config)
+      apply_server_config(config)
+      apply_logging_config(config['logging'])
+      apply_rate_limiting_config(config['rate_limiting'])
+      apply_network_config(config['network'])
+      apply_plugins_config(config['plugins'])
+    end
+
+    def apply_server_config(config)
       @server_name = config['server_name'] if config['server_name']
       @http_port = config['http_port'].to_i if config['http_port']
       @http_host = config['http_host'] if config['http_host']
+    end
 
-      if config['logging']
-        @log_level = config['logging']['level']&.to_sym || @log_level
-        @log_retention_days = config['logging']['retention_days'] || @log_retention_days
-      end
+    def apply_logging_config(logging)
+      return unless logging
 
-      if config['rate_limiting']
-        @ai_pr_threshold_default = config['rate_limiting']['threshold'] || @ai_pr_threshold_default
-      end
+      @log_level = logging['level']&.to_sym || @log_level
+      @log_retention_days = logging['retention_days'] || @log_retention_days
+    end
 
-      if config['network']
-        custom_allowlist = config['network']['allowlist'] || []
-        @network_allowlist = default_network_allowlist + custom_allowlist
-      end
+    def apply_rate_limiting_config(rate_limiting)
+      return unless rate_limiting
 
-      return unless config['plugins']
+      @ai_pr_threshold_default = rate_limiting['threshold'] || @ai_pr_threshold_default
+    end
 
-      @plugins_enabled = config['plugins']['enabled'] != false
-      @plugin_paths = config['plugins']['paths'] || []
+    def apply_network_config(network)
+      return unless network
+
+      custom_allowlist = network['allowlist'] || []
+      @network_allowlist = default_network_allowlist + custom_allowlist
+    end
+
+    def apply_plugins_config(plugins)
+      return unless plugins
+
+      @plugins_enabled = plugins['enabled'] != false
+      @plugin_paths = plugins['paths'] || []
     end
 
     def default_network_allowlist

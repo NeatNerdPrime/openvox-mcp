@@ -78,80 +78,70 @@ module OpenvoxMCP
             def check_structure(path, standard)
               issues = []
               warnings = []
-              structure = {
-                files: {},
-                directories: {}
-              }
+              structure = { files: {}, directories: {} }
 
-              # Check required files
+              check_required_files(path, structure, issues)
+              check_recommended_files(path, standard, structure, issues, warnings)
+              check_directories(path, structure, issues)
+              check_strict_extras(path, standard, issues, warnings)
+
+              success_response(
+                valid: issues.empty?, path: path,
+                module_name: extract_module_name(path),
+                standard: standard, structure: structure,
+                issues: issues, warnings: warnings
+              )
+            end
+
+            def check_required_files(path, structure, issues)
               REQUIRED_FILES.each do |file|
-                file_path = File.join(path, file)
-                present = File.exist?(file_path)
+                present = File.exist?(File.join(path, file))
                 structure[:files][file] = { present: present, required: true }
-
                 issues << { type: 'missing_file', file: file, message: "Required file missing: #{file}" } unless present
               end
+            end
 
-              # Check recommended files based on standard
-              if %w[voxpupuli strict].include?(standard)
-                RECOMMENDED_FILES.each do |file|
-                  file_path = File.join(path, file)
-                  present = File.exist?(file_path)
-                  structure[:files][file] = { present: present, required: false }
+            def check_recommended_files(path, standard, structure, issues, warnings)
+              return unless %w[voxpupuli strict].include?(standard)
 
-                  unless present
-                    if standard == 'strict'
-                      issues << { type: 'missing_file', file: file, message: "Recommended file missing: #{file}" }
-                    else
-                      warnings << { type: 'missing_file', file: file, message: "Recommended file missing: #{file}" }
-                    end
-                  end
-                end
+              RECOMMENDED_FILES.each do |file|
+                present = File.exist?(File.join(path, file))
+                structure[:files][file] = { present: present, required: false }
+                next if present
+
+                target = standard == 'strict' ? issues : warnings
+                target << { type: 'missing_file', file: file, message: "Recommended file missing: #{file}" }
               end
+            end
 
-              # Check standard directories
+            def check_directories(path, structure, issues)
               STANDARD_DIRS.each do |dir|
                 dir_path = File.join(path, dir)
                 present = File.directory?(dir_path)
                 structure[:directories][dir] = {
-                  present: present,
-                  required: true,
+                  present: present, required: true,
                   file_count: present ? count_files(dir_path) : 0
                 }
-
                 unless present
                   issues << { type: 'missing_dir', dir: dir, message: "Required directory missing: #{dir}" }
                 end
               end
 
-              # Check optional directories
               OPTIONAL_DIRS.each do |dir|
                 dir_path = File.join(path, dir)
                 present = File.directory?(dir_path)
                 structure[:directories][dir] = {
-                  present: present,
-                  required: false,
+                  present: present, required: false,
                   file_count: present ? count_files(dir_path) : 0
                 }
               end
+            end
 
-              # Additional checks for strict standard
-              if standard == 'strict'
-                check_spec_structure(path, issues, warnings)
-                check_ci_config(path, warnings)
-              end
+            def check_strict_extras(path, standard, issues, warnings)
+              return unless standard == 'strict'
 
-              module_name = extract_module_name(path)
-
-              success_response({
-                                 valid: issues.empty?,
-                                 path: path,
-                                 module_name: module_name,
-                                 standard: standard,
-                                 structure: structure,
-                                 issues: issues,
-                                 warnings: warnings
-                               })
+              check_spec_structure(path, issues, warnings)
+              check_ci_config(path, warnings)
             end
 
             def count_files(dir)

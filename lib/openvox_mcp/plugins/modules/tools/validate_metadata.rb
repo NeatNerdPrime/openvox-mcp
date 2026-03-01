@@ -61,46 +61,38 @@ module OpenvoxMCP
             private
 
             def validate_metadata(content, strict, path)
+              metadata = JSON.parse(content)
+
               issues = []
               warnings = []
 
-              begin
-                metadata = JSON.parse(content)
-              rescue JSON::ParserError => e
-                return error_response("Invalid JSON: #{e.message}")
-              end
-
-              # Check required fields
-              REQUIRED_FIELDS.each do |field|
-                issues << { field: field, message: "Required field '#{field}' is missing" } unless metadata[field]
-              end
-
-              # Check recommended fields
-              RECOMMENDED_FIELDS.each do |field|
-                unless metadata[field]
-                  if strict
-                    issues << { field: field, message: "Recommended field '#{field}' is missing (strict mode)" }
-                  else
-                    warnings << { field: field, message: "Recommended field '#{field}' is missing" }
-                  end
-                end
-              end
-
-              # Validate specific fields
+              check_field_presence(metadata, strict, issues, warnings)
               validate_name(metadata['name'], issues)
               validate_version(metadata['version'], issues)
               validate_dependencies(metadata['dependencies'], issues, warnings)
               validate_os_support(metadata['operatingsystem_support'], warnings)
 
-              success_response({
-                                 valid: issues.empty?,
-                                 path: path,
-                                 module_name: metadata['name'],
-                                 version: metadata['version'],
-                                 issues: issues,
-                                 warnings: warnings,
-                                 field_count: metadata.keys.size
-                               })
+              success_response(
+                valid: issues.empty?, path: path,
+                module_name: metadata['name'], version: metadata['version'],
+                issues: issues, warnings: warnings, field_count: metadata.keys.size
+              )
+            rescue JSON::ParserError => e
+              error_response("Invalid JSON: #{e.message}")
+            end
+
+            def check_field_presence(metadata, strict, issues, warnings)
+              REQUIRED_FIELDS.each do |field|
+                issues << { field: field, message: "Required field '#{field}' is missing" } unless metadata[field]
+              end
+
+              RECOMMENDED_FIELDS.each do |field|
+                next if metadata[field]
+
+                target = strict ? issues : warnings
+                suffix = strict ? ' (strict mode)' : ''
+                target << { field: field, message: "Recommended field '#{field}' is missing#{suffix}" }
+              end
             end
 
             def validate_name(name, issues)
@@ -110,7 +102,8 @@ module OpenvoxMCP
 
               issues << {
                 field: 'name',
-                message: "Invalid name format '#{name}'. Expected 'author-modulename' with lowercase letters, numbers, and underscores."
+                message: "Invalid name format '#{name}'. " \
+                         "Expected 'author-modulename' (lowercase, numbers, underscores)."
               }
             end
 

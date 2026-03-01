@@ -13,30 +13,27 @@ module OpenvoxMCP
               server.register_tool(
                 name: 'modules/migration_guide',
                 description: 'Get migration guidance for Puppet modules (to Voxpupuli or OpenVox)',
-                input_schema: {
-                  type: 'object',
-                  properties: {
-                    path: {
-                      type: 'string',
-                      description: 'Path to the module to analyze'
-                    },
-                    target: {
-                      type: 'string',
-                      enum: %w[voxpupuli openvox],
-                      description: 'Migration target organization',
-                      default: 'voxpupuli'
-                    },
-                    check_license: {
-                      type: 'boolean',
-                      description: 'Check license compatibility',
-                      default: true
-                    }
-                  },
-                  required: ['path']
-                }
+                input_schema: migration_guide_schema
               ) do |args|
                 call(args)
               end
+            end
+
+            def migration_guide_schema
+              {
+                type: 'object',
+                properties: {
+                  path: { type: 'string', description: 'Path to the module to analyze' },
+                  target: {
+                    type: 'string', enum: %w[voxpupuli openvox],
+                    description: 'Migration target organization', default: 'voxpupuli'
+                  },
+                  check_license: {
+                    type: 'boolean', description: 'Check license compatibility', default: true
+                  }
+                },
+                required: ['path']
+              }
             end
 
             def call(args)
@@ -95,74 +92,76 @@ module OpenvoxMCP
 
               case target
               when 'voxpupuli'
-                # Voxpupuli prefers Apache-2.0
-                unless %w[Apache-2.0 MIT BSD-2-Clause BSD-3-Clause].include?(license)
-                  if license == 'GPL-3.0-only'
-                    warnings << {
-                      category: 'license',
-                      message: 'GPL-3.0-only is compatible but Voxpupuli prefers Apache-2.0'
-                    }
-                  else
-                    issues << {
-                      category: 'license',
-                      message: "License '#{license}' may not be compatible with Voxpupuli standards"
-                    }
-                  end
-                end
+                check_voxpupuli_license(license, issues, warnings)
               when 'openvox'
-                # OpenVox uses GPL-3.0-only
-                compatible = %w[GPL-3.0-only MIT Apache-2.0 BSD-2-Clause BSD-3-Clause ISC].include?(license)
-                unless compatible
-                  issues << {
-                    category: 'license',
-                    message: "License '#{license}' is not compatible with OpenVox (GPL-3.0-only)"
-                  }
-                end
+                check_openvox_license(license, issues)
               end
             end
 
+            def check_voxpupuli_license(license, issues, warnings)
+              return if %w[Apache-2.0 MIT BSD-2-Clause BSD-3-Clause].include?(license)
+
+              if license == 'GPL-3.0-only'
+                warnings << {
+                  category: 'license',
+                  message: 'GPL-3.0-only is compatible but Voxpupuli prefers Apache-2.0'
+                }
+              else
+                issues << {
+                  category: 'license',
+                  message: "License '#{license}' may not be compatible with Voxpupuli standards"
+                }
+              end
+            end
+
+            def check_openvox_license(license, issues)
+              return if %w[GPL-3.0-only MIT Apache-2.0 BSD-2-Clause BSD-3-Clause ISC].include?(license)
+
+              issues << {
+                category: 'license',
+                message: "License '#{license}' is not compatible with OpenVox (GPL-3.0-only)"
+              }
+            end
+
             def check_metadata_requirements(metadata, target, _issues, warnings, recommendations)
-              # Check author/name format
+              check_module_namespace(metadata, target, recommendations)
+              check_source_url(metadata, target, recommendations)
+              check_recommended_metadata_fields(metadata, warnings)
+            end
+
+            def check_module_namespace(metadata, target, recommendations)
               name = metadata['name']
-              if name
-                author, _mod_name = name.split('-', 2)
-                target_author = target == 'voxpupuli' ? 'puppet' : 'openvox'
+              return unless name
 
-                if author != target_author
-                  recommendations << {
-                    category: 'metadata',
-                    action: 'rename',
-                    field: 'name',
-                    current: name,
-                    suggested: name.sub(/^[^-]+-/, "#{target_author}-"),
-                    message: "Update module name to use #{target_author} namespace"
-                  }
-                end
-              end
+              target_author = target == 'voxpupuli' ? 'puppet' : 'openvox'
+              author = name.split('-', 2).first
+              return if author == target_author
 
-              # Check source URL
+              recommendations << {
+                category: 'metadata', action: 'rename', field: 'name',
+                current: name, suggested: name.sub(/^[^-]+-/, "#{target_author}-"),
+                message: "Update module name to use #{target_author} namespace"
+              }
+            end
+
+            def check_source_url(metadata, target, recommendations)
               source = metadata['source']
-              if source
-                target_org = target == 'voxpupuli' ? 'voxpupuli' : 'OpenVoxProject'
-                unless source.include?(target_org)
-                  recommendations << {
-                    category: 'metadata',
-                    action: 'update',
-                    field: 'source',
-                    current: source,
-                    message: "Update source URL to #{target_org} repository"
-                  }
-                end
-              end
+              return unless source
 
-              # Check for missing recommended fields
+              target_org = target == 'voxpupuli' ? 'voxpupuli' : 'OpenVoxProject'
+              return if source.include?(target_org)
+
+              recommendations << {
+                category: 'metadata', action: 'update', field: 'source',
+                current: source, message: "Update source URL to #{target_org} repository"
+              }
+            end
+
+            def check_recommended_metadata_fields(metadata, warnings)
               %w[project_page issues_url].each do |field|
                 next if metadata[field]
 
-                warnings << {
-                  category: 'metadata',
-                  message: "Missing recommended field: #{field}"
-                }
+                warnings << { category: 'metadata', message: "Missing recommended field: #{field}" }
               end
             end
 
@@ -199,85 +198,75 @@ module OpenvoxMCP
             end
 
             def check_file_structure(path, _target, warnings, recommendations)
-              # Check for standard files
-              unless File.exist?(File.join(path, 'CONTRIBUTING.md'))
-                recommendations << {
-                  category: 'files',
-                  action: 'add',
-                  file: 'CONTRIBUTING.md',
-                  message: 'Add CONTRIBUTING.md with contribution guidelines'
-                }
-              end
+              check_standard_files(path, recommendations)
+              check_ci_configuration(path, recommendations)
+              check_test_coverage(path, warnings)
+            end
 
-              unless File.exist?(File.join(path, 'CHANGELOG.md'))
-                recommendations << {
-                  category: 'files',
-                  action: 'add',
-                  file: 'CHANGELOG.md',
-                  message: 'Add CHANGELOG.md for version history'
-                }
-              end
+            def check_standard_files(path, recommendations)
+              { 'CONTRIBUTING.md' => 'contribution guidelines',
+                'CHANGELOG.md' => 'version history' }.each do |file, purpose|
+                next if File.exist?(File.join(path, file))
 
-              # Check for CI configuration
-              github_workflows = File.join(path, '.github', 'workflows')
-              unless File.directory?(github_workflows)
                 recommendations << {
-                  category: 'ci',
-                  action: 'add',
-                  message: 'Add GitHub Actions workflows for CI'
-                }
-              end
-
-              # Check for test coverage
-              spec_dir = File.join(path, 'spec')
-              if File.directory?(spec_dir)
-                spec_count = Dir.glob(File.join(spec_dir, '**', '*_spec.rb')).count
-                if spec_count < 5
-                  warnings << {
-                    category: 'testing',
-                    message: "Low test coverage (#{spec_count} spec files). Consider adding more tests."
-                  }
-                end
-              else
-                warnings << {
-                  category: 'testing',
-                  message: 'No spec directory found. Tests are required.'
+                  category: 'files', action: 'add', file: file,
+                  message: "Add #{file} with #{purpose}"
                 }
               end
             end
 
-            def generate_recommendations(path, metadata, target, recommendations)
-              metadata['name']&.split('-', 2)&.last || File.basename(path)
+            def check_ci_configuration(path, recommendations)
+              return if File.directory?(File.join(path, '.github', 'workflows'))
 
-              # AI policy compliance
+              recommendations << { category: 'ci', action: 'add', message: 'Add GitHub Actions workflows for CI' }
+            end
+
+            def check_test_coverage(path, warnings)
+              spec_dir = File.join(path, 'spec')
+              unless File.directory?(spec_dir)
+                warnings << { category: 'testing', message: 'No spec directory found. Tests are required.' }
+                return
+              end
+
+              spec_count = Dir.glob(File.join(spec_dir, '**', '*_spec.rb')).count
+              return unless spec_count < 5
+
+              warnings << {
+                category: 'testing',
+                message: "Low test coverage (#{spec_count} spec files). Consider adding more tests."
+              }
+            end
+
+            def generate_recommendations(_path, _metadata, target, recommendations)
+              add_ai_policy_recommendations(recommendations)
+              add_process_recommendation(target, recommendations)
+            end
+
+            def add_ai_policy_recommendations(recommendations)
               recommendations << {
-                category: 'ai_policy',
-                action: 'add',
+                category: 'ai_policy', action: 'add',
                 message: 'Ensure all AI-assisted changes have proper disclosure trailers'
               }
-
               recommendations << {
-                category: 'ai_policy',
-                action: 'review',
+                category: 'ai_policy', action: 'review',
                 message: 'Human review required for all migration PRs'
               }
+            end
 
-              # Target-specific recommendations
-              recommendations << if target == 'voxpupuli'
-                                   {
-                                     category: 'process',
-                                     action: 'contact',
-                                     message: 'Contact Voxpupuli PMC to request module adoption',
-                                     link: 'https://voxpupuli.org/docs/migrate_module/'
-                                   }
-                                 else
-                                   {
-                                     category: 'process',
-                                     action: 'contact',
-                                     message: 'Open issue in OpenVoxProject to discuss migration',
-                                     link: 'https://github.com/OpenVoxProject'
-                                   }
-                                 end
+            def add_process_recommendation(target, recommendations)
+              recommendations << process_contact_info(target)
+            end
+
+            def process_contact_info(target)
+              if target == 'voxpupuli'
+                { category: 'process', action: 'contact',
+                  message: 'Contact Voxpupuli PMC to request module adoption',
+                  link: 'https://voxpupuli.org/docs/migrate_module/' }
+              else
+                { category: 'process', action: 'contact',
+                  message: 'Open issue in OpenVoxProject to discuss migration',
+                  link: 'https://github.com/OpenVoxProject' }
+              end
             end
 
             def migration_result(path, target, issues, warnings, recommendations, metadata)
@@ -292,7 +281,7 @@ module OpenvoxMCP
                                  issues: issues,
                                  warnings: warnings,
                                  recommendations: recommendations,
-                                 next_steps: can_migrate ? generate_next_steps(target) : ['Resolve blocking issues first']
+                                 next_steps: can_migrate ? generate_next_steps(target) : ['Resolve issues first']
                                })
             end
 

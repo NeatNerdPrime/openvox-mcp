@@ -10,45 +10,48 @@ module OpenvoxMCP
     module FormatTrailer
       class << self
         def call(type:, tool:, provider:, email: nil)
-          # Validate trailer type
-          unless Trailers::AI_TRAILERS.key?(type)
-            return ResponseHelper.error(
-              'Invalid trailer type',
-              {
-                provided: type,
-                valid_types: Trailers::AI_TRAILERS.keys
-              }
-            )
-          end
+          return invalid_type_error(type) unless Trailers::AI_TRAILERS.key?(type)
 
-          # Extract version from tool if combined (e.g., "Claude Opus 4.6")
+          tool_name, version = extract_tool_and_version(tool)
+          trailer = generate(type, tool_name, version, provider, email)
+
+          build_success_response(trailer, type, tool_name, version, provider)
+        end
+
+        private
+
+        def invalid_type_error(type)
+          ResponseHelper.error(
+            'Invalid trailer type',
+            { provided: type, valid_types: Trailers::AI_TRAILERS.keys }
+          )
+        end
+
+        def extract_tool_and_version(tool)
           tool_parts = tool.strip.split(/\s+/)
           if tool_parts.size >= 2 && tool_parts.last.match?(/\d/)
             version = tool_parts.pop
-            tool_name = tool_parts.join(' ')
+            [tool_parts.join(' '), version]
           else
-            tool_name = tool
-            version = 'unknown'
+            [tool, 'unknown']
           end
+        end
 
-          trailer = Trailers.generate_trailer(
-            type,
-            tool: tool_name,
-            version: version,
-            provider: provider,
-            email: email
+        def generate(type, tool_name, version, provider, email)
+          Trailers.generate_trailer(
+            type, tool: tool_name, version: version,
+                  provider: provider, email: email
           )
+        end
 
+        def build_success_response(trailer, type, tool_name, version, provider)
           ResponseHelper.success(
             'Trailer formatted successfully',
             {
-              trailer: trailer,
-              type: type,
+              trailer: trailer, type: type,
               description: Trailers::AI_TRAILERS[type],
               components: {
-                tool: tool_name,
-                version: version,
-                provider: provider,
+                tool: tool_name, version: version, provider: provider,
                 email: Trailers.send(:default_email_for_provider, provider)
               },
               usage: 'Add this line to your commit message trailers section'

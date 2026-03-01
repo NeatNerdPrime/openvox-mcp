@@ -21,6 +21,7 @@ module OpenvoxMCP
       external_source
     ].freeze
 
+    # A single AI provenance entry linked to a commit.
     class Entry
       attr_accessor :commit, :date, :contributor, :ai_tool, :ai_role, :files
 
@@ -49,6 +50,7 @@ module OpenvoxMCP
       end
     end
 
+    # Maps a file to its AI-derived sources.
     class FileSource
       attr_accessor :path, :sources
 
@@ -65,6 +67,7 @@ module OpenvoxMCP
       end
     end
 
+    # An individual AI source reference (library, pattern, documentation, etc.).
     class Source
       attr_accessor :type, :reference, :url, :lines
 
@@ -133,24 +136,31 @@ module OpenvoxMCP
       # Validate provenance entry format
       def validate_entry(entry_hash)
         errors = []
+        validate_required_fields(entry_hash, errors)
+        validate_file_sources(entry_hash['files'], errors)
+        errors
+      end
 
-        errors << 'Missing commit' unless entry_hash['commit']
-        errors << 'Missing contributor' unless entry_hash['contributor']
-        errors << 'Missing ai_tool' unless entry_hash['ai_tool']
-        errors << 'Missing ai_role' unless entry_hash['ai_role']
+      def validate_required_fields(entry_hash, errors)
+        %w[commit contributor ai_tool ai_role].each do |field|
+          errors << "Missing #{field}" unless entry_hash[field]
+        end
+      end
 
-        entry_hash['files']&.each_with_index do |file, idx|
+      def validate_file_sources(files, errors)
+        files&.each_with_index do |file, idx|
           errors << "File #{idx}: missing path" unless file['path']
-
           (file['sources'] || []).each_with_index do |source, sidx|
-            unless SOURCE_TYPES.include?(source['type'])
-              errors << "File #{idx}, source #{sidx}: invalid type '#{source['type']}'"
-            end
-            errors << "File #{idx}, source #{sidx}: missing reference" unless source['reference']
+            validate_single_source(source, idx, sidx, errors)
           end
         end
+      end
 
-        errors
+      def validate_single_source(source, file_idx, source_idx, errors)
+        unless SOURCE_TYPES.include?(source['type'])
+          errors << "File #{file_idx}, source #{source_idx}: invalid type '#{source['type']}'"
+        end
+        errors << "File #{file_idx}, source #{source_idx}: missing reference" unless source['reference']
       end
 
       # Generate a template provenance entry

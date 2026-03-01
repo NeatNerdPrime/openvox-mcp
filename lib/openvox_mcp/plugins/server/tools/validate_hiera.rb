@@ -115,25 +115,26 @@ module OpenvoxMCP
                 return { count: 0, levels: [] }
               end
 
-              levels = []
-              hierarchy.each_with_index do |level, index|
-                level_info = {
-                  name: level['name'] || "Level #{index + 1}",
-                  paths: level['path'] ? [level['path']] : (level['paths'] || [])
-                }
-
-                warnings << { message: "Hierarchy level #{index + 1} has no name" } unless level['name']
-
-                if level_info[:paths].empty? && !level['mapped_paths']
-                  warnings << { message: "Hierarchy level '#{level_info[:name]}' has no paths" }
-                end
-
-                check_hierarchy_paths(config_path, level, level_info, warnings) if check_paths
-
-                levels << level_info
+              levels = hierarchy.each_with_index.map do |level, index|
+                build_hierarchy_level(level, index, config_path, check_paths, warnings)
               end
 
               { count: levels.size, levels: levels }
+            end
+
+            def build_hierarchy_level(level, index, config_path, check_paths, warnings)
+              level_info = {
+                name: level['name'] || "Level #{index + 1}",
+                paths: level['path'] ? [level['path']] : (level['paths'] || [])
+              }
+
+              warnings << { message: "Hierarchy level #{index + 1} has no name" } unless level['name']
+              if level_info[:paths].empty? && !level['mapped_paths']
+                warnings << { message: "Hierarchy level '#{level_info[:name]}' has no paths" }
+              end
+
+              check_hierarchy_paths(config_path, level, level_info, warnings) if check_paths
+              level_info
             end
 
             def check_hierarchy_paths(config_path, level, level_info, warnings)

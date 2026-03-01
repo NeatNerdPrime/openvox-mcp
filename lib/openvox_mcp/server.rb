@@ -14,20 +14,14 @@ module OpenvoxMCP
         config = OpenvoxMCP.configuration
         config.load_from_file(config_path) if config_path
 
-        # Create the MCP server with governance instructions
         server = MCP::Server.new(
           name: config.server_name,
           version: config.server_version,
           instructions: Policy.instructions_summary,
-          tools: [],
-          prompts: [],
-          resources: []
+          tools: [], prompts: [], resources: []
         )
 
-        # Always register governance (the core promise)
         Governance.register(server)
-
-        # Load enabled plugins
         Plugins.load_all(server, plugins) if config.plugins_enabled
 
         server
@@ -54,7 +48,6 @@ module OpenvoxMCP
         transport = MCP::Server::Transports::StreamableHTTPTransport.new(server, stateless: stateless)
         server.transport = transport
 
-        # Return a Rack app
         lambda { |env|
           request = Rack::Request.new(env)
           transport.handle_request(request)
@@ -69,23 +62,30 @@ module OpenvoxMCP
         config.load_from_file(config_path) if config_path
 
         app = http_app(config_path: config_path, plugins: plugins, stateless: stateless)
+        rack_app = build_rack_app(app)
 
-        rack_app = Rack::Builder.new do
+        print_http_banner(config, stateless)
+        start_puma(rack_app, config)
+      end
+
+      private
+
+      def build_rack_app(app)
+        Rack::Builder.new do
           use Rack::CommonLogger, $stderr
           run app
         end
+      end
 
+      def print_http_banner(config, stateless)
+        mode = stateless ? 'Stateless' : 'Stateful (sessions enabled)'
         puts <<~BANNER
-          ╔═══════════════════════════════════════════════════════════════╗
-          ║           OpenVox MCP Server v#{OpenvoxMCP::VERSION.ljust(26)}║
-          ╠═══════════════════════════════════════════════════════════════╣
-          ║  Transport: HTTP (Streamable)                                 ║
-          ║  Address:   http://#{config.http_host}:#{config.http_port.to_s.ljust(29)}║
-          ║  Mode:      #{stateless ? 'Stateless'.ljust(40) : 'Stateful (sessions enabled)'.ljust(40)}║
-          ╠═══════════════════════════════════════════════════════════════╣
-          ║  Governance: LOADED (always)                                  ║
-          ║  Policy:     v#{Policy::VERSION.ljust(38)}║
-          ╚═══════════════════════════════════════════════════════════════╝
+          OpenVox MCP Server v#{OpenvoxMCP::VERSION}
+          Transport: HTTP (Streamable)
+          Address:   http://#{config.http_host}:#{config.http_port}
+          Mode:      #{mode}
+          Governance: LOADED (always)
+          Policy:     v#{Policy::VERSION}
 
           Endpoints:
             POST /  - JSON-RPC requests
@@ -94,7 +94,9 @@ module OpenvoxMCP
 
           Press Ctrl+C to stop the server
         BANNER
+      end
 
+      def start_puma(rack_app, config)
         Rackup::Handler.get('puma').run(
           rack_app,
           Port: config.http_port,
