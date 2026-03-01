@@ -2,8 +2,7 @@
 # SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
 # frozen_string_literal: true
 
-# Built-in plugins
-require_relative 'plugins/puppet'
+# Built-in plugins (puppet is now in the openvox-mcp-puppet gem)
 require_relative 'plugins/server'
 require_relative 'plugins/modules'
 
@@ -125,8 +124,7 @@ module OpenvoxMCP
       end
     end
 
-    # Register built-in plugins
-    register(:puppet, Plugins::Puppet)
+    # Register built-in plugins (puppet is now loaded via gem discovery)
     register(:server, Plugins::Server)
     register(:modules, Plugins::Modules)
   end

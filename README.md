@@ -80,13 +80,18 @@ The core governance layer provides 8 tools:
 | `openvox://policy/deny-list` | Security deny-list |
 | `openvox://policy/protected-files` | Protected files list |
 
-### Planned Depth Plugins
+### Depth Plugins
 
-| Plugin | Status | Description |
-|--------|--------|-------------|
-| `openvox-mcp-puppet` | Planned | Puppet-specific tools |
-| `openvox-mcp-server` | Planned | OpenVox Server tools |
-| `openvox-mcp-modules` | Planned | Voxpupuli module tools |
+Depth plugins are separate gems discovered automatically via gem naming convention (`openvox-mcp-*`).
+Install a plugin gem and restart the server --- no code changes required.
+
+| Plugin | Version | Status | Description |
+|--------|---------|--------|-------------|
+| [`openvox-mcp-puppet`](https://github.com/OpenVoxProject/openvox-mcp-puppet) | 0.2.0 | Available | 15 Puppet tools, 6 resources, 4 renderers |
+| `openvox-mcp-server` | 0.1.0 | Built-in scaffold | OpenVox Server tools (4 tools, 2 resources) |
+| `openvox-mcp-modules` | 0.1.0 | Built-in scaffold | Voxpupuli module tools (4 tools, 3 resources) |
+
+See [docs/plugins.md](docs/plugins.md) for plugin installation, MCP client configuration, and `.openvox-mcp.yml` options.
 
 ## Quick Start
 
@@ -116,6 +121,52 @@ bin/openvox-mcp-stdio
 ## Configuration
 
 The MCP server is configurable via `.openvox-mcp.yml` in your project root. See `docs/architecture.md` for full configuration reference.
+
+### MCP Client Configuration
+
+To use the OpenVox MCP Server with an AI coding tool, configure it in the tool's MCP settings.
+
+> **Note:** `.mcp.json` is a client-specific convention, not part of the MCP specification. Each client has its own format and file location. See [docs/plugins.md](docs/plugins.md) for a full cross-client reference and [design/issues/026](design/issues/026-mcp-client-configuration-portability.md) for the portability analysis.
+
+**Claude Code** (`.mcp.json` in project root):
+
+```json
+{
+  "mcpServers": {
+    "openvox-mcp": {
+      "command": "/absolute/path/to/openvox-mcp/bin/openvox-mcp-stdio",
+      "args": ["--plugin", "puppet"]
+    }
+  }
+}
+```
+
+**Claude Code** (HTTP, `.mcp.json` in project root):
+
+```json
+{
+  "mcpServers": {
+    "openvox-mcp": {
+      "type": "sse",
+      "url": "http://localhost:9393"
+    }
+  }
+}
+```
+
+Always use **absolute paths**. The `cwd` field is not supported by any known MCP client.
+
+### Installing Plugins
+
+```bash
+# Install the puppet plugin gem
+gem install openvox-mcp-puppet
+
+# Verify plugin discovery
+bin/openvox-mcp-stdio --plugin puppet
+```
+
+Plugins are auto-discovered when installed as gems. The `--plugin` flag explicitly loads a specific plugin and is optional when the gem is installed.
 
 ### Per-Repository Overrides
 
@@ -159,6 +210,7 @@ This project implements a comprehensive AI governance framework. See `AI_POLICY.
 | [SECURITY.md](SECURITY.md) | Security policy and vulnerability reporting |
 | [DCO](DCO) | Developer Certificate of Origin v1.1 |
 | [docs/architecture.md](docs/architecture.md) | Technical architecture |
+| [docs/plugins.md](docs/plugins.md) | Plugin usage, MCP client configuration, and development |
 | [docs/commit-trailers.md](docs/commit-trailers.md) | Commit trailer reference and templates |
 | [docs/scancode-setup.md](docs/scancode-setup.md) | ScanCode CI setup guide |
 | [docs/voxbox-setup.md](docs/voxbox-setup.md) | Voxbox container setup guide |
