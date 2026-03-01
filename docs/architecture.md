@@ -86,19 +86,44 @@ module OpenvoxMCP
 end
 ```
 
+### Plugin Types
+
+| Type | Location | Example |
+|------|----------|---------|
+| Built-in | `lib/openvox_mcp/plugins/` in this repo | server, modules |
+| External gem | Separate `openvox-mcp-*` gem | [openvox-mcp-puppet](https://github.com/OpenVoxProject/openvox-mcp-puppet) |
+
+Built-in plugins are registered directly in `plugins.rb`. External plugin gems
+are discovered automatically via `Gem::Specification`.
+
 ### Plugin Discovery
 
-Depth plugins are discovered via Ruby gems:
+External plugins follow a naming convention. The plugin loader:
+
+1. Scans installed gems matching `openvox-mcp-*`
+2. Requires `openvox_mcp_{name}` (gem name with underscores)
+3. Looks up `OpenvoxMCP::Plugins::PluginName`
+4. Calls `PluginName.register(server)`
 
 ```ruby
-# Plugins implement a register method
-module OpenvoxMCP::Puppet
-  def self.register(server)
-    server.define_tool(name: 'puppet/validate_manifest') { |args| ... }
-    # ...
+# Example: openvox-mcp-puppet gem
+
+# lib/openvox_mcp_puppet.rb (gem entry point)
+require_relative 'openvox_mcp/plugins/puppet'
+
+# lib/openvox_mcp/plugins/puppet.rb (plugin module)
+module OpenvoxMCP
+  module Plugins
+    module Puppet
+      def self.register(server)
+        # Register 15 tools, 6 resources
+      end
+    end
   end
 end
 ```
+
+See [docs/plugins.md](plugins.md) for the full plugin usage and development guide.
 
 ## Transport Layer
 
@@ -190,4 +215,4 @@ Classification is determined by `OpenvoxMCP::Tier.classify(repo_path)`.
 
 ## For Contributors
 
-See `CONTRIBUTING.md` for the development workflow. The plugin development guide will be added as the plugin API stabilizes.
+See `CONTRIBUTING.md` for the development workflow and [docs/plugins.md](plugins.md) for the plugin development guide.

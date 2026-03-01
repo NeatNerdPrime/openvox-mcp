@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **Puppet plugin extracted** to separate gem [`openvox-mcp-puppet`](https://github.com/OpenVoxProject/openvox-mcp-puppet) v0.2.0 per FD-6 (plugin architecture). The puppet plugin is now loaded via gem discovery rather than built-in registration.
+
+### Removed
+
+- Puppet plugin source and specs (moved to openvox-mcp-puppet gem)
+- Built-in puppet plugin registration in `plugins.rb`
+
+### Added
+
+- Plugin usage and MCP client configuration guide (`docs/plugins.md`)
+- MCP client configuration examples in README
+
 ## [0.1.0] - 2026-02-26
 
 ### Added
