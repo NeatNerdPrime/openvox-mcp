@@ -16,7 +16,7 @@ security:gitleaks:
     - |
       export GOPATH=$(mktemp -d)
       export PATH="$GOPATH/bin:$PATH"
-      go install github.com/gitleaks/gitleaks/v8@latest
+      go install github.com/gitleaks/gitleaks/$GITLEAKS_VERSION
     # Run scan
     - |
       gitleaks detect --source . --config .gitleaks.toml --verbose --redact --no-git --report-format json --report-path gitleaks-report.json || true
