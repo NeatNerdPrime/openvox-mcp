@@ -22,6 +22,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Plugin usage and MCP client configuration guide (`docs/plugins.md`)
 - MCP client configuration examples in README
+- **Server plugin design complete** (S1-S8): 11 tools, 6 resources, deny-list PII stripping, container detection, Hiera resolution tree, security audit with severity levels
+- Design issue #027: Container orchestration plugins brainstorm (community vote required)
+- Design issue #028: Provenance file access model and YAML linting
 
 ## [0.1.0] - 2026-02-26
 

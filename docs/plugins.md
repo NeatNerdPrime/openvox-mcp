@@ -21,8 +21,8 @@ openvox-mcp-modules      (plugin gem --- Voxpupuli module development)
 | Plugin | Gem | Version | Tools | Resources |
 |--------|-----|---------|-------|-----------|
 | Puppet | [`openvox-mcp-puppet`](https://github.com/OpenVoxProject/openvox-mcp-puppet) | 0.2.0 | 15 | 6 |
-| Server | Built-in | 0.1.0 | 4 | 2 |
-| Modules | Built-in | 0.1.0 | 4 | 3 |
+| Server | `openvox-mcp-server` (planned) | Design complete | ~11 | 6 |
+| Modules | `openvox-mcp-modules` (planned) | Design pending | TBD | TBD |
 
 ## Installing Plugins
 
@@ -273,7 +273,42 @@ the `puppet` binary on PATH when no explicit configuration is present.
 ```yaml
 plugins:
   server:
-    # Server plugin configuration (pending S1-S8 design)
+    # Deployment mode: bare-metal, docker, podman, kubernetes (auto-detected if absent)
+    deployment_mode: auto
+
+    # PuppetDB connection
+    puppetdb:
+      server_urls: "https://puppetdb.example.com:8081"
+      # Token from env var PUPPETDB_TOKEN or config — never from tool parameters
+      # token: "..."  # or use PUPPETDB_TOKEN env var
+      cache_ttl: 0              # 0 = no caching (default); seconds for TTL cache
+      pii_deny_list:            # Extend default PII deny-list
+        - "custom_fact_with_pii*"
+
+    # Certificate validation
+    certificates:
+      # deny_list extends defaults (CA private keys, PuppetDB SSL, etc.)
+      deny_list:
+        add:
+          - "*/custom/secret/path/*"
+        # remove_defaults:      # Explicitly override defaults (use with caution)
+        #   - "*/puppetdb/ssl/*"
+
+    # r10k validation (via ra10ke)
+    r10k:
+      validate_refs: false      # Check URL reachability (opt-in)
+      check_outdated: false     # Check for outdated modules (opt-in)
+      check_deprecated: false   # Check for deprecated modules (opt-in)
+
+    # Hiera (production-time)
+    hiera:
+      custom_backends: []       # Declare custom backends for validation
+      # e.g., ["eyaml", "vault", "aws_secretsmanager"]
+
+    # Security warnings
+    security:
+      warn_insecure: true       # Active warnings for insecure configurations
+      # Severity levels: CRITICAL, WARNING, INFO
 ```
 
 ### Modules Plugin
@@ -325,7 +360,7 @@ The loader then:
 | Gem name | `openvox-mcp-{name}` | `openvox-mcp-puppet` |
 | Require path | `openvox_mcp_{name}` | `openvox_mcp_puppet` |
 | Module | `OpenvoxMCP::Plugins::{Name}` | `OpenvoxMCP::Plugins::Puppet` |
-| Tool namespace | `{name}/*` | `puppet/check_syntax` |
+| Tool namespace | `{name}.*` | `puppet.check_syntax` |
 | Resource namespace | `openvox://{name}/*` | `openvox://puppet/resource-types` |
 
 ## Developing a Plugin
@@ -358,28 +393,66 @@ require_relative 'openvox_mcp/plugins/example'
 
 ```ruby
 # lib/openvox_mcp/plugins/example.rb
+require 'mcp'
+
 module OpenvoxMCP
   module Plugins
     module Example
       def self.register(server)
-        # Register tools
-        server.register_tool(name: 'example/my_tool', description: '...') do |args|
-          # Tool implementation
-        end
+        register_tools(server)
+        register_resources(server)
+      end
 
-        # Register resources
-        server.register_resource(
+      def self.register_tools(server)
+        # MCP Ruby SDK uses define_tool (not register_tool)
+        # Block receives keyword args — convert to string keys if needed
+        server.define_tool(
+          name: 'example.my_tool',   # dot separator, NOT slash
+          description: 'My tool description',
+          input_schema: {
+            type: 'object',
+            properties: {
+              path: { type: 'string', description: 'Target path' }
+            }
+          }
+        ) do |**args|
+          # args has symbol keys from SDK; convert if your code uses string keys
+          string_args = args.transform_keys(&:to_s)
+          # Tool implementation here
+          { content: [{ type: 'text', text: 'result' }] }
+        end
+      end
+
+      def self.register_resources(server)
+        # Resources are added to the server's array (not via register_resource)
+        server.resources << MCP::Resource.new(
           uri: 'openvox://example/my-resource',
           name: 'My Resource',
-          description: '...'
-        ) do
-          # Resource content
+          description: 'Resource description',
+          mime_type: 'application/json'
+        )
+
+        # Register a read handler for your resources
+        server.resources_read_handler do |params|
+          case params[:uri]
+          when 'openvox://example/my-resource'
+            [{ uri: params[:uri], mimeType: 'application/json',
+               text: '{"key": "value"}' }]
+          else
+            # Fall through to core handler for governance resources
+            OpenvoxMCP::Resources.read_resource(params[:uri])
+          end
         end
       end
     end
   end
 end
 ```
+
+> **API Note:** The MCP Ruby SDK v0.7.1 uses `define_tool` (not `register_tool`),
+> `server.resources <<` (not `register_resource`), and `resources_read_handler`
+> for content dispatch. Tool names must match `/\A[A-Za-z\d_\-\.]+\z/` — use dots
+> as namespace separators, not slashes.
 
 ### Gemspec
 

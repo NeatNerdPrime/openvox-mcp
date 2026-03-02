@@ -1,6 +1,6 @@
 # Depth Plugins — Design Session
 
-**Status**: IN PROGRESS — Puppet plugin COMPLETE, Server plugin next
+**Status**: IN PROGRESS — Puppet plugin COMPLETE, Server plugin COMPLETE, Modules plugin next
 **Date started**: 2026-02-27
 **Participants**: Hugo Antonio Sepulveda Manriquez (project lead), Claude Opus 4.5 (AI design assistant)
 **Method**: Interactive Q&A dialog with critical challenge on each decision
@@ -487,9 +487,363 @@ per P2c).
 
 ---
 
-# PLUGIN 2: openvox-mcp-server — PENDING
+# PLUGIN 2: openvox-mcp-server — IN PROGRESS
 
 *(Full questionnaire in design/questionnaires/openvox-mcp-server.md)*
+
+## S1: Tool Scope — DECIDED
+
+**Decision**: Option C — Lean operations (~7 tools)
+
+Each plugin is its own repository/gem, configured and called from the core `openvox-mcp`.
+The server plugin focuses on *operating Puppet infrastructure*, not developing Puppet code.
+
+### Server Plugin Tool Scope
+
+| Area | Description | Est. Tools |
+|------|-------------|-----------|
+| Server Configuration | Validate puppetserver.conf, webserver.conf, auth.conf | ~2 |
+| PuppetDB | PQL validation + read-only execution + PII stripping | ~2 |
+| Certificate Management | Public cert chain validation, expiry, SANs (no private keys) | ~1 |
+| r10k Deployment | r10k.yaml validation, deploy status | ~2 |
+
+### S1 Sub-decisions
+
+| # | Question | Decision | Rationale |
+|---|----------|----------|-----------|
+| **S1** | Tool Scope | **Option C: Lean operations (~7 tools)** | Each plugin is its own repo; server = operating infrastructure, not developing code |
+| **S1a** | PuppetDB Execution | **Validate + execute read-only + PII strip** | Must be useful (query real data) AND privacy-safe (strip PII per G3) |
+| **S1b** | Certificate Security | **Read + validate public certs, no private keys** | Validate chains, expiry, SANs; deny-list enforces private key exclusion |
+| **S1c** | Code Manager/r10k | **r10k only (open-source)** | No PE/Code Manager; r10k deployment validation included |
+
+### Explicit Non-overlap with Puppet Plugin
+
+| Concern | puppet plugin | server plugin |
+|---------|---------------|---------------|
+| Puppetfile | `puppet/check_dependencies` (syntax) | NOT included |
+| Hiera | Dev-time (syntax, structure, data, lookup) | Production-time (live resolution, backends, resolution tree) |
+| Environment | NOT included | r10k deployment validation |
+| Server config | NOT included | puppetserver.conf, auth.conf |
+| Certs | NOT included | Public cert chain, expiry |
+| PuppetDB | NOT included | PQL validate + execute + PII strip |
+
+## S2: Resource Types — DECIDED
+
+**Decision**: 6 resources
+
+| URI Pattern | Description |
+|-------------|-------------|
+| `openvox://server/config-reference` | OSS puppetserver config keys (no PE settings) |
+| `openvox://server/pql-reference` | PQL syntax, operators, entity types, examples |
+| `openvox://server/certificate-guide` | CA/cert management guidance |
+| `openvox://server/r10k-reference` | r10k.yaml configuration and deployment patterns |
+| `openvox://server/api-endpoints` | Server REST API docs with auth requirements + security warnings |
+| `openvox://server/hiera-schema` | Hiera 5 schema + resolution patterns |
+
+### S2 Sub-decisions
+
+| # | Question | Decision | Rationale |
+|---|----------|----------|-----------|
+| **S2** | Resources | **6 resources** | 4 core + API endpoints + Hiera schema (production-side Hiera per P5c) |
+| **S2a** | PE settings | **Open-source only** | No PE dependency; clean OSS focus |
+| **S2b** | Auth in API docs | **Yes, with security warnings** | Important for operators; marked as sensitive |
+| **S2c** | Version-specific | **Single doc, inline annotations** | Consistent with P8b; mark by version introduced |
+
+### Hiera Resolution Tree (server-side)
+
+Production-time Hiera tools reinstated per P5c split. The graphical resolution tree
+renders via Mermaid (consistent with puppet plugin P6 renderer architecture):
+
+- Shows hierarchy levels consulted
+- Marks where each key was found/not found
+- Explains why a lookup resolved to a particular value
+- Supports custom facts from real environment (not facterdb mock)
+
+This brings the tool count to ~9 tools (was ~7 without Hiera).
+
+## S3: Environment Management — DECIDED
+
+**Decision**: Configurable with conservative defaults. r10k validation via ra10ke integration.
+
+### S3 Sub-decisions
+
+| # | Question | Decision | Rationale |
+|---|----------|----------|-----------|
+| **S3a** | r10k.yaml validation | **Configurable: default schema-only, explicit full validation** | Full validation includes URL reachability; ra10ke provides modular tasks |
+| **S3b** | Caching validation | **Configurable: default ignore, explicit enable** | Caching is operational; user must opt-in |
+| **S3c** | Branch-to-env mapping | **Configurable: default document-only, explicit validate** | User must allow + configure git access; MCP does not set up git |
+
+### ra10ke Integration Analysis
+
+**ra10ke** (v4.5.0, Vox Pupuli, actively maintained) provides Rake tasks wrapping r10k:
+
+| ra10ke Task | MCP Tool Mapping | Default |
+|-------------|-----------------|---------|
+| `r10k:syntax` | `server/check_r10k` (always) | Enabled |
+| `r10k:validate` | `server/check_r10k --validate-refs` | Opt-in |
+| `r10k:duplicates` | `server/check_r10k --duplicates` | Enabled |
+| `r10k:dependencies` | `server/check_r10k --outdated` | Opt-in |
+| `r10k:deprecation` | `server/check_r10k --deprecated` | Opt-in |
+| `r10k:solve_dependencies` | `server/check_r10k --solve` | Opt-in (heavy) |
+| `r10k:install` | NOT exposed | Side effects |
+| `r10k:diff` | NOT exposed | Requires git checkouts |
+| `r10k:print_git_conversion` | NOT exposed | Reporting only |
+
+**Dependencies**: r10k ~>5.0, puppet_forge ~>6.0, git >=1.18, solve ~>4.0
+**Pattern**: Same --only/opt-in flag pattern as puppet plugin (Issue #8)
+
+## S4: Hiera Integration (Production-Time) — DECIDED
+
+**Decision**: Full production-time Hiera with live resolution + Mermaid resolution tree
+
+### S4 Tools
+
+| Tool | Description |
+|------|-------------|
+| `server/check_hiera_backends` | Backend health: are yaml, eyaml, custom backends configured and accessible? |
+| `server/check_hiera_live` | Live resolution: `puppet lookup` on real server with actual facts |
+| `server/hiera_resolution_tree` | Visual Mermaid graph of hierarchy traversal for a key lookup |
+
+### S4 Sub-decisions
+
+| # | Question | Decision | Rationale |
+|---|----------|----------|-----------|
+| **S4a** | eyaml validation | **Validate structure (no decryption)** | Check ENC[...] markers/format; catches malformed encryption |
+| **S4b** | Custom backends | **Configurable: default document-only, explicit declaration** | Custom backends are complex; some are customer-only; must be declared in config |
+| **S4c** | Live lookup | **Yes, with Mermaid resolution tree** | `puppet lookup` on real server; renders hierarchy traversal as Mermaid graph |
+
+### Hiera Resolution Tree Rendering
+
+The resolution tree is the server plugin's flagship feature for Hiera:
+
+```
+server/hiera_resolution_tree --key "profile::base::ntp_servers" --node "web01.example.com"
+
+→ Mermaid graph showing:
+  1. Global hiera.yaml consulted
+  2. Environment hiera.yaml consulted (e.g., production)
+  3. Module hiera.yaml consulted (e.g., profile)
+  4. Each hierarchy level: nodes/%{certname}.yaml → os/%{os.family}.yaml → common.yaml
+  5. Where key was FOUND (highlighted) vs NOT FOUND (dimmed)
+  6. Final resolved value + merge strategy (if applicable)
+```
+
+## S5: PuppetDB Integration — DECIDED
+
+**Decision**: 2 tools with deny-list PII stripping, configurable caching, server-only validation
+
+### S5 Tools
+
+| Tool | Description |
+|------|-------------|
+| `server/check_puppetdb` | Connectivity test + PQL syntax validation (submit to PuppetDB, parse HTTP 400) |
+| `server/query_puppetdb` | Execute read-only PQL queries with automatic PII stripping via deny-list |
+
+### S5 Sub-decisions
+
+| # | Question | Decision | Rationale |
+|---|----------|----------|-----------|
+| **S5a** | PII stripping | **Deny-list pattern matching** | Default deny-list of known PII paths; values → `[REDACTED by G3]`; user extends via config; certname preserved |
+| **S5b** | Query caching | **Configurable TTL, default no caching** | Consistent with S3b pattern; opt-in with user-defined TTL |
+| **S5c** | PQL validation | **Server-only (submit to PuppetDB)** | 100% accurate, ~20 lines, zero maintenance; offline validation not justified for operational plugin |
+
+### PII Deny-List (Default)
+
+| Pattern | Risk | Example |
+|---------|------|---------|
+| `ipaddress*` | Critical | IPv4/IPv6 addresses |
+| `networking.*.ip` | Critical | Per-interface IPs |
+| `networking.*.mac` | Critical | MAC addresses |
+| `fqdn` | High | Fully qualified domain name |
+| `hostname` | High | Short hostname |
+| `domain` | High | DNS domain |
+| `trusted.*` | High | Certificate identity data |
+| `*password*` | Critical | Password values in facts |
+| `*secret*` | Critical | Secret values |
+| `*token*` | Critical | API tokens |
+| `*credential*` | Critical | Credential data |
+| `*key*` (in fact values) | High | Private key material |
+
+**Preserved**: `certname` (operator already knows it; needed for query usefulness)
+**Extension**: Users add custom patterns in `.openvox-mcp.yml` under `server.puppetdb.pii_deny_list`
+
+### Design Note: No Standalone PQL Parser
+
+Research confirmed no standalone PQL validation parser exists in the ecosystem. All existing tools (puppetdb-ruby, pypuppetdb, Bolt) validate by submitting to the PuppetDB server. Building an offline parser was evaluated:
+
+- **Cost**: ~200-400 lines + ongoing maintenance tracking PQL grammar changes
+- **Value**: Marginal — server plugin always has PuppetDB access by definition
+- **Decision**: Server-only validation at ~20 lines, zero maintenance, 100% accuracy
+
+## S6: Container Support — DECIDED
+
+**Decision**: Detect and adapt; config-first detection; orchestration deferred to community-voted plugins
+
+### S6 Sub-decisions
+
+| # | Question | Decision | Rationale |
+|---|----------|----------|-----------|
+| **S6a** | Container config guidance | **Yes, detect and adapt** | Auto-detect container platform; adjust validation paths for mounted volumes, env var configs |
+| **S6b** | Detection method | **Config-first with fallback detect** | User declares deployment mode in config; auto-detect via /.dockerenv, cgroup, env vars if not set (P4a) |
+| **S6c** | Helm/Kubernetes | **Defer to separate plugin(s)** | Community vote required; Issue #027 created for openvox-mcp-kubernetes and similar |
+
+### Container Detection Signals
+
+When no deployment mode is configured, the plugin auto-detects via:
+
+1. `/.dockerenv` — Docker
+2. `/run/.containerenv` — Podman
+3. cgroup v1/v2 markers — generic container
+4. `CONTAINER=*` env vars — various runtimes
+5. `KUBERNETES_SERVICE_HOST` — Kubernetes pod
+6. `systemd-detect-virt` — systemd-based detection
+
+### What Detection Changes
+
+| Aspect | Bare-metal | Containerized |
+|--------|-----------|---------------|
+| Config paths | Standard `/etc/puppetlabs/` | May be mounted volumes |
+| Config source | Files on disk | May come from env vars or ConfigMaps |
+| Service management | systemd/init | Container lifecycle |
+| Cert paths | Standard Puppet SSL dir | May be mounted from secrets |
+| Log access | File-based | stdout/stderr or mounted |
+
+### Deferred: Container Orchestration Plugins (Issue #027)
+
+Container orchestration is a distinct domain. Potential future plugins:
+- `openvox-mcp-kubernetes` (Helm, values.yaml, deployment status)
+- `openvox-mcp-openshift` (OKD operators, routes)
+- `openvox-mcp-docker` (Compose, container health)
+- `openvox-mcp-podman` (Quadlet, rootless)
+- `openvox-mcp-talos` (machine config)
+
+All require community vote before implementation.
+
+## S7: Security Boundaries — DECIDED
+
+**Decision**: Layered deny-list (defaults + extend + override) with active security warnings using severity categorization
+
+### S7 Sub-decisions
+
+| # | Question | Decision | Rationale |
+|---|----------|----------|-----------|
+| **S7a** | Server deny-list | **Defaults + extend + override** | Ship sensible defaults; user extends (add paths) or overrides (remove defaults) in config; P3 + P4a + P5 aligned |
+| **S7b** | API token handling | **Document + warn, never accept in prompts** | Tokens from config file or env vars only; warn + refuse if token appears in prompt; never as tool parameter |
+| **S7c** | Insecure config warnings | **Active warnings with severity levels** | CRITICAL/WARNING/INFO categorization; advisory not blocking |
+
+### Server-Specific Deny-List Defaults
+
+| Path Pattern | Category | Rationale |
+|-------------|----------|-----------|
+| `*/ca/ca_key.pem` | CA private key | Compromises entire PKI chain |
+| `*/ca/ca_crl.pem` | CRL signing | Enables forged revocation |
+| `*/ssl/private_keys/*` | Node private keys | Identity material |
+| `*/puppetdb/ssl/*` | PuppetDB connection secrets | Enables API impersonation |
+| `*/bolt/inventory.yaml` | Bolt credentials | SSH keys, WinRM passwords, tokens |
+| `*/bolt/analytics.yaml` | Bolt analytics | May contain identifiers |
+| `*/.eyaml/keys/*` | eyaml encryption keys | Enables secret decryption |
+
+### Deny-List Layering
+
+```
+Core governance deny-list (always loaded, cannot be weakened)
+  └─ Server plugin deny-list (defaults above, user can extend/override)
+       └─ User deny-list (from .openvox-mcp.yml server.deny_list)
+```
+
+Override requires explicit declaration in config:
+```yaml
+server:
+  deny_list:
+    remove_defaults:
+      - "*/puppetdb/ssl/*"  # Explicit: I know what I'm doing
+    add:
+      - "*/custom/secret/path/*"
+```
+
+### Token Security Model
+
+1. **Config file**: `.openvox-mcp.yml` → `server.puppetdb.token` — OK
+2. **Environment variable**: `PUPPETDB_TOKEN` — OK
+3. **Tool parameter**: NEVER accepted — tokens stripped if detected
+4. **Prompt text**: If token-like string detected in user prompt → warn + refuse to use
+
+### Security Warning Severity Levels
+
+| Severity | Trigger | Example |
+|----------|---------|---------|
+| **CRITICAL** | Immediate security risk | `autosign = true` (global), SSL verification disabled, plaintext HTTP on non-localhost |
+| **WARNING** | Permissive configuration | auth.conf allowing broad unauthenticated access, certificate auto-renewal without approval |
+| **INFO** | Non-default security setting | Custom CA, non-standard SSL paths, extended certificate lifetime |
+
+Warnings are **advisory** — they inform the operator but do not block tool execution.
+
+## S8: Documentation — DECIDED
+
+**Decision**: 7 documentation deliverables, Mermaid diagrams, per-area troubleshooting, full PQL schema reference
+
+### S8 Sub-decisions
+
+| # | Question | Decision | Rationale |
+|---|----------|----------|-----------|
+| **S8a** | Architecture diagrams | **Yes, Mermaid diagrams** | Tool topology, PII pipeline, deny-list layering, container detection, Hiera resolution tree |
+| **S8b** | Troubleshooting | **Per-area in domain docs** | Each domain doc has troubleshooting section covering common operational problems |
+| **S8c** | PQL schema detail | **Full schema reference** | All 15+ entity types, fields, operators, subqueries, functions, common patterns |
+
+### Documentation Deliverables
+
+| Document | Purpose | P8 Equivalent |
+|----------|---------|---------------|
+| `README.md` | Plugin overview, installation, quick start | Same |
+| `docs/tools.md` | Complete tool reference (~9 tools across 5 areas) | Same |
+| `docs/resources.md` | Resource URI reference (6 resources) | Same |
+| `docs/puppetdb.md` | PuppetDB integration: PQL reference, PII handling, troubleshooting | `docs/workflows.md` |
+| `docs/hiera.md` | Production Hiera: backends, live resolution, resolution tree, troubleshooting | `docs/workflows.md` |
+| `docs/security.md` | Deny-list reference, token handling, severity levels, configuration | `docs/error-formats.md` |
+| `docs/configuration.md` | All config options: detection, deny-list, caching, PII patterns | Same |
+
+### Executable Documentation (P8a pattern)
+
+Same approach as puppet plugin:
+- kramdown extracts `ruby:testable` fenced code blocks from docs
+- CI job verifies examples against fixtures
+- `spec/fixtures/examples/` as single source of truth
+
+### Mermaid Diagrams to Include
+
+1. **Tool topology** — 5 areas × ~9 tools with input/output flow
+2. **PII stripping pipeline** — query → deny-list check → redaction → response
+3. **Deny-list layering** — core → server defaults → user config
+4. **Container detection flow** — config check → signal detection → platform identification
+5. **Hiera resolution tree** — example rendering showing hierarchy traversal
+
+---
+
+# Server Plugin Design Summary
+
+**S1-S8 COMPLETE** — All server plugin decisions recorded.
+
+### Final Tool Count: ~11 tools
+
+| Area | Tools | Count |
+|------|-------|-------|
+| Server Configuration | `server/check_config`, `server/check_auth` | 2 |
+| PuppetDB | `server/check_puppetdb`, `server/query_puppetdb` | 2 |
+| Certificates | `server/check_certificates` | 1 |
+| r10k | `server/check_r10k`, `server/deploy_status` | 2 |
+| Hiera (Production) | `server/check_hiera_backends`, `server/check_hiera_live`, `server/hiera_resolution_tree` | 3 |
+| Security | `server/security_audit` | 1 |
+
+### Resources: 6
+
+| URI | Description |
+|-----|-------------|
+| `openvox://server/config-reference` | OSS puppetserver config keys |
+| `openvox://server/pql-reference` | Full PQL schema reference |
+| `openvox://server/certificate-guide` | CA/cert management guidance |
+| `openvox://server/r10k-reference` | r10k.yaml config and deployment patterns |
+| `openvox://server/api-endpoints` | Server REST API docs with auth + security warnings |
+| `openvox://server/hiera-schema` | Hiera 5 schema + resolution patterns |
 
 ---
 
@@ -501,11 +855,11 @@ per P2c).
 
 ## Session Resume Point
 
-**Last completed**: P8c (Resource Type Detail) — **openvox-mcp-puppet COMPLETE**
-**Next question**: S1 (openvox-mcp-server: Tool Scope)
-**Questions remaining**: S1-S8 (server), M1-M8 (modules)
+**Last completed**: S8c (Full PQL schema reference) — Server plugin COMPLETE
+**Next question**: M1 (openvox-mcp-modules-voxpupuli: Tool Scope)
+**Questions remaining**: M1-M8 (modules)
 
-To resume: Continue with S1 (openvox-mcp-server).
+To resume: Continue with M1 (openvox-mcp-modules-voxpupuli).
 
 ---
 
