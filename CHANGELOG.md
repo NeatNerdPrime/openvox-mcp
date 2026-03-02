@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - **Puppet plugin extracted** to separate gem [`openvox-mcp-puppet`](https://github.com/OpenVoxProject/openvox-mcp-puppet) v0.2.0 per FD-6 (plugin architecture). The puppet plugin is now loaded via gem discovery rather than built-in registration.
 - **Code quality**: All rubocop offenses resolved (48 files, 0 offenses). Configured `.rubocop.yml` with `rubocop-rspec` plugin, `NewCops: enable`, `TargetRubyVersion: 2.7`. Refactored long methods across governance, resources, configuration, server, and all tool/plugin modules. Deleted `.rubocop_todo.yml`.
+- **Plugin gem dependency** made conditional: `openvox-mcp-puppet` moved to dev-only group with `File.directory?` guard so CI environments skip it when the sibling checkout is absent. Release-time gem packaging deferred to roadmap (#031).
 
 ### Removed
 
@@ -27,6 +28,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Design issue #028: Provenance file access model and YAML linting
 - Design issue #029: External source URL validation and author accreditation
 - Design issue #030: Tool discoverability for AI clients
+- Design issue #031: Release preparation — plugin gem packaging
 
 ### Fixed
 

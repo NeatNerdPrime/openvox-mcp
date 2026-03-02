@@ -6,10 +6,12 @@ source 'https://rubygems.org'
 
 gemspec
 
-# Plugin gems (local paths during development, gem deps when published)
-gem 'openvox-mcp-puppet', path: '../openvox-mcp-puppet'
-
 group :development, :test do
+  # Plugin gems — local path for co-development, skipped in CI.
+  # For cross-repo work: bundle config local.openvox-mcp-puppet /path/to/checkout
+  # Release-time packaging deferred to roadmap (see design/issues/031).
+  gem 'openvox-mcp-puppet', path: '../openvox-mcp-puppet' if File.directory?('../openvox-mcp-puppet')
+
   # Testing
   gem 'rspec', '~> 3.13'
   gem 'rspec_junit_formatter', '~> 0.6'

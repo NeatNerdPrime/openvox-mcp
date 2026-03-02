@@ -51,6 +51,17 @@ The initial implementation is complete and ready for community review.
 - RPM and Debian packaging (#021)
 - Read-only resource server deployment pattern (#023, Phase 1)
 
+### v0.5.0 — Release Preparation
+
+**Target**: Before v1.0.0
+
+- Plugin gem packaging: convert local path references to RubyGems dependencies (#031)
+- Version compatibility matrix between core and plugin gems
+- Plugin publishing workflow (publish plugins before core)
+- Bundler local override documentation for cross-repo development
+- CI integration testing with published gem dependencies
+- Meta-gem vs. standalone plugin evaluation
+
 ### v1.0.0 — Production Release
 
 **Target**: After PMC approval
@@ -138,4 +149,4 @@ Major roadmap changes require community discussion per AI_POLICY.md Section H3.
 
 ---
 
-*Last updated: 2026-02-28*
+*Last updated: 2026-03-02*
