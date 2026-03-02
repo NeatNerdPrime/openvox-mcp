@@ -55,7 +55,8 @@ module OpenvoxMCP
             Provenance::Source.new(
               type: source['type'] || source[:type],
               reference: source['reference'] || source[:reference],
-              url: source['url'] || source[:url]
+              url: source['url'] || source[:url],
+              author: source['author'] || source[:author]
             )
           end
         end
@@ -81,7 +82,15 @@ module OpenvoxMCP
         end
 
         def save_entry(repo_path, entry)
+          before = Provenance.load(repo_path)
+          before_count = (before['entries'] || []).length
+          before_version = before['version']
+
           Provenance.add_entry(repo_path, entry)
+
+          after = Provenance.load(repo_path)
+          verify_integrity(before_version, before_count, after)
+
           ResponseHelper.success(
             'Provenance entry recorded',
             {
@@ -94,6 +103,18 @@ module OpenvoxMCP
             'Failed to save provenance entry',
             { error: e.message }
           )
+        end
+
+        def verify_integrity(expected_version, expected_count, after_data)
+          actual_version = after_data['version']
+          actual_count = (after_data['entries'] || []).length
+
+          if actual_version != expected_version
+            raise "Integrity violation: version changed from '#{expected_version}' to '#{actual_version}'"
+          end
+          return if actual_count == expected_count + 1
+
+          raise "Integrity violation: expected #{expected_count + 1} entries, got #{actual_count}"
         end
       end
     end

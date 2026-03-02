@@ -638,3 +638,67 @@ validate → code_quality → security_scan → test → build → release
 - All CI/CD YAML files valid
 - SimpleCov coverage reporting configured
 - Mutation testing ready for MR pipelines
+
+---
+
+### 2026-03-02 — Fix Issues #028, #029, #030
+
+**Session**: Claude Opus 4.6 implementation session
+**Branch**: `feature/puppet-plugin-implementation`
+
+#### Overview
+
+Three issues identified during real-world usage of openvox-mcp with the
+`puppet-openproject` test case module (Voxpupuli, Tier 2) were resolved
+in a single implementation session.
+
+#### Issues Resolved
+
+| Issue | Priority | Summary |
+|-------|----------|---------|
+| #028 | High | Provenance file access model contradictory; YAML output fails yamllint |
+| #029 | Medium | External source URLs too vague; missing author accreditation |
+| #030 | High | AI tools don't auto-discover and use MCP tools |
+
+#### Changes by Issue
+
+**#028 — Provenance Access Model & YAML Formatting**
+
+- Introduced `APPEND_ONLY_FILES` category in `ProtectedFiles` — `.ai-provenance.yml`
+  is writable via `record_provenance` tool but not directly
+- `check_file_access` returns `append_via_tool: true` instead of hard deny
+- Replaced `data.to_yaml` with manual YAML emitter producing yamllint-compliant output
+  (indented sequences, proper string quoting)
+- Added integrity verification in `record_provenance` (version preserved, entry count +1)
+
+**#029 — External Source URL Validation**
+
+- `validate_entry` now warns on bare domain URLs and missing `url` for `external_source`
+- Added `author` field to `Provenance::Source` for blog/forum post accreditation
+- Updated governance schema with `author` property
+
+**#030 — Tool Discoverability**
+
+- All 8 governance tool descriptions rewritten with action-oriented triggers
+- Proactive tools prefixed with `"ALWAYS call this..."` (validate_commit,
+  check_file_access, record_provenance)
+- Session-start tools include `"Call this at the start of any session..."` (get_policy, get_tier)
+
+#### Files Changed
+
+| Category | Files | Changes |
+|----------|-------|---------|
+| Core | 5 | protected_files.rb, check_file_access.rb, provenance.rb, record_provenance.rb, governance.rb |
+| Tests | 3 | protected_files_spec.rb, tools_spec.rb, provenance_spec.rb (new) |
+| Design | 3 | issues/028 (updated), issues/029 (new), issues/030 (new) |
+| Docs | 2 | CHANGELOG.md, design/history.md |
+
+#### Verification
+
+```
+$ bundle exec rspec
+110 examples, 0 failures
+
+$ bundle exec rubocop
+48 files inspected, no offenses detected
+```

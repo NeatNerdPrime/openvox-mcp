@@ -3,7 +3,7 @@
 **Labels**: governance, architecture, bug
 **Priority**: High
 **Area**: E — Scope Limitations, B — License Compliance (B3)
-**Status**: Open
+**Status**: Resolved (2026-03-02)
 
 ## Summary
 
@@ -271,3 +271,27 @@ checks.
 - AI Policy Area B3 — Provenance tracking
 - AI Policy Area E1 — Scope limitations
 - Observed in: `puppet-openproject` MCP compliance session (2026-03-02)
+
+## Resolution
+
+**Resolved**: 2026-03-02, branch `feature/puppet-plugin-implementation`
+
+All five requirements addressed:
+
+| Requirement | Implementation |
+|-------------|----------------|
+| R1: Clarify access model | `.ai-provenance.yml` moved from `AI_FILES` to `APPEND_ONLY_FILES`; `append_only?` method added |
+| R2: Nuanced check_file_access | Returns `success` with `append_via_tool: true` and `tool: record_provenance` |
+| R3: yamllint-compliant output | Manual YAML emitter with indented sequences and proper string quoting |
+| R4: Append-only integrity | Before/after verification: version preserved, entry count +1 |
+| R5: yamllint awareness | All generated YAML passes strictest yamllint defaults (Option B from proposal) |
+
+### Files changed
+
+- `lib/openvox_mcp/protected_files.rb` — `APPEND_ONLY_FILES`, `append_only?` method
+- `lib/openvox_mcp/tools/check_file_access.rb` — `append_only_response` branch
+- `lib/openvox_mcp/provenance.rb` — Manual YAML emitter, replaces `data.to_yaml`
+- `lib/openvox_mcp/tools/record_provenance.rb` — Integrity verification in `save_entry`
+- `spec/openvox_mcp/protected_files_spec.rb` — 4 new tests for append-only
+- `spec/openvox_mcp/tools_spec.rb` — 3 new tests for check_file_access
+- `spec/openvox_mcp/provenance_spec.rb` — 13 new tests (YAML formatting, integrity, round-trip)

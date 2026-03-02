@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 
 - **Puppet plugin extracted** to separate gem [`openvox-mcp-puppet`](https://github.com/OpenVoxProject/openvox-mcp-puppet) v0.2.0 per FD-6 (plugin architecture). The puppet plugin is now loaded via gem discovery rather than built-in registration.
-- **Code quality**: All rubocop offenses resolved (47 files, 0 offenses). Configured `.rubocop.yml` with `rubocop-rspec` plugin, `NewCops: enable`, `TargetRubyVersion: 2.7`. Refactored long methods across governance, resources, configuration, server, and all tool/plugin modules. Deleted `.rubocop_todo.yml`.
+- **Code quality**: All rubocop offenses resolved (48 files, 0 offenses). Configured `.rubocop.yml` with `rubocop-rspec` plugin, `NewCops: enable`, `TargetRubyVersion: 2.7`. Refactored long methods across governance, resources, configuration, server, and all tool/plugin modules. Deleted `.rubocop_todo.yml`.
 
 ### Removed
 
@@ -25,6 +25,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Server plugin design complete** (S1-S8): 11 tools, 6 resources, deny-list PII stripping, container detection, Hiera resolution tree, security audit with severity levels
 - Design issue #027: Container orchestration plugins brainstorm (community vote required)
 - Design issue #028: Provenance file access model and YAML linting
+- Design issue #029: External source URL validation and author accreditation
+- Design issue #030: Tool discoverability for AI clients
+
+### Fixed
+
+- **Provenance access model** (#028): `.ai-provenance.yml` moved from fully-protected `AI_FILES` to new `APPEND_ONLY_FILES` category. `check_file_access` now returns `append_via_tool: true` with `tool: record_provenance` instead of a hard deny, resolving the contradiction where `check_file_access` denied writes but `record_provenance` succeeded. Append-only integrity checks verify version preservation and entry count after each save.
+- **YAML output** (#028): `Provenance.save()` now produces yamllint-compliant YAML with properly indented sequences and quoted special characters, replacing Ruby's `to_yaml` which caused 42+ yamllint errors in real-world provenance files.
+- **External source validation** (#029): `validate_entry` now warns when `external_source` entries use bare domain URLs (too vague) or omit the `url` field entirely. Added `author` field to `Source` class for blog/forum post accreditation.
+- **Tool discoverability** (#030): All 8 governance tool descriptions rewritten to be action-oriented with explicit usage triggers (e.g., `"ALWAYS call this before creating any git commit"`). This is the standard MCP mechanism for guiding AI tool usage — the description IS the instruction.
 
 ## [0.1.0] - 2026-02-26
 

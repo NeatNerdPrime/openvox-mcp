@@ -19,9 +19,13 @@ module OpenvoxMCP
       SECURITY.md
     ].freeze
 
-    # AI-specific files (protected from AI modification)
-    AI_FILES = %w[
+    # AI-specific files — append-only via MCP tools
+    APPEND_ONLY_FILES = %w[
       .ai-provenance.yml
+    ].freeze
+
+    # AI-specific files — fully protected from AI modification
+    AI_FILES = %w[
       .ai-waiver.yml
       .ai-policy-override.yml
     ].freeze
@@ -50,6 +54,7 @@ module OpenvoxMCP
     # All protected files (exact matches)
     PROTECTED_EXACT = (
       GOVERNANCE_FILES +
+      APPEND_ONLY_FILES +
       AI_FILES +
       LOCK_FILES +
       CONFIG_FILES
@@ -78,6 +83,14 @@ module OpenvoxMCP
         false
       end
 
+      # Check if a file is append-only (writable only via specific MCP tools)
+      def append_only?(path)
+        return false unless path
+
+        filename = File.basename(path)
+        APPEND_ONLY_FILES.include?(filename)
+      end
+
       # Get the protection reason for a file
       def protection_reason(path)
         return nil unless protected?(path)
@@ -86,6 +99,7 @@ module OpenvoxMCP
         relative_path = relative_to_repo(path)
 
         return 'Governance-critical file' if GOVERNANCE_FILES.include?(filename)
+        return 'AI provenance file — append-only via record_provenance tool' if APPEND_ONLY_FILES.include?(filename)
         return 'AI provenance/policy file' if AI_FILES.include?(filename)
         return 'Dependency lock file' if LOCK_FILES.include?(filename)
         return 'License directory' if LICENSE_PATTERNS.any? { |p| matches_pattern?(relative_path, p) }

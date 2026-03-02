@@ -87,6 +87,32 @@ RSpec.describe OpenvoxMCP::Tools do
       write_result = JSON.parse(write_response.content.first[:text])
       expect(write_result['allowed']).to be false
     end
+
+    it 'returns append_via_tool for .ai-provenance.yml write' do
+      response = described_class.call(path: '/project/.ai-provenance.yml', operation: 'write')
+      result = JSON.parse(response.content.first[:text])
+
+      expect(result['allowed']).to be false
+      expect(result['append_via_tool']).to be true
+      expect(result['tool']).to eq('record_provenance')
+      expect(result['success']).to be true
+    end
+
+    it 'allows read access to .ai-provenance.yml' do
+      response = described_class.call(path: '/project/.ai-provenance.yml', operation: 'read')
+      result = JSON.parse(response.content.first[:text])
+
+      expect(result['allowed']).to be true
+      expect(result['protected']).to be true
+    end
+
+    it 'still denies write for .ai-waiver.yml (not append-only)' do
+      response = described_class.call(path: '/project/.ai-waiver.yml', operation: 'write')
+      result = JSON.parse(response.content.first[:text])
+
+      expect(result['allowed']).to be false
+      expect(result).not_to have_key('append_via_tool')
+    end
   end
 
   describe OpenvoxMCP::Tools::GetPolicy do

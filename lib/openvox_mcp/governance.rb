@@ -42,7 +42,9 @@ module OpenvoxMCP
       def register_validate_commit(server)
         server.define_tool(
           name: 'validate_commit',
-          description: 'Validate a commit message for AI policy compliance (trailers, DCO, disclosure)',
+          description: 'ALWAYS call this before creating any git commit. Validates the commit message for ' \
+                       'required AI disclosure trailers, DCO sign-off, and policy compliance. Returns specific ' \
+                       'issues to fix.',
           input_schema: validate_commit_schema,
           annotations: { read_only_hint: true }
         ) do |message:, author_email: nil, tier: 'external', **_|
@@ -53,7 +55,8 @@ module OpenvoxMCP
       def register_check_disclosure(server)
         server.define_tool(
           name: 'check_disclosure',
-          description: 'Check if AI disclosure trailers are present and correctly formatted',
+          description: 'Check if AI disclosure trailers are correctly formatted in a commit message. ' \
+                       'Use this to verify trailer format before committing.',
           input_schema: check_disclosure_schema,
           annotations: { read_only_hint: true }
         ) do |message:, **_|
@@ -64,7 +67,9 @@ module OpenvoxMCP
       def register_check_file_access(server)
         server.define_tool(
           name: 'check_file_access',
-          description: 'Check if a file can be accessed/modified by AI tools',
+          description: 'ALWAYS call this before reading or modifying any file. Returns whether the file is ' \
+                       'protected, on the deny-list, or freely accessible. Some files are append-only via ' \
+                       'specific tools.',
           input_schema: check_file_access_schema,
           annotations: { read_only_hint: true }
         ) do |path:, operation: 'read', **_|
@@ -75,7 +80,8 @@ module OpenvoxMCP
       def register_get_policy(server)
         server.define_tool(
           name: 'get_policy',
-          description: 'Get AI policy information for a specific area or the full policy',
+          description: 'Get the OpenVox AI governance policy. Call this at the start of any session to ' \
+                       'understand disclosure requirements, license rules, and coding standards for this project.',
           input_schema: policy_schema,
           annotations: { read_only_hint: true }
         ) do |area: 'all', **_|
@@ -86,7 +92,8 @@ module OpenvoxMCP
       def register_get_tier(server)
         server.define_tool(
           name: 'get_tier',
-          description: 'Determine the tier classification for a repository',
+          description: 'Call this at the start of any session to determine the project\'s governance tier ' \
+                       '(core/community/external). The tier determines which policy requirements are mandatory.',
           input_schema: tier_schema,
           annotations: { read_only_hint: true }
         ) do |repo_path:, **_|
@@ -97,7 +104,8 @@ module OpenvoxMCP
       def register_format_trailer(server)
         server.define_tool(
           name: 'format_trailer',
-          description: 'Generate a properly formatted AI disclosure trailer',
+          description: 'Generate a properly formatted AI disclosure trailer for git commits. Use this when ' \
+                       'preparing commit messages to ensure correct trailer format.',
           input_schema: format_trailer_schema,
           annotations: { read_only_hint: true }
         ) do |type:, tool:, provider:, email: nil, **_|
@@ -108,7 +116,8 @@ module OpenvoxMCP
       def register_validate_license(server)
         server.define_tool(
           name: 'validate_license',
-          description: 'Check if a license SPDX identifier is allowed',
+          description: 'Check if a license SPDX identifier is allowed by OpenVox policy. Call this when ' \
+                       'creating new files or evaluating dependencies.',
           input_schema: validate_license_schema,
           annotations: { read_only_hint: true }
         ) do |spdx_id:, **_|
@@ -119,7 +128,9 @@ module OpenvoxMCP
       def register_record_provenance(server)
         server.define_tool(
           name: 'record_provenance',
-          description: 'Record AI provenance information for a contribution',
+          description: 'ALWAYS call this after every git commit that involved AI assistance. Records which ' \
+                       'files were changed, what AI sources were used, and the contributor information. ' \
+                       'Required for governance compliance.',
           input_schema: record_provenance_schema,
           annotations: { destructive_hint: true }
         ) do |repo_path:, commit:, contributor:, ai_tool:, ai_role:, files: [], **_|
@@ -231,24 +242,26 @@ module OpenvoxMCP
           type: 'array',
           items: {
             type: 'object',
-            properties: {
-              path: { type: 'string' },
-              sources: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    type: { type: 'string', enum: Provenance::SOURCE_TYPES },
-                    reference: { type: 'string' },
-                    url: { type: 'string' }
-                  },
-                  required: %w[type reference]
-                }
-              }
-            },
+            properties: { path: { type: 'string' }, sources: provenance_sources_schema },
             required: ['path']
           },
           description: 'Files and their AI sources'
+        }
+      end
+
+      def provenance_sources_schema
+        {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              type: { type: 'string', enum: Provenance::SOURCE_TYPES },
+              reference: { type: 'string' },
+              url: { type: 'string' },
+              author: { type: 'string', description: 'Author of referenced content (blog posts, forum answers)' }
+            },
+            required: %w[type reference]
+          }
         }
       end
 

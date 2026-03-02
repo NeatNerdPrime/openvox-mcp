@@ -872,3 +872,4 @@ To resume: Continue with M1 (openvox-mcp-modules-voxpupuli).
 *P8 completed with executable docs (kramdown + rubocop-md), single versioning, runtime reference*
 *Consistency review completed: 2026-02-28 (CR-1 through Issue #9, stale content fixed)*
 ***openvox-mcp-puppet: ALL DECISIONS COMPLETE (P1-P8 + consistency review)***
+*Issues #028, #029, #030 resolved: 2026-03-02 (provenance access model, URL validation, tool discoverability)*

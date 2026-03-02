@@ -37,11 +37,24 @@ module OpenvoxMCP
         def protected_file_response(path, operation)
           reason = ProtectedFiles.protection_reason(path)
 
-          if operation == 'write'
+          if ProtectedFiles.append_only?(path) && operation == 'write'
+            append_only_response(path, operation, reason)
+          elsif operation == 'write'
             protected_write_denied(path, operation, reason)
           else
             protected_read_allowed(path, operation, reason)
           end
+        end
+
+        def append_only_response(path, operation, reason)
+          ResponseHelper.success(
+            'Direct write denied — use record_provenance tool to append entries',
+            {
+              path: path, operation: operation, allowed: false,
+              append_via_tool: true, tool: 'record_provenance',
+              protection_reason: reason
+            }
+          )
         end
 
         def protected_write_denied(path, operation, reason)
