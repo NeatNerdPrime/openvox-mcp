@@ -6,6 +6,9 @@ source 'https://rubygems.org'
 
 gemspec
 
+# Plugin gems (local paths during development, gem deps when published)
+gem 'openvox-mcp-puppet', path: '../openvox-mcp-puppet'
+
 group :development, :test do
   # Testing
   gem 'rspec', '~> 3.13'
