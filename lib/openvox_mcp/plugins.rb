@@ -42,13 +42,14 @@ module OpenvoxMCP
 
       # Load a specific plugin
       def load_plugin(server, name)
+        debug = ENV.fetch('DEBUG', nil)
         name_sym = name.to_sym
 
         # Check registry first
         if @registry.key?(name_sym)
           plugin = @registry[name_sym]
           plugin.register(server)
-          warn "Plugin loaded: #{name}" if ENV['DEBUG']
+          warn "Plugin loaded: #{name}" if debug
           return true
         end
 
@@ -61,13 +62,13 @@ module OpenvoxMCP
           plugin_class_name = name.to_s.split(/[-_]/).map(&:capitalize).join
           plugin_module = OpenvoxMCP::Plugins.const_get(plugin_class_name)
           plugin_module.register(server)
-          warn "Plugin loaded from gem: #{gem_name}" if ENV['DEBUG']
+          warn "Plugin loaded from gem: #{gem_name}" if debug
           true
         rescue LoadError => e
-          warn "Plugin not found: #{name} (#{e.message})" if ENV['DEBUG']
+          warn "Plugin not found: #{name} (#{e.message})" if debug
           false
         rescue NameError => e
-          warn "Plugin load error: #{name} (#{e.message})" if ENV['DEBUG']
+          warn "Plugin load error: #{name} (#{e.message})" if debug
           false
         end
       end

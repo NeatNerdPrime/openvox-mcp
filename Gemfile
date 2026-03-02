@@ -33,4 +33,7 @@ group :development, :test do
   # Security scanning
   gem 'bundler-audit', '~> 0.9'
   gem 'ruby_audit', '~> 2.3'
+
+  # Git hooks
+  gem 'overcommit', '~> 0.64'
 end

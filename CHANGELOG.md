@@ -36,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **YAML output** (#028): `Provenance.save()` now produces yamllint-compliant YAML with properly indented sequences and quoted special characters, replacing Ruby's `to_yaml` which caused 42+ yamllint errors in real-world provenance files.
 - **External source validation** (#029): `validate_entry` now warns when `external_source` entries use bare domain URLs (too vague) or omit the `url` field entirely. Added `author` field to `Source` class for blog/forum post accreditation.
 - **Tool discoverability** (#030): All 8 governance tool descriptions rewritten to be action-oriented with explicit usage triggers (e.g., `"ALWAYS call this before creating any git commit"`). This is the standard MCP mechanism for guiding AI tool usage — the description IS the instruction.
+- **Reek configuration**: Fixed `.reek.yml` namespace (`OpenvoxMcp` → `OpenvoxMCP`) so exclusions actually match. Adjusted thresholds, added directory-level configs for plugins/tools. Renamed single-character block variables (`p` → `pat`/`path`/`part`, `o` → `org`). Added overcommit pre-commit hook for reek.
 
 ## [0.1.0] - 2026-02-26
 

@@ -51,7 +51,7 @@ module OpenvoxMCP
 
       # Check if organization is protected (no AI repo creation)
       def protected_org?(org_name)
-        PROTECTED_ORGS.any? { |o| o.casecmp?(org_name) }
+        PROTECTED_ORGS.any? { |org| org.casecmp?(org_name) }
       end
 
       # Human-readable tier name
@@ -77,10 +77,10 @@ module OpenvoxMCP
         # Try to extract from local path structure
         # e.g., ~/git/Community/OpenVoxProject/repo
         parts = input.split('/')
-        openvox_idx = parts.index { |p| TIER_1_ORGS.include?(p) }
+        openvox_idx = parts.index { |part| TIER_1_ORGS.include?(part) }
         return parts[openvox_idx] if openvox_idx
 
-        voxpupuli_idx = parts.index { |p| TIER_2_ORGS.include?(p) }
+        voxpupuli_idx = parts.index { |part| TIER_2_ORGS.include?(part) }
         return parts[voxpupuli_idx] if voxpupuli_idx
 
         nil

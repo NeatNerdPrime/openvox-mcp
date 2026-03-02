@@ -75,7 +75,7 @@ module OpenvoxMCP
         return true if PROTECTED_EXACT.include?(filename)
 
         # Check pattern match
-        return true if PROTECTED_PATTERNS.any? { |p| matches_pattern?(relative_path, p) }
+        return true if PROTECTED_PATTERNS.any? { |pat| matches_pattern?(relative_path, pat) }
 
         # Check custom protected files from policy override
         return true if custom_protected?(relative_path)
@@ -102,7 +102,7 @@ module OpenvoxMCP
         return 'AI provenance file — append-only via record_provenance tool' if APPEND_ONLY_FILES.include?(filename)
         return 'AI provenance/policy file' if AI_FILES.include?(filename)
         return 'Dependency lock file' if LOCK_FILES.include?(filename)
-        return 'License directory' if LICENSE_PATTERNS.any? { |p| matches_pattern?(relative_path, p) }
+        return 'License directory' if LICENSE_PATTERNS.any? { |pat| matches_pattern?(relative_path, pat) }
         return 'MCP configuration' if CONFIG_FILES.include?(filename)
         return 'Custom protected file' if custom_protected?(relative_path)
 
@@ -111,7 +111,7 @@ module OpenvoxMCP
 
       # Filter a list of paths, returning protected ones
       def filter_protected(paths)
-        paths.select { |p| protected?(p) }
+        paths.select { |path| protected?(path) }
       end
 
       # Validate that a modification is allowed
