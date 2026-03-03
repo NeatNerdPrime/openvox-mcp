@@ -36,3 +36,41 @@ entries:
           - type: "specification"
             reference: "MCP Specification v2025-11-25"
             url: "https://github.com/modelcontextprotocol/modelcontextprotocol"
+  - commit: "665b55a"
+    date: "2026-03-03"
+    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
+    ai_tool: "Claude Opus 4.6 (Anthropic)"
+    ai_role: "AI-Co-Author"
+    description: "CI pipeline fix — set TMPDIR via mktemp -d for test jobs"
+    files:
+      - path: ".gitlab-ci-files/global/defaults.yml"
+        sources:
+          - type: "pattern"
+            reference: "Existing mktemp -d pattern from gitleaks CI job (GOPATH)"
+      - path: ".gitlab-ci-files/test/rspec-matrix.yml"
+        sources:
+          - type: "pattern"
+            reference: "Existing mktemp -d pattern from gitleaks CI job (GOPATH)"
+  - commit: "pending"
+    date: "2026-03-03"
+    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
+    ai_tool: "Claude Opus 4.6 (Anthropic)"
+    ai_role: "AI-Co-Author"
+    description: "Design documentation review, sequencing decisions, issue #002 update, scaffolding questionnaire refinement"
+    files:
+      - path: "design/issues/002-scancode-ci-integration.md"
+        sources:
+          - type: "design_session"
+            reference: "Status update — ScanCode replaced with LicenseFinder in commit e2089d8"
+      - path: "design/questionnaires/openvox-mcp-scaffolding.md"
+        sources:
+          - type: "design_session"
+            reference: "Gap analysis adding SC1d, SC2e, SC5f, SC6e sub-questions"
+      - path: "design/sessions/depth-plugins-design-session.md"
+        sources:
+          - type: "design_session"
+            reference: "Sequencing change — scaffolding (SC1-SC8) before modules (M1-M8)"
+      - path: "design/history.md"
+        sources:
+          - type: "design_session"
+            reference: "Session 3 (CI fix) and Session 4 (review/sequencing) documentation"

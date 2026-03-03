@@ -836,3 +836,113 @@ $ bundle exec rubocop
 $ bundle exec license_finder --quiet
 All dependencies are approved for use
 ```
+
+---
+
+### Session 3: CI Test Failure Fix and Scaffolding Design (2026-03-03)
+
+**Context**: Pipeline #5397 failed — all 4 test jobs (test:rspec, test:ruby-3.1,
+test:ruby-3.2, test:ruby-3.3) failed with 15 test failures. All validation (3),
+code quality (3), and security (5) jobs passed.
+
+**Root cause**: `ArgumentError: could not find a temporary directory`
+
+Ruby's `Dir.mktmpdir` and `Tempfile.create` rely on `Dir.tmpdir`, which checks
+`ENV['TMPDIR']`, `ENV['TMP']`, `ENV['TEMP']`, then `/tmp`. The CI Docker
+containers (official `ruby:3.x-bookworm` images) did not expose a writable
+temp directory discoverable through this mechanism.
+
+This affected:
+- `spec/openvox_mcp/provenance_spec.rb` — 13 failures (all use `Dir.mktmpdir`)
+- `spec/openvox_mcp/plugins/server_spec.rb` — 2 failures (ValidateHiera uses `Tempfile.create`)
+
+#### Fix: TMPDIR via mktemp -d
+
+Following the existing pattern from the gitleaks CI job (which uses `mktemp -d`
+for `GOPATH`), added `export TMPDIR=$(mktemp -d)` to both Ruby CI base templates:
+
+- `.gitlab-ci-files/global/defaults.yml` — `.ruby_base` before_script
+- `.gitlab-ci-files/test/rspec-matrix.yml` — `.test_matrix` before_script
+
+This ensures Ruby's `Dir.tmpdir` finds a writable directory via `ENV['TMPDIR']`.
+
+**Commit**: `665b55a`
+**Pipeline**: #5405 — all 15 jobs passed (4 test, 3 validate, 3 quality, 5 security)
+
+#### User Design Contributions (Session 2-3)
+
+Hugo contributed directly between sessions:
+- `.gitleaks.toml` — added allowlist paths for `.gitlab-ci-files/`, `.github/`, `coverage/`
+- `design/issues/032-project-scaffolding-tooling.md` — new design issue for scaffolding tools
+- `design/questionnaires/openvox-mcp-scaffolding.md` — comprehensive questionnaire (SC1-SC8)
+
+Review findings and fixes:
+- Typo: "ahs" → "has" in `.gitleaks.toml`
+- Comment inaccuracy: `.github/` comment said "gitlab instance variable" → "GitHub Actions secrets"
+- Issue numbering conflict: user's #031 renumbered to #032 (existing #031 for gem packaging)
+
+**Commit**: `c835965`
+
+#### Pipeline Status Summary (All Sessions)
+
+| Pipeline | Trigger | Result |
+|----------|---------|--------|
+| #5393 | Issues #028-#030 implementation | Failed (reek) |
+| #5394 | Reek + overcommit fix | Failed (gitleaks) |
+| #5396 | Gitleaks + license_finder fix | Failed (gitleaks false positives) |
+| #5397 | Gitleaks allowlist + scaffolding design | Failed (tmpdir) |
+| #5405 | TMPDIR mktemp -d fix | **All green** |
+
+#### Files Changed (Session 3)
+
+| Category | Files | Changes |
+|----------|-------|---------|
+| CI | 2 | defaults.yml, rspec-matrix.yml (TMPDIR fix) |
+
+---
+
+### Session 4: Documentation Review and Sequencing (2026-03-03)
+
+**Context**: With pipeline #5405 all green, the focus shifted to design document
+review, planning, and scoping for the next phase of work.
+
+#### Design Document Review
+
+Reviewed all 32 design issues and 4 questionnaires. Key findings:
+
+1. **Issue #002 (ScanCode CI)**: Status updated to "Superseded" — ScanCode was
+   replaced with LicenseFinder in Session 2 (commit `e2089d8`). Resolution
+   documented with migration details.
+
+2. **Scaffolding questionnaire (SC1-SC8)**: Reviewed for completeness. Added 4
+   missing sub-questions:
+   - **SC1d**: Tier-specific scaffolding profiles (scaffold all for tier N)
+   - **SC2e**: AI_POLICY.md as scaffoldable artifact
+   - **SC5f**: Dry-run / preview mode for compliance audit
+   - **SC6e**: Interaction with resolved #028 append-only access model
+
+3. **Session tracker**: Updated to reflect approved sequencing change.
+
+#### Approved Sequencing Decision
+
+The original plan was M1-M8 (modules) next. After review, sequencing was changed:
+
+| Order | Session | Rationale |
+|-------|---------|-----------|
+| **1 (next)** | SC1-SC8 (scaffolding) | Real user pain from puppet-openproject; core governance scope; no dependencies |
+| **2 (after)** | M1-M8 (modules) | Unblocks server plugin implementation |
+
+**Rationale**: Scaffolding tools are core governance (always loaded), address
+observed user friction ("policy wall"), and don't depend on the modules plugin.
+The modules plugin design unblocks server implementation but is not user-facing
+in the same way.
+
+#### Files Changed (Session 4)
+
+| Category | Files | Changes |
+|----------|-------|---------|
+| Design issues | 1 | 002 status → Superseded (ScanCode → LicenseFinder) |
+| Questionnaires | 1 | openvox-mcp-scaffolding.md (+4 sub-questions) |
+| Sessions | 1 | depth-plugins-design-session.md (sequencing update) |
+| History | 1 | history.md (Session 3 + Session 4 added) |
+| Memory | 1 | MEMORY.md refreshed with current state |

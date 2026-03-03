@@ -1,6 +1,6 @@
 # Depth Plugins — Design Session
 
-**Status**: IN PROGRESS — Puppet plugin COMPLETE, Server plugin COMPLETE, Modules plugin next
+**Status**: IN PROGRESS — Puppet plugin COMPLETE, Server plugin COMPLETE, Scaffolding next, then Modules
 **Date started**: 2026-02-27
 **Participants**: Hugo Antonio Sepulveda Manriquez (project lead), Claude Opus 4.5 (AI design assistant)
 **Method**: Interactive Q&A dialog with critical challenge on each decision
@@ -847,6 +847,21 @@ Same approach as puppet plugin:
 
 ---
 
+# CORE GOVERNANCE: openvox-mcp Scaffolding — PENDING
+
+*(Full questionnaire in design/questionnaires/openvox-mcp-scaffolding.md)*
+*(Design issue: #032 — Project Scaffolding Tooling for Policy Compliance)*
+
+**Sequencing rationale** (approved 2026-03-03):
+1. Scaffolding before modules — addresses real user pain observed during
+   puppet-openproject Tier 2 compliance session (2026-03-02)
+2. Core governance scope — scaffolding tools are always-loaded, benefit all
+   plugins and users immediately
+3. No blocking dependency — modules plugin design doesn't block scaffolding
+4. Immediate impact — eliminates the "policy wall" for new project onboarding
+
+---
+
 # PLUGIN 3: openvox-mcp-modules-voxpupuli — PENDING
 
 *(Full questionnaire in design/questionnaires/openvox-mcp-modules-voxpupuli.md)*
@@ -856,10 +871,11 @@ Same approach as puppet plugin:
 ## Session Resume Point
 
 **Last completed**: S8c (Full PQL schema reference) — Server plugin COMPLETE
-**Next question**: M1 (openvox-mcp-modules-voxpupuli: Tool Scope)
-**Questions remaining**: M1-M8 (modules)
+**Next**: SC1 (openvox-mcp scaffolding: Tool Granularity)
+**Then**: M1 (openvox-mcp-modules-voxpupuli: Tool Scope)
+**Questions remaining**: SC1-SC8 (scaffolding), M1-M8 (modules)
 
-To resume: Continue with M1 (openvox-mcp-modules-voxpupuli).
+To resume: Continue with SC1 (openvox-mcp scaffolding).
 
 ---
 

@@ -3,7 +3,7 @@
 **Labels**: ci, licensing, enforcement, scope-of-work
 **Priority**: High
 **Area**: B — License Compliance
-**Status**: Open — in scope for first release
+**Status**: Superseded — ScanCode replaced with LicenseFinder (2026-03-02)
 
 ## Summary
 
@@ -48,6 +48,35 @@ Mandatory ScanCode integration in CI pipelines for all Tier 1 and Tier 2 project
    - How to resolve common license violations
    - How to add a new license to the allowlist (governance process)
    - How self-hosted module maintainers can opt in
+
+## Resolution (2026-03-02)
+
+ScanCode Toolkit (Python) was replaced with **LicenseFinder** (Ruby) in commit
+`e2089d8`. Rationale: using a Python tool within a Ruby project is an
+antipattern — it requires Python runtime, pip, and additional dependencies in CI.
+
+### What changed
+
+| Aspect | ScanCode (removed) | LicenseFinder (replacement) |
+|--------|--------------------|-----------------------------|
+| Language | Python | Ruby (native gem) |
+| CI job | `security:scancode` | `security:license_compliance` |
+| Config | n/a | `config/license_finder.yml` |
+| Decisions | n/a | `doc/dependency_decisions.yml` |
+| Status | 82 deps approved, all passing |
+
+### What still applies
+
+The original requirements around MCP integration remain valid:
+- A `validate_license_compliance` MCP tool concept is still applicable
+- License allowlist enforcement through governance layer unchanged
+- SPDX header checking handled separately (`validate:spdx` CI job)
+
+### Files
+
+- Deleted: `.gitlab-ci-files/security_scan/scancode.yml`
+- Created: `.gitlab-ci-files/security_scan/license-finder.yml`
+- Updated: `.gitlab-ci.yml` (include reference)
 
 ## Related
 

@@ -58,6 +58,9 @@ tools, or a hybrid?
   scaffolding recommendations, or should they remain separate?
 - **SC1c**: How should the tool report what it created vs. what already
   existed vs. what needs human attention?
+- **SC1d**: Should there be a tier-specific scaffolding profile (e.g.,
+  `scaffold_all(tier: 2)`) that generates everything required for a
+  given tier in one call?
 
 ---
 
@@ -85,6 +88,9 @@ tools, or a hybrid?
 - **SC2d**: Where should the canonical DCO text live — hardcoded in
   Ruby, bundled as a text file in the gem, or fetched from
   developercertificate.org at build time?
+- **SC2e**: Should `AI_POLICY.md` be scaffoldable? It is policy-required
+  but contains project-specific configuration (tier, maintainer). Could
+  be deterministic (embed from `get_policy`) or template-based.
 
 ---
 
@@ -207,6 +213,9 @@ Output: structured report
   remain advisory?
 - **SC5e**: Should recommendations reference specific scaffold tool
   calls, or just describe what's needed?
+- **SC5f**: Should the audit tool support a dry-run / preview mode that
+  shows what scaffolding WOULD create without creating anything? This
+  builds user trust and enables review-before-action workflows.
 
 ---
 
@@ -240,6 +249,11 @@ from further AI modification. This is the existing model for
   existing files (with explicit user consent)?
 - **SC6d**: Should the scaffold tool log its actions to
   .ai-provenance.yml (self-documenting provenance)?
+- **SC6e**: How should scaffolding interact with the resolved #028
+  append-only access model? The scaffold tool creates
+  `.ai-provenance.yml` (via `Provenance.init()`), but once created,
+  it is append-only via `record_provenance`. Should the scaffold tool
+  use the same `Provenance.init()` path, or have its own bypass?
 
 ---
 
@@ -305,22 +319,28 @@ experience?
 | SC1 | Tool granularity | One tool, many tools, or hybrid? |
 | SC1a | Core vs. plugin | Part of governance or separate? |
 | SC1b | Audit + scaffold | Combined or separate tools? |
+| SC1c | Reporting | Created vs. existed vs. needs attention? |
+| SC1d | Tier profiles | Scaffold all for a given tier in one call? |
 | SC2 | Deterministic files | DCO, LICENSE, .ai-provenance.yml, .openvox-mcp.yml |
 | SC2a | License scope | Any SPDX ID or preferred only? |
 | SC2b | Config defaults | Prompt for tier or default Tier 3? |
 | SC2c | DCO naming | `DCO` or `DCO.md`? |
 | SC2d | DCO source | Hardcoded, bundled, or fetched? |
+| SC2e | AI_POLICY.md | Scaffoldable or manual-only? |
 | SC3 | Template files | GOVERNANCE, SECURITY, CONTRIBUTING, CODEOWNERS |
 | SC3a | Placeholder syntax | `{{VAR}}`, `<VAR>`, or `TODO:`? |
 | SC3b | Parameter filling | Accept params at generation time? |
 | SC3c | Policy reference | Inline or link? |
 | SC3d | Plugin-aware | Templates vary by plugin? |
+| SC3e | GOVERNANCE ref | Reference AI_POLICY.md or embed summary? |
 | SC4 | SPDX headers | Standalone tool or part of scaffold? |
 | SC4a-h | SPDX details | Language support, shebangs, YAML headers |
 | SC5 | Compliance audit | Project-wide compliance report tool |
 | SC5a-e | Audit details | Tier-aware, CI integration, format |
+| SC5f | Dry-run mode | Preview without creating? |
 | SC6 | Safety model | Create → protect lifecycle |
 | SC6a-d | Safety details | Access checks, force mode, self-provenance |
+| SC6e | #028 interaction | Scaffold init vs. append-only model? |
 | SC7 | Template storage | Embedded, bundled, resources, or external? |
 | SC7a-c | Storage details | Versioning, plugins, formats |
 | SC8 | Integration/UX | User journey and tool discoverability |
