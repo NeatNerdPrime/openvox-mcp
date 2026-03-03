@@ -24,7 +24,17 @@ paths = [
     # Design documents describe conventions, not real secrets
     '''design/.*\.md$''',
     # Changelog describes features, not real secrets
-    '''CHANGELOG\.md$'''
+    '''CHANGELOG\.md$''',
+    # Gitlab CI files can contain text matching secrets, that are used for CI
+    # These are safe to run because they resolve to a gitlab instance variable
+    '''\.gitlab-ci-files/''',
+    # Github workflow files can contain text matching secrets, that are used
+    # for CI. These are safe to run because they resolve to GitHub Actions
+    # secrets, not literal values.
+    '''\.github/''',
+    # Coverage is part of our code quality. This adds a javascript file that
+    # matches a regex. This is deemed safe and has no outgoing connections
+    '''coverage/'''
 ]
 regexes = [
     # Example/placeholder patterns
