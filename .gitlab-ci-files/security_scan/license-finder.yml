@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+# License Compliance Scanning Job
+#
+# Replaces ScanCode (Python-based) with license_finder (Ruby-native).
+# Configuration: config/license_finder.yml
+# Decisions:     doc/dependency_decisions.yml
+#
+security:license_compliance:
+  stage: security_scan
+  extends:
+    - .ruby_base
+    - .resource_limits_small
+  script:
+    - bundle exec license_finder --quiet
+    - bundle exec license_finder report --format csv > license-report.csv
+  artifacts:
+    when: always
+    expire_in: 30 days
+    paths:
+      - license-report.csv
