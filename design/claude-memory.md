@@ -137,7 +137,7 @@ Design questionnaires for depth plugins are located in `design/questionnaires/`:
 
 ### Cross-Project Standards
 
-See `design/scancode-license-enforcement.md` in this repo.
+See `design/license-compliance-enforcement.md` in this repo.
 
 ### Related Paths (workstation-specific, not portable)
 

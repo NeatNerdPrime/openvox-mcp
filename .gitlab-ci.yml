@@ -9,7 +9,7 @@
 # Stages:
 #   1. validate     - Syntax checking, SPDX headers
 #   2. code_quality - RuboCop, Reek, Flay
-#   3. security_scan - Bundler-audit, Ruby-audit, Trivy, Gitleaks, ScanCode
+#   3. security_scan - Bundler-audit, Ruby-audit, Trivy, Gitleaks, LicenseFinder
 #   4. test         - RSpec, Mutation testing
 #   5. build        - Gem, Container
 #   6. release      - RubyGems, Registry, GitLab Release

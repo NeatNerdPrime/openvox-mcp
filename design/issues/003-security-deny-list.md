@@ -143,4 +143,4 @@ The following cannot be reliably detected by pattern matching and are handled vi
 
 - AI Policy Area D: Security Boundaries
 - AI Policy Area G: Data Handling & Privacy
-- Issue #002: ScanCode CI Integration (license scanning overlaps with security scanning)
+- Issue #002: License Compliance CI Integration (license scanning overlaps with security scanning)

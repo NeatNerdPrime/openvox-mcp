@@ -233,23 +233,23 @@ A three-tier system applies across all AI policy areas:
 
 **Decision**: Four enforcement layers:
 1. MCP `instructions` tell AI tools about license requirements (advisory)
-2. MCP `validate_license_compliance` tool runs ScanCode against code (pre-submission)
+2. MCP `validate_license_compliance` tool runs LicenseFinder against code (pre-submission)
 3. Mandatory human review at Tier 1 & 2 (review time)
-4. **Mandatory ScanCode in CI as merge gate** (Tier 1 & 2 mandatory, Tier 3 documented for opt-in)
+4. **Mandatory LicenseFinder in CI as merge gate** (Tier 1 & 2 mandatory, Tier 3 documented for opt-in)
 
-**ScanCode integration** is a scope-of-work item with full documentation/instruction manual. → see issue #002.
+**LicenseFinder integration** is a scope-of-work item with full documentation/instruction manual. → see issue #002.
 
 #### B3: Training Data Provenance — Cautious + Bibliography
 
 **Decision**: Option 2 (Cautious) with a structured AI provenance system.
 
-**Per-project `.ai-provenance.yml`** in repo root, with entries linking to specific commits, files, and line numbers. AI tools declare sources they drew from (library APIs, project code, documentation, patterns, external sources). Cross-referenced with ScanCode at validation time.
+**Per-project `.ai-provenance.yml`** in repo root, with entries linking to specific commits, files, and line numbers. AI tools declare sources they drew from (library APIs, project code, documentation, patterns, external sources). Cross-referenced with LicenseFinder at validation time.
 
 **MCP provides a `record_provenance` tool** that AI tools call to register their sources.
 
 **What AI tools CAN credibly declare**: known patterns/algorithms, library/API references, documentation consulted, existing project code adapted, general inspiration. **What they CANNOT**: specific training data provenance (models don't have this capability).
 
-**Value**: Creates a norm of transparency. Gives human reviewers something to check against. Combined with ScanCode, provides two-sided verification (declared vs detected provenance).
+**Value**: Creates a norm of transparency. Gives human reviewers something to check against. Combined with LicenseFinder, provides two-sided verification (declared vs detected provenance).
 
 **Acknowledged limitation**: AI self-reported sources are not verifiable for completeness. The bibliography is only as honest as the AI tool producing it.
 
@@ -415,7 +415,7 @@ A three-tier system applies across all AI policy areas:
 
 **Decision**: Standard incident response process with AI-specific additional steps:
 1. Review `.ai-provenance.yml` entry for problematic code
-2. Cross-reference with ScanCode results
+2. Cross-reference with LicenseFinder results
 3. Document whether issue was AI-specific or would have occurred with human code
 4. Update governance if systemic pattern identified (manual decision)
 
@@ -556,7 +556,7 @@ Tier baseline → Stricter → Even stricter → Full opt-out
 > *4. Checked that AI disclosure trailers, DCO sign-off, and provenance entries are present and accurate*
 > *5. Applied their professional judgement to aspects that automated checks cannot assess: design decisions, architectural fit, naming clarity, and whether the change genuinely serves the project*
 
-**Key distinction**: CI validates the measurable (tests, coverage, linting, licenses, ScanCode). The human validates the unmeasurable (design, architecture, fitness, intent).
+**Key distinction**: CI validates the measurable (tests, coverage, linting, licenses, LicenseFinder). The human validates the unmeasurable (design, architecture, fitness, intent).
 
 **Reviewer protection**: fulfilling these five points satisfies the duty of reasonable diligence (F1). If CI passed and the reviewer exercised judgement, they fulfilled their duty.
 
@@ -598,14 +598,14 @@ graph TD
     D -->|No| E[REJECTED — incompatible license]
     D -->|Yes| F{DCO Signed-off-by present?}
     F -->|No| G[REJECTED — add DCO sign-off]
-    F -->|Yes| H[ScanCode analysis]
+    F -->|Yes| H[LicenseFinder analysis]
     H --> I{Known license violations?}
     I -->|Yes| J[REJECTED — resolve violations]
     I -->|No| K{AI-assisted contribution?}
     K -->|Yes| L{.ai-provenance.yml updated?}
     K -->|No| M[PASSED]
     L -->|No| N[WARNING — add provenance entry]
-    L -->|Yes| O{Provenance matches ScanCode?}
+    L -->|Yes| O{Provenance matches LicenseFinder?}
     O -->|Discrepancy| P[FLAG — investigate mismatch]
     O -->|Match| M
 ```
@@ -694,7 +694,7 @@ graph TD
     B -->|No| C[Standard incident response]
     B -->|Yes| D[Standard incident response<br/>+ AI-specific steps]
     D --> E[Review .ai-provenance.yml entry]
-    D --> F[Cross-reference with ScanCode]
+    D --> F[Cross-reference with LicenseFinder]
     D --> G[Document: AI-specific or<br/>would have occurred anyway?]
     E --> H{Systemic pattern?}
     F --> H
@@ -778,7 +778,7 @@ graph TD
 | Issue | Title | Area | Priority | Status |
 |-------|-------|------|----------|--------|
 | #001 | Bot/Automation Signing Policy | A2 | Medium | Open — community discussion needed |
-| #002 | ScanCode CI Integration | B2 | High | Open — in scope for v1 |
+| #002 | License Compliance CI Integration | B2 | High | Superseded — LicenseFinder replaced ScanCode |
 | #003 | Security Deny-List | D1 | Critical | Open — defined, implementation pending |
 | #004 | Production Data Waiver Mechanism | D4 | Medium | Open — mechanism to be designed |
 | #005 | Plugin MCP Protected-Files Lists | E1 | Medium | Open — per-plugin implementation |

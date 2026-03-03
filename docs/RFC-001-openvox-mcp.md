@@ -48,7 +48,7 @@ Single MCP server with plugin architecture. Governance is always loaded; depth p
 | Area | Topic | Summary |
 |------|-------|---------|
 | A | Attribution & Disclosure | Mandatory disclosure, standardized trailers |
-| B | License Compliance | DCO + SPDX + ScanCode CI |
+| B | License Compliance | DCO + SPDX + LicenseFinder CI |
 | C | Coding Standards | Linting, testing, dependency gates |
 | D | Security Boundaries | Deny-list, network restrictions |
 | E | Scope Limitations | Protected files, remote access controls |
@@ -104,7 +104,7 @@ Plugins register additional tools for specific domains:
 The following items were identified during design and deferred to community discussion:
 
 1. **Bot/automation signing policy** (issue #001)
-2. **ScanCode CI integration details** (issue #002)
+2. **License compliance CI integration details** (issue #002)
 3. **Security deny-list extensions** (issue #003)
 4. **Production data waiver mechanism** (issue #004)
 5. **Plugin protected files** (issue #005)

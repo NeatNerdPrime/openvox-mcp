@@ -86,7 +86,7 @@ Push your branch and open a PR. The CI pipeline will validate:
 - SPDX headers present
 - DCO sign-off present
 - AI trailers present (if applicable)
-- License compliance (ScanCode)
+- License compliance (LicenseFinder)
 
 ## AI Tools Section
 

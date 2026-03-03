@@ -9,7 +9,7 @@
 - Security deny-list bypass
 - Governance policy violation discovered post-merge
 - Undisclosed AI involvement in a merged contribution
-- License compliance failure detected by ScanCode
+- License compliance failure detected by LicenseFinder
 - Credential or PII exposure
 
 ### Step-by-Step Process

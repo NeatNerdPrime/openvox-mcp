@@ -21,7 +21,7 @@ CI checks provide the measurable portion of review:
 - Tests pass
 - Linters pass
 - SPDX headers present
-- License compliance (ScanCode)
+- License compliance (LicenseFinder)
 - Required trailers present
 
 These are necessary but not sufficient. Points 1, 2, and 5 require human judgement that CI cannot provide.

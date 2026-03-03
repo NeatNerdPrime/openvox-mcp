@@ -3,7 +3,7 @@
 ---
 # License Compliance Scanning Job
 #
-# Replaces ScanCode (Python-based) with license_finder (Ruby-native).
+# Uses license_finder (Ruby-native) for dependency license compliance.
 # Configuration: config/license_finder.yml
 # Decisions:     doc/dependency_decisions.yml
 #

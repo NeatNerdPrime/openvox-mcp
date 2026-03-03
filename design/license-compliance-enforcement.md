@@ -1,4 +1,4 @@
-# ScanCode License Enforcement — Cross-Project Standard
+# License Compliance Enforcement — Cross-Project Standard
 
 **Applies to**: All Puppet-related projects, including but not limited to:
 
@@ -43,6 +43,10 @@ Accepted licenses (GPL-3.0-compatible):
 | CC0-1.0 | Accepted |
 | MPL-2.0 | Accepted |
 | LGPL-3.0-only | Accepted |
+| LGPL-3.0-or-later | Accepted |
+| Unlicense | Accepted |
+| Zlib | Accepted |
+| Ruby | Accepted |
 
 Rejected licenses (not permitted in any project):
 
@@ -51,25 +55,49 @@ Rejected licenses (not permitted in any project):
 - GPL-2.0-only (incompatible with GPL-3.0)
 - Any proprietary or paywall license
 
-### 3. ScanCode CI Integration
+### 3. LicenseFinder CI Integration
 
-Projects must integrate ScanCode Toolkit in CI:
+Projects must integrate [LicenseFinder](https://github.com/pivotal/LicenseFinder)
+(Ruby-native) in CI for dependency license compliance:
 
 ```yaml
 # GitHub Actions example
 - name: License compliance check
-  uses: nexB/scancode-action@v1
-  with:
-    path: .
-    output-format: json
+  run: bundle exec license_finder --quiet
+
+- name: Generate report
+  if: always()
+  run: bundle exec license_finder report --format csv > license-report.csv
 ```
 
-ScanCode checks:
+LicenseFinder checks:
 
-- SPDX headers present on every file
-- License identifiers match allowlist
-- No verbatim code from incompatibly-licensed sources
-- Copyright holder information present
+- All gem dependencies have approved licenses
+- License identifiers match the allowlist
+- Per-gem approvals are recorded with justification
+- Reports are generated for audit trails
+
+#### Configuration
+
+LicenseFinder uses two configuration files:
+
+- `config/license_finder.yml` — package manager selection
+- `doc/dependency_decisions.yml` — permitted licenses and per-gem approvals
+
+See `docs/license-finder-setup.md` for full setup instructions.
+
+#### Special Cases: Custom EULAs
+
+Some gems use custom licenses that require per-gem approval:
+
+| Gem | License | Approval Reason |
+|-----|---------|--------------------|
+| `mutant` | Custom EULA | Free for open-source projects (GPL-3.0-only qualifies) |
+| `mutant-rspec` | Custom EULA | Free for open-source projects (GPL-3.0-only qualifies) |
+
+**Important**: The mutant EULA explicitly permits free use for FOSS projects.
+Commercial use requires a separate commercial license. Projects using
+openvox-mcp are GPL-3.0-only and therefore qualify for free use.
 
 ### 4. DCO (Developer Certificate of Origin)
 
@@ -99,3 +127,4 @@ The canonical definition of these standards lives in this repository (`openvox-m
 - AI Policy: `AI_POLICY.md`
 - Design session: `design/session.md`
 - Design issues: `design/issues/`
+- License setup guide: `docs/license-finder-setup.md`

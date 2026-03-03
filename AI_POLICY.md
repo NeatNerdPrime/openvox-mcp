@@ -93,7 +93,7 @@ Format: `Human-Reviewed-By: Name <email>`
 **Rule**: four-layer enforcement.
 
 1. **SPDX header validation** — CI checks every source file
-2. **ScanCode Toolkit** — automated license scanning in CI (see `docs/scancode-setup.md`)
+2. **LicenseFinder** — automated license scanning in CI (see `docs/license-finder-setup.md`)
 3. **Dependency license audit** — new dependencies must use allowlisted licenses
 4. **Manual review** — license questions flagged for human decision
 

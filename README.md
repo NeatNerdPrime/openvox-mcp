@@ -187,7 +187,7 @@ Overrides can only tighten policy or opt out — never weaken existing protectio
 This project implements a comprehensive AI governance framework. See `AI_POLICY.md` for the full policy covering:
 
 - **Attribution & Disclosure** (Area A) — mandatory, no exceptions
-- **License Compliance** (Area B) — DCO + SPDX + ScanCode CI
+- **License Compliance** (Area B) — DCO + SPDX + LicenseFinder CI
 - **Coding Standards** (Area C) — linting, testing, dependency gates
 - **Security Boundaries** (Area D) — deny-lists, network restrictions
 - **Scope Limitations** (Area E) — protected files, remote access controls
@@ -212,7 +212,7 @@ This project implements a comprehensive AI governance framework. See `AI_POLICY.
 | [docs/architecture.md](docs/architecture.md) | Technical architecture |
 | [docs/plugins.md](docs/plugins.md) | Plugin usage, MCP client configuration, and development |
 | [docs/commit-trailers.md](docs/commit-trailers.md) | Commit trailer reference and templates |
-| [docs/scancode-setup.md](docs/scancode-setup.md) | ScanCode CI setup guide |
+| [docs/license-finder-setup.md](docs/license-finder-setup.md) | LicenseFinder CI setup guide |
 | [docs/voxbox-setup.md](docs/voxbox-setup.md) | Voxbox container setup guide |
 | [docs/ai-providers.md](docs/ai-providers.md) | Vetted AI provider list |
 | [docs/deny-list.md](docs/deny-list.md) | Security deny-list reference |

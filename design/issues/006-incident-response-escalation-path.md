@@ -16,7 +16,7 @@ When AI-generated code causes a bug, vulnerability, or outage:
 2. **Additional AI-specific steps**:
    - Review the `.ai-provenance.yml` entry for the problematic code
    - Check whether the AI tool's declared sources match the problematic code
-   - Cross-reference with ScanCode results
+   - Cross-reference with LicenseFinder results
    - Document whether the issue was AI-specific or would have occurred with human-written code
    - Update MCP governance if a systemic pattern is identified (manual decision)
 

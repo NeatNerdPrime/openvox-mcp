@@ -107,7 +107,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitLab CI configuration
 - Pre-commit hooks
 - Dockerfile for container builds
-- ScanCode license compliance integration
+- LicenseFinder license compliance integration (replaced ScanCode)
 
 ### Security
 

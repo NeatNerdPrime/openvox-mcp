@@ -219,8 +219,8 @@ Order is final — this is the order they appear in the policy document.
 #### Area B — License Compliance (DECIDED)
 
 - **B1: DCO + SPDX + license allowlist.** DCO v1.1 adopted. SPDX headers required on every file. License allowlist maintained in `LICENSES/` directory (preferred: GPL-3.0-only; accepted: MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause, ISC, CC0-1.0, MPL-2.0, LGPL-3.0-only). Rejected licenses documented explicitly (BSL-1.1, SSPL-1.0, GPL-2.0-only, proprietary).
-- **B2: Four-layer enforcement.** (1) MCP instructions to AI tools, (2) MCP `validate_license_compliance` tool with ScanCode, (3) mandatory human review at Tier 1 & 2, (4) mandatory ScanCode in CI as merge gate. Full instruction manual in scope. → see issue #002.
-- **B3: Cautious + AI provenance bibliography.** Per-project `.ai-provenance.yml` in repo root. Entries linked to specific commits and line numbers. AI tools declare sources (library_api, project_code, documentation, pattern, external_source). Cross-referenced with ScanCode at validation. MCP provides `record_provenance` tool. Acknowledged: AI self-reported sources not verifiable for completeness.
+- **B2: Four-layer enforcement.** (1) MCP instructions to AI tools, (2) MCP `validate_license_compliance` tool with LicenseFinder, (3) mandatory human review at Tier 1 & 2, (4) mandatory LicenseFinder in CI as merge gate. Full instruction manual in scope. → see issue #002.
+- **B3: Cautious + AI provenance bibliography.** Per-project `.ai-provenance.yml` in repo root. Entries linked to specific commits and line numbers. AI tools declare sources (library_api, project_code, documentation, pattern, external_source). Cross-referenced with LicenseFinder at validation. MCP provides `record_provenance` tool. Acknowledged: AI self-reported sources not verifiable for completeness.
 - **B4: All three MCP channels.** (1) `instructions` field — policy summary on connect, (2) resources — full allowlist, DCO text, provenance format spec via `openvox://policy/*` URIs, (3) tool response metadata — policy context in every validation result.
 
 #### Area C — Coding Standards (DECIDED)
@@ -248,7 +248,7 @@ Order is final — this is the order they appear in the policy document.
 
 - **F1: Asymmetric shared responsibility.** Submitter bears primary responsibility (certified via DCO + signing). Reviewer bears duty of reasonable diligence. Review does not transfer primary responsibility. Well-precedented in banking (maker-checker), aviation (pilot in command), Linux kernel.
 - **F2: Configurable logging.** Three levels: A (minimal — deny-list violations + validation failures, **default**), B (standard — connections + tool calls + validation), C (comprehensive — full payloads). SIEM integration supported via structured JSON output. Selectable per deployment.
-- **F3: Option B (Enhanced process).** Standard incident response + AI-specific artifact review (provenance, ScanCode cross-reference, pattern identification). Option C (automated escalation) documented as planned upgrade — activation after 6 months of data + community-defined thresholds + community vote. → see issue #006.
+- **F3: Option B (Enhanced process).** Standard incident response + AI-specific artifact review (provenance, LicenseFinder cross-reference, pattern identification). Option C (automated escalation) documented as planned upgrade — activation after 6 months of data + community-defined thresholds + community vote. → see issue #006.
 - **F4: No delegation, ever.** "My AI tool generated it" is not a defence. Policy flavour text: *"Delegating responsibility to an AI tool is equivalent to saying 'my hammer broke the window' — the person who swung the hammer is accountable."*
 
 #### Area G — Data Handling & Privacy (DECIDED)
@@ -300,7 +300,7 @@ All 18 documents ship in v1. No deferral. Full picture for community decision-ma
 | `docs/deny-list.md` | Security deny-list explanation, categories, how to extend | Standard |
 | `docs/incident-response.md` | Option B enhanced process, step-by-step, Option C upgrade path | Standard |
 | `docs/meaningful-review.md` | Five-point definition, CI vs human split, reasonable diligence | Standard |
-| `docs/scancode-setup.md` | **Detailed** step-by-step: install, config, CI examples (GitHub Actions + GitLab CI), troubleshooting, resolving violations, allowlist management | High |
+| `docs/license-finder-setup.md` | **Detailed** step-by-step: install, config, CI examples (GitHub Actions + GitLab CI), troubleshooting, resolving violations, allowlist management | High |
 | `docs/voxbox-setup.md` | **Detailed** step-by-step: install, common commands, evb usage, CI examples (GitHub Actions + GitLab CI), MCP validate_style integration | High |
 | `docs/commit-trailers.md` | Full trailer reference with copy-paste templates for every common scenario. Frictionless adoption. | High |
 

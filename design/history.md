@@ -83,7 +83,7 @@ Notable discussion: Hugo asked about PGP authentication for humans. Challenge ra
 
 Key decisions:
 - B1: DCO v1.1 + SPDX headers + license allowlist. Hugo wanted contributors free to choose licenses → resolved: any GPL-3.0-compatible license accepted.
-- B2: Four-layer enforcement including mandatory ScanCode CI. Hugo: "add this specific integration to the scope of work." Cross-project memory created.
+- B2: Four-layer enforcement including mandatory license compliance CI. Hugo: "add this specific integration to the scope of work." Cross-project memory created. *(Note: Originally ScanCode; replaced with LicenseFinder in Session 2 — see Fix 4 below.)*
 - B3: AI provenance bibliography (`.ai-provenance.yml`). Hugo's idea: "Can the MCP request the AI tool to provide attribution and source, like a bibliography?" Developed into per-project provenance file with commit/line-level traceability.
 - B4: All three MCP channels for policy delivery.
 
@@ -147,7 +147,7 @@ Key decisions:
 
 18 documents scoped for v1. Hugo: "everything in v1. The goal is to propose this to the community with the full picture so everyone can make an informed decision and no gaps present."
 
-Key discussion: README structure, CONTRIBUTING.md covering both human and AI workflows, AI_POLICY.md in plain language with engineers-for-engineers tone, detailed setup guides for ScanCode and voxbox.
+Key discussion: README structure, CONTRIBUTING.md covering both human and AI workflows, AI_POLICY.md in plain language with engineers-for-engineers tone, detailed setup guides for license compliance and voxbox.
 
 ### Phase 4: Gap Review
 
@@ -197,7 +197,7 @@ Through the conversation, several principles emerged that guided decisions consi
 | Community issues created | 15 |
 | Decision trees (Mermaid) | 13 |
 | Total design document lines | ~2,400 |
-| Cross-project standards created | 1 (ScanCode/license enforcement) |
+| Cross-project standards created | 1 (license compliance enforcement) |
 
 ---
 
@@ -268,7 +268,7 @@ $ echo '{"jsonrpc":"2.0","id":3,"method":"resources/list"}' | ruby bin/openvox-m
 
 1. Write remaining documentation (18 docs per Q8)
 2. Implement depth plugins (puppet, server, modules)
-3. Set up CI/CD with ScanCode integration
+3. Set up CI/CD with license compliance integration
 4. Community review and RFC process
 
 ---
@@ -295,7 +295,7 @@ The following documents exist but may need content updates as features are imple
 
 - `docs/commit-trailers.md` — Copy-paste templates for all scenarios
 - `docs/deny-list.md` — Category explanations and extension guide
-- `docs/scancode-setup.md` — CI examples with actual configuration
+- `docs/license-finder-setup.md` — LicenseFinder CI examples with actual configuration
 - `docs/voxbox-setup.md` — MCP integration examples
 
 ---
@@ -392,7 +392,7 @@ All six phases completed in a single autonomous session:
 | `.gitlab-ci.yml` | GitLab CI alternative configuration |
 | `.pre-commit-config.yaml` | Pre-commit hooks for local development |
 | `Dockerfile` | Container image build |
-| `scripts/check-licenses.py` | ScanCode license compliance checker |
+| `scripts/check-licenses.py` | License compliance checker *(Note: Originally ScanCode/Python; replaced with LicenseFinder/Ruby in Session 2)* |
 
 #### GitHub Actions Workflows
 
@@ -400,7 +400,7 @@ All six phases completed in a single autonomous session:
 - Matrix testing (Ruby 3.1, 3.2, 3.3)
 - RuboCop linting
 - SPDX header validation
-- ScanCode license compliance
+- LicenseFinder license compliance
 - Gem build verification
 
 **release.yml** (on tag push):
@@ -500,7 +500,7 @@ All 18 planned documents now have complete, implementation-ready content:
 |----------|---------|
 | `docs/commit-trailers.md` | Added MCP tool integration, format specification, provider email reference |
 | `docs/deny-list.md` | Added implementation details, category explanations, rationale by category |
-| `docs/scancode-setup.md` | Added complete ALLOWLIST, full CI script, pre-commit hook config |
+| `docs/license-finder-setup.md` | Complete license compliance guide with allowlist, CI integration, mutant EULA compliance |
 | `docs/voxbox-setup.md` | Added MCP server usage, validate_style integration, troubleshooting |
 
 #### Key Additions
@@ -554,7 +554,7 @@ Converted from single-file to modular YAML structure:
 │   ├── ruby-audit.yml           # Ruby stdlib CVE scanning
 │   ├── trivy.yml                # Container/config vulnerability scanning
 │   ├── gitleaks.yml             # Secret detection
-│   └── scancode.yml             # License compliance scanning
+│   └── license-finder.yml       # License compliance scanning
 ├── test/
 │   ├── rspec.yml                # Main RSpec job with coverage
 │   ├── rspec-matrix.yml         # Multi-Ruby version matrix tests
@@ -601,7 +601,7 @@ Multi-layer security scanning based on nncc patterns:
 2. **ruby-audit**: Scans Ruby stdlib for known CVEs
 3. **trivy**: Scans Dockerfile and configs for misconfigurations
 4. **gitleaks**: Detects secrets accidentally committed
-5. **scancode**: Ensures license compliance (GPL-3.0-only)
+5. **license_finder**: Ensures license compliance (GPL-3.0-only)
 
 #### Configuration Files Created
 
