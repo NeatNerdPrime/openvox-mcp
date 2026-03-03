@@ -10,31 +10,31 @@ RSpec.describe OpenvoxMCP do
 
   describe '.configuration' do
     it 'returns a Configuration instance' do
-      expect(OpenvoxMCP.configuration).to be_a(OpenvoxMCP::Configuration)
+      expect(described_class.configuration).to be_a(OpenvoxMCP::Configuration)
     end
 
     it 'returns the same instance on multiple calls' do
-      config1 = OpenvoxMCP.configuration
-      config2 = OpenvoxMCP.configuration
+      config1 = described_class.configuration
+      config2 = described_class.configuration
       expect(config1).to be(config2)
     end
   end
 
   describe '.configure' do
     it 'yields the configuration' do
-      OpenvoxMCP.configure do |config|
+      described_class.configure do |config|
         config.server_name = 'test-server'
       end
 
-      expect(OpenvoxMCP.configuration.server_name).to eq('test-server')
+      expect(described_class.configuration.server_name).to eq('test-server')
     end
   end
 
   describe '.reset_configuration!' do
     it 'creates a new configuration instance' do
-      original = OpenvoxMCP.configuration
-      OpenvoxMCP.reset_configuration!
-      expect(OpenvoxMCP.configuration).not_to be(original)
+      original = described_class.configuration
+      described_class.reset_configuration!
+      expect(described_class.configuration).not_to be(original)
     end
   end
 end

@@ -7,6 +7,11 @@ source 'https://rubygems.org'
 gemspec
 
 group :development, :test do
+  # Plugin gems — local path for co-development, skipped in CI.
+  # For cross-repo work: bundle config local.openvox-mcp-puppet /path/to/checkout
+  # Release-time packaging deferred to roadmap (see design/issues/031).
+  gem 'openvox-mcp-puppet', path: '../openvox-mcp-puppet' if File.directory?('../openvox-mcp-puppet')
+
   # Testing
   gem 'rspec', '~> 3.13'
   gem 'rspec_junit_formatter', '~> 0.6'
@@ -15,6 +20,9 @@ group :development, :test do
 
   # Mutation testing - especially valuable for AI-generated code
   gem 'mutant-rspec', '~> 0.12'
+
+  # License compliance
+  gem 'license_finder', '~> 7.2'
 
   # Code quality
   gem 'flay', '~> 2.13'
@@ -25,4 +33,7 @@ group :development, :test do
   # Security scanning
   gem 'bundler-audit', '~> 0.9'
   gem 'ruby_audit', '~> 2.3'
+
+  # Git hooks
+  gem 'overcommit', '~> 0.64'
 end

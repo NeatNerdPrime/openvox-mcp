@@ -16,7 +16,9 @@ security:gitleaks:
     - |
       export GOPATH=$(mktemp -d)
       export PATH="$GOPATH/bin:$PATH"
-      go install github.com/gitleaks/gitleaks/v8@latest
+      # NOTE: v8.18.4 go.mod still declares the original author path (zricethezav),
+      # not the new org path (gitleaks/gitleaks). Go modules enforce path matching.
+      go install github.com/zricethezav/gitleaks/v8@$GITLEAKS_VERSION
     # Run scan
     - |
       gitleaks detect --source . --config .gitleaks.toml --verbose --redact --no-git --report-format json --report-path gitleaks-report.json || true

@@ -1,0 +1,75 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+---
+plugins:
+  - rubocop-rspec
+
+AllCops:
+  NewCops: enable
+  TargetRubyVersion: 2.7
+  Exclude:
+    - 'vendor/**/*'
+    - 'design/**/*'
+    - 'bin/**/*'
+
+# --- Metrics ---
+# MCP tool registrations and implementations are inherently verbose
+# due to inline JSON schemas and structured responses. These thresholds
+# reflect community norms for Ruby projects of this type.
+
+Metrics/MethodLength:
+  Max: 25
+  CountComments: false
+
+Metrics/AbcSize:
+  Max: 30
+
+Metrics/CyclomaticComplexity:
+  Max: 10
+
+Metrics/PerceivedComplexity:
+  Max: 12
+
+Metrics/ClassLength:
+  Max: 260
+  CountComments: false
+
+Metrics/ModuleLength:
+  Max: 260
+  CountComments: false
+
+Metrics/BlockLength:
+  CountComments: false
+  Exclude:
+    - 'spec/**/*'
+
+Metrics/ParameterLists:
+  Max: 7
+
+# --- Naming ---
+# MCP SDK requires server_context: keyword but tools don't always use it.
+# Predicate methods using has_ prefix are part of the public API.
+Naming/PredicatePrefix:
+  AllowedMethods:
+    - has_ai_disclosure?
+    - has_dco_signoff?
+    - has_human_review?
+
+# --- RSpec ---
+RSpec/MultipleExpectations:
+  Max: 5
+
+RSpec/ExampleLength:
+  Max: 15
+
+RSpec/MessageSpies:
+  EnforcedStyle: receive
+
+RSpec/VerifiedDoubles:
+  Enabled: false
+
+# --- Style ---
+Style/Documentation:
+  Exclude:
+    - 'spec/**/*'
+    - 'test/**/*'

@@ -141,55 +141,55 @@ module OpenvoxMCP
             '$schema' => 'http://json-schema.org/draft-07/schema#',
             type: 'object',
             required: %w[name version author license summary source],
-            properties: {
-              name: {
-                type: 'string',
-                pattern: '^[a-z][a-z0-9_]*-[a-z][a-z0-9_]*$'
-              },
-              version: {
-                type: 'string',
-                pattern: '^\d+\.\d+\.\d+$'
-              },
-              author: { type: 'string' },
-              license: { type: 'string' },
-              summary: { type: 'string', maxLength: 144 },
-              source: { type: 'string', format: 'uri' },
-              project_page: { type: 'string', format: 'uri' },
-              issues_url: { type: 'string', format: 'uri' },
-              dependencies: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  required: ['name'],
-                  properties: {
-                    name: { type: 'string' },
-                    version_requirement: { type: 'string' }
-                  }
-                }
-              },
-              operatingsystem_support: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    operatingsystem: { type: 'string' },
-                    operatingsystemrelease: {
-                      type: 'array',
-                      items: { type: 'string' }
-                    }
-                  }
-                }
-              },
-              requirements: {
-                type: 'array',
-                items: {
-                  type: 'object',
-                  properties: {
-                    name: { type: 'string' },
-                    version_requirement: { type: 'string' }
-                  }
-                }
+            properties: metadata_schema_properties
+          }
+        end
+
+        def metadata_schema_properties
+          {
+            name: { type: 'string', pattern: '^[a-z][a-z0-9_]*-[a-z][a-z0-9_]*$' },
+            version: { type: 'string', pattern: '^\d+\.\d+\.\d+$' },
+            author: { type: 'string' },
+            license: { type: 'string' },
+            summary: { type: 'string', maxLength: 144 },
+            source: { type: 'string', format: 'uri' },
+            project_page: { type: 'string', format: 'uri' },
+            issues_url: { type: 'string', format: 'uri' },
+            dependencies: metadata_dependencies_schema,
+            operatingsystem_support: metadata_os_support_schema,
+            requirements: metadata_requirements_schema
+          }
+        end
+
+        def metadata_dependencies_schema
+          {
+            type: 'array',
+            items: {
+              type: 'object', required: ['name'],
+              properties: { name: { type: 'string' }, version_requirement: { type: 'string' } }
+            }
+          }
+        end
+
+        def metadata_os_support_schema
+          {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: {
+                operatingsystem: { type: 'string' },
+                operatingsystemrelease: { type: 'array', items: { type: 'string' } }
               }
+            }
+          }
+        end
+
+        def metadata_requirements_schema
+          {
+            type: 'array',
+            items: {
+              type: 'object',
+              properties: { name: { type: 'string' }, version_requirement: { type: 'string' } }
             }
           }
         end

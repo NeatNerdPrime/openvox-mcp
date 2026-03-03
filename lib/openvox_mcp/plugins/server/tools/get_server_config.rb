@@ -68,18 +68,16 @@ module OpenvoxMCP
             private
 
             def get_single_key(section, key)
-              unless SAFE_KEYS.include?(key)
-                return error_response("Key '#{key}' is not in the safe key list")
-              end
+              return error_response("Key '#{key}' is not in the safe key list") unless SAFE_KEYS.include?(key)
 
               value = query_puppet_config(section, key)
 
               success_response({
-                section: section,
-                key: key,
-                value: value,
-                source: 'puppet config print'
-              })
+                                 section: section,
+                                 key: key,
+                                 value: value,
+                                 source: 'puppet config print'
+                               })
             end
 
             def get_section(section)
@@ -91,11 +89,11 @@ module OpenvoxMCP
               end
 
               success_response({
-                section: section,
-                config: config,
-                available_sections: %w[main server agent master],
-                note: 'Only safe (non-secret) configuration keys are exposed'
-              })
+                                 section: section,
+                                 config: config,
+                                 available_sections: %w[main server agent master],
+                                 note: 'Only safe (non-secret) configuration keys are exposed'
+                               })
             end
 
             def query_puppet_config(section, key)

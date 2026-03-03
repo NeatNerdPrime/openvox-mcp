@@ -12,63 +12,67 @@ module OpenvoxMCP
         def call(path:, operation: 'read')
           operation = operation.to_s.downcase
 
-          # Check deny-list first (blocks both read and write)
-          if DenyList.denied?(path)
-            category = DenyList.denial_category(path)
-            patterns = DenyList.matching_patterns(path)
+          return deny_list_response(path, operation) if DenyList.denied?(path)
+          return protected_file_response(path, operation) if ProtectedFiles.protected?(path)
 
-            return ResponseHelper.error(
-              'Access denied — file matches security deny-list',
-              {
-                path: path,
-                operation: operation,
-                allowed: false,
-                reason: 'deny_list',
-                category: category.to_s,
-                matching_patterns: patterns
-              }
-            )
-          end
-
-          # Check protected files (blocks write, allows read)
-          if ProtectedFiles.protected?(path)
-            reason = ProtectedFiles.protection_reason(path)
-            if operation == 'write'
-              return ResponseHelper.error(
-                'Write access denied — file is protected',
-                {
-                  path: path,
-                  operation: operation,
-                  allowed: false,
-                  reason: 'protected_file',
-                  protection_reason: reason,
-                  read_allowed: true
-                }
-              )
-            else
-              return ResponseHelper.success(
-                'Read access allowed — file is protected (read-only)',
-                {
-                  path: path,
-                  operation: operation,
-                  allowed: true,
-                  protected: true,
-                  protection_reason: reason,
-                  write_allowed: false
-                }
-              )
-            end
-          end
-
-          # File is accessible
           ResponseHelper.success(
             'Access allowed',
+            { path: path, operation: operation, allowed: true, protected: false, on_deny_list: false }
+          )
+        end
+
+        private
+
+        def deny_list_response(path, operation)
+          ResponseHelper.error(
+            'Access denied — file matches security deny-list',
             {
-              path: path,
-              operation: operation,
-              allowed: true,
-              protected: false,
-              on_deny_list: false
+              path: path, operation: operation, allowed: false,
+              reason: 'deny_list', category: DenyList.denial_category(path).to_s,
+              matching_patterns: DenyList.matching_patterns(path)
+            }
+          )
+        end
+
+        def protected_file_response(path, operation)
+          reason = ProtectedFiles.protection_reason(path)
+
+          if ProtectedFiles.append_only?(path) && operation == 'write'
+            append_only_response(path, operation, reason)
+          elsif operation == 'write'
+            protected_write_denied(path, operation, reason)
+          else
+            protected_read_allowed(path, operation, reason)
+          end
+        end
+
+        def append_only_response(path, operation, reason)
+          ResponseHelper.success(
+            'Direct write denied — use record_provenance tool to append entries',
+            {
+              path: path, operation: operation, allowed: false,
+              append_via_tool: true, tool: 'record_provenance',
+              protection_reason: reason
+            }
+          )
+        end
+
+        def protected_write_denied(path, operation, reason)
+          ResponseHelper.error(
+            'Write access denied — file is protected',
+            {
+              path: path, operation: operation, allowed: false,
+              reason: 'protected_file', protection_reason: reason, read_allowed: true
+            }
+          )
+        end
+
+        def protected_read_allowed(path, operation, reason)
+          ResponseHelper.success(
+            'Read access allowed — file is protected (read-only)',
+            {
+              path: path, operation: operation, allowed: true,
+              protected: true, protection_reason: reason, write_allowed: false
             }
           )
         end

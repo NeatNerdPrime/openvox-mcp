@@ -17,6 +17,7 @@ require_relative 'openvox_mcp/prompts'
 require_relative 'openvox_mcp/server'
 require_relative 'openvox_mcp/plugins'
 
+# OpenVox MCP Server — AI governance and plugin architecture for the Puppet ecosystem.
 module OpenvoxMCP
   class Error < StandardError; end
   class ConfigurationError < Error; end

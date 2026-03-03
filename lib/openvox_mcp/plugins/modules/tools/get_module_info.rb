@@ -53,14 +53,10 @@ module OpenvoxMCP
             private
 
             def get_local_module_info(path, include_classes)
-              unless File.directory?(path)
-                return error_response("Not a directory: #{path}")
-              end
+              return error_response("Not a directory: #{path}") unless File.directory?(path)
 
               metadata_path = File.join(path, 'metadata.json')
-              unless File.exist?(metadata_path)
-                return error_response("No metadata.json found in #{path}")
-              end
+              return error_response("No metadata.json found in #{path}") unless File.exist?(metadata_path)
 
               begin
                 metadata = JSON.parse(File.read(metadata_path))
@@ -96,12 +92,12 @@ module OpenvoxMCP
               # Use Forge API to get module info
               # For now, return a template since we don't want to make network requests
               success_response({
-                name: forge_name,
-                source: 'forge',
-                forge_url: "https://forge.puppet.com/modules/#{forge_name.sub('-', '/')}",
-                note: 'Use `puppet module` CLI or Forge API for full details',
-                api_endpoint: "https://forgeapi.puppet.com/v3/modules/#{forge_name}"
-              })
+                                 name: forge_name,
+                                 source: 'forge',
+                                 forge_url: "https://forge.puppet.com/modules/#{forge_name.sub('-', '/')}",
+                                 note: 'Use `puppet module` CLI or Forge API for full details',
+                                 api_endpoint: "https://forgeapi.puppet.com/v3/modules/#{forge_name}"
+                               })
             end
 
             def collect_statistics(path)

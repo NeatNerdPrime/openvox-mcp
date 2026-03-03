@@ -11,11 +11,12 @@ security:trivy:
   script:
     - |
       # Install Trivy
-      apt-get install -y --no-install-recommends wget apt-transport-https gnupg lsb-release
+      apt-get update
+      apt-get -o Dpkg::Options::="--force-confdef" install -y --no-install-recommends wget apt-transport-https gnupg lsb-release ca-certificates
       wget -qO - https://aquasecurity.github.io/trivy-repo/deb/public.key | gpg --dearmor -o /usr/share/keyrings/trivy.gpg
       echo "deb [signed-by=/usr/share/keyrings/trivy.gpg] https://aquasecurity.github.io/trivy-repo/deb generic main" | tee /etc/apt/sources.list.d/trivy.list
       apt-get update
-      apt-get install -y --no-install-recommends trivy
+      apt-get -o Dpkg::Options::="--force-confdef" install -y --no-install-recommends trivy
     - |
       trivy config \
         --format json \

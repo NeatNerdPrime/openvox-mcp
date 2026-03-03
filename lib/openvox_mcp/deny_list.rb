@@ -174,7 +174,7 @@ module OpenvoxMCP
         }
 
         categories.each do |category, patterns|
-          return category if patterns.any? { |p| matches_pattern?(normalized, p) }
+          return category if patterns.any? { |pat| matches_pattern?(normalized, pat) }
         end
 
         :unknown
@@ -182,7 +182,7 @@ module OpenvoxMCP
 
       # Validate a list of paths, returning denied ones
       def filter_denied(paths)
-        paths.select { |p| denied?(p) }
+        paths.select { |path| denied?(path) }
       end
 
       # Get all patterns organized by category

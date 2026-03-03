@@ -37,7 +37,7 @@ include:
   - local: '.gitlab-ci-files/security_scan/ruby-audit.yml'
   - local: '.gitlab-ci-files/security_scan/trivy.yml'
   - local: '.gitlab-ci-files/security_scan/gitleaks.yml'
-  - local: '.gitlab-ci-files/security_scan/scancode.yml'
+  - local: '.gitlab-ci-files/security_scan/license-finder.yml'
   #
   # Test jobs
   - local: '.gitlab-ci-files/test/rspec.yml'
