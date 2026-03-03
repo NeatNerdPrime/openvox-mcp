@@ -9,6 +9,7 @@
   extends:
     - .resource_limits_medium
   before_script:
+    - export TMPDIR=$(mktemp -d)
     - ruby --version
     - gem install bundler --no-document
     - bundle config set --local path vendor/bundle
