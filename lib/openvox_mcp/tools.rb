@@ -23,6 +23,13 @@ module OpenvoxMCP
                                 }])
       end
 
+      def self.finding(message, data = {})
+        MCP::Tool::Response.new([{
+                                  type: 'text',
+                                  text: format_response(false, message, data)
+                                }])
+      end
+
       def self.error(message, data = {})
         MCP::Tool::Response.new([{
                                   type: 'text',

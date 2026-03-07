@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`ResponseHelper.finding()` method** (#035): New three-level response semantics — `success()` for compliant results, `finding()` for policy findings (isError: false), `error()` for genuine execution failures (isError: true). Prevents MCP clients from aborting sibling tool calls when a policy finding is returned.
+- **`validate_commit` stage parameter** (#034): New `stage` parameter (`development`, `review`, `merge`) skips merge-time checks like Human-Reviewed-By during development, eliminating false failures on WIP commits.
+- **Remediation hints** (#034): All finding responses now include actionable `remediation` text guiding users to fix issues (e.g., "Add 'Signed-off-by: Name <email>' trailer, or use 'git commit -s'"). Implemented in `validate_commit`, `validate_license`, and `check_file_access`.
+
 ### Changed
 
 - **Puppet plugin extracted** to separate gem [`openvox-mcp-puppet`](https://github.com/OpenVoxProject/openvox-mcp-puppet) v0.2.0 per FD-6 (plugin architecture). The puppet plugin is now loaded via gem discovery rather than built-in registration.

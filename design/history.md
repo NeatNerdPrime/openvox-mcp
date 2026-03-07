@@ -946,3 +946,90 @@ in the same way.
 | Sessions | 1 | depth-plugins-design-session.md (sequencing update) |
 | History | 1 | history.md (Session 3 + Session 4 added) |
 | Memory | 1 | MEMORY.md refreshed with current state |
+
+---
+
+### Session 5: Comprehensive Audit & Remediation Plan (2026-03-04)
+
+**Context**: Full audit of all openvox-mcp projects triggered by end-user
+experience issues (#033, #034), the need to prevent cross-project drift,
+and the intent to deploy HTTP-based MCP servers for remote Puppet
+infrastructure management.
+
+**Scope**: openvox-mcp (core, v0.1.0), openvox-mcp-puppet (plugin, v0.2.0),
+MCP Ruby SDK (v0.7.1), MCP Specification (2025-11-25).
+
+#### Audit Findings Summary
+
+| Category | Critical | High | Medium | Low | Total |
+|----------|----------|------|--------|-----|-------|
+| Security gaps (S1-S10) | 3 | 3 | 3 | 1 | 10 |
+| Contradictions (C1-C8) | 1 | 2 | 3 | 2 | 8 |
+| Documentation gaps (D1-D9) | 0 | 4 | 3 | 2 | 9 |
+| Synergy gaps (Y1-Y8) | 0 | 3 | 3 | 2 | 8 |
+| Code quality (Q1-Q3) | 0 | 0 | 2 | 1 | 3 |
+| **Total** | **4** | **12** | **14** | **8** | **38** |
+
+#### Key Security Findings
+
+- **S1 (CRITICAL)**: No HTTP authentication — any network access = full tool access
+- **S2 (CRITICAL)**: No Origin header validation — DNS rebinding attack vector
+- **S3 (CRITICAL)**: No TLS/HTTPS — session IDs and config data in plaintext
+- **S1-S3** are MCP specification violations (Origin: MUST, auth: MUST for remote)
+
+#### New Design Artifacts Created
+
+| File | Type | Content |
+|------|------|---------|
+| `design/schemas/openvox_design_schema.json` | Schema | nncc-extended design schema with OpenVox domains |
+| `design/questionnaires/openvox-mcp-response-helper.yml` | Questionnaire | R1a-R1d: ResponseHelper reform |
+| `design/questionnaires/openvox-mcp-http-security.yml` | Questionnaire | H1-H8: HTTP security hardening |
+| `design/questionnaires/openvox-mcp-ci-generation.yml` | Questionnaire | CI1-CI4: generated CI pipelines |
+| `design/issues/035-response-helper-reform.md` | Design issue | ResponseHelper three-level semantics |
+| `design/issues/036-http-security-hardening.md` | Design issue | HTTP security roadmap phase v0.3.0 |
+| `design/issues/037-generated-ci-pipelines.md` | Design issue | CCCR-pattern CI generation |
+| `design/issues/038-yard-documentation-strategy.md` | Design issue | YARD documentation strategy |
+
+#### Documents Updated
+
+| File | Change |
+|------|--------|
+| `ROADMAP.md` | Restructured: v0.2.0 = UX reform, v0.3.0 = HTTP security, v0.4.0+ renumbered |
+| `design/questionnaires/openvox-mcp-scaffolding.md` | Added #034 evidence, priority bump rationale |
+| `design/history.md` | Session 5 added |
+
+#### Questionnaire Sequencing (Recommended)
+
+```
+1. R1 (ResponseHelper)       — smallest scope, highest UX impact
+2. H1-H8 (HTTP Security)     — blocks remote deployment
+3. CI1-CI4 (Generated CI)    — prevents drift, enables matrix testing
+4. SC1-SC8 (Scaffolding)     — already approved sequencing
+5. M1-M8 (Modules)           — unblocks server plugin
+```
+
+#### Roadmap Restructuring
+
+The v0.3.0 "Integration Hardening" phase was replaced with "HTTP Security
+Hardening" (a more specific, audit-driven scope). Previous v0.3.0 items
+were redistributed:
+
+| Previous v0.3.0 item | New location |
+|----------------------|--------------|
+| MCP conformance testing | v0.4.0 |
+| Performance optimization | v0.4.0 |
+| Error handling improvements | v0.2.0 (#035) |
+| Transport selection docs | v0.3.0 |
+| API key authentication | v0.3.0 (core) |
+| TLS guidance | v0.3.0 (core) |
+
+#### Files Changed (Session 5)
+
+| Category | Files | Changes |
+|----------|-------|---------|
+| Schema | 1 | openvox_design_schema.json (new) |
+| Questionnaires | 4 | 3 new YAML + 1 updated MD |
+| Design issues | 4 | #035, #036, #037, #038 (all new) |
+| Roadmap | 1 | ROADMAP.md restructured |
+| History | 1 | history.md (Session 5 added) |
+| Memory | 1 | MEMORY.md refreshed |

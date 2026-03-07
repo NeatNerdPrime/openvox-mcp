@@ -56,7 +56,7 @@ The core governance layer provides 8 tools:
 
 | Tool | Description |
 |------|-------------|
-| `validate_commit` | Validate commit message for AI policy compliance |
+| `validate_commit` | Validate commit message for AI policy compliance (stage-aware) |
 | `check_disclosure` | Check AI disclosure trailers |
 | `check_file_access` | Check if file can be accessed/modified |
 | `get_policy` | Get AI policy information |

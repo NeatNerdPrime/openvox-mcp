@@ -1,0 +1,193 @@
+---
+# OpenVox MCP Design Questionnaire — Generated CI Pipelines
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox Project Contributors
+
+name: generated_ci_pipelines
+domain: ci
+version: "0.1.0"
+status: draft
+author: Claude Opus 4.6
+created_at: "2026-03-04"
+modified_at: "2026-03-04"
+modified_by: Claude Opus 4.6
+design_issue: "#037"
+questionnaire: openvox-mcp-ci-generation
+
+intent: >
+  Eliminate CI configuration drift between openvox-mcp projects by adopting
+  a generated CI pipeline pattern. Currently, openvox-mcp (GitLab CI) and
+  openvox-mcp-puppet (GitHub Actions) maintain completely independent CI
+  configurations. As more openvox-mcp-* plugins are created, this divergence
+  will compound. The CCCR (Control Configuration for Continuous Reusability)
+  pattern from neatnerds-control-repo demonstrates a proven approach: define
+  job templates once, generate per-matrix CI pipelines from a schema-validated
+  configuration file. This questionnaire designs the adaptation of that
+  pattern for the openvox-mcp project family.
+
+constraints:
+  - "Generated pipelines MUST be reproducible — same input always produces same output"
+  - "Generator MUST NOT require network access at generation time"
+  - "Generated files MUST be committable and reviewable (no runtime generation)"
+  - "Matrix dimensions MUST be schema-validated before generation"
+  - "Existing CI jobs MUST be expressible in the new system (no regression)"
+  - "Generator MUST be a Ruby tool (consistent with project language choice)"
+
+acceptance_criteria:
+  - "All openvox-mcp CI jobs can be generated from templates + matrix config"
+  - "Adding a new Ruby version to the matrix generates all required jobs automatically"
+  - "Generated pipelines pass yamllint and the respective CI platform's linter"
+  - "openvox-mcp-puppet CI can be generated from the same templates (cross-platform)"
+  - "Matrix configuration is validated against a JSON Schema before generation"
+  - "Generator runs as a Rake task: rake ci:generate"
+
+examples:
+  - scenario: "Ruby 3.4 is added to the matrix"
+    expected: "Generator produces new test:rspec[ruby-3.4], quality:rubocop[ruby-3.4] jobs"
+    not: "Developer manually copies and edits 6 job definitions"
+  - scenario: "New openvox-mcp-server plugin is created"
+    expected: "Plugin inherits base CI templates, adds plugin-specific jobs via override"
+    not: "Plugin starts with a copy-pasted CI config that immediately drifts"
+  - scenario: "Security scan job needs a new tool"
+    expected: "Tool is added to the security template, all projects get it on next generation"
+
+anti_patterns:
+  - "Copy-paste CI configs between projects — guaranteed drift within weeks"
+  - "Runtime CI generation (generate during pipeline run) — not reviewable, not reproducible"
+  - "Maintaining separate CI per project when 80% of jobs are identical"
+  - "Using Python or Node for the generator in a Ruby project ecosystem"
+
+questions:
+  - id: CI1
+    topic: Generator architecture
+    question: >
+      Should the CI generator be extracted into a reusable gem, or copied
+      as a pattern into each project?
+    options:
+      - label: "Shared gem (openvox-ci-generator) (RECOMMENDED)"
+        description: >
+          Extract the generator into a dedicated gem that all openvox-mcp
+          projects depend on as a development dependency. Templates and
+          matrix schema are bundled in the gem. Projects only maintain
+          their matrix config and project-specific overrides. Updates
+          to the gem automatically improve all projects.
+      - label: "Copied Rake task per project"
+        description: >
+          Each project contains its own copy of the generator Rake task
+          and templates. Simpler initial setup, no gem dependency, but
+          templates will drift between projects over time.
+      - label: "Monorepo with shared CI directory"
+        description: >
+          All openvox-mcp projects share a single repository with a
+          shared ci/ directory. Eliminates drift entirely but requires
+          monorepo tooling and changes the project structure.
+    sub_questions:
+      - id: CI1a
+        question: "Is the existing CCCR gem extendable for non-control-repo use?"
+        options:
+          - "Yes — extract the generator core and make it configurable"
+          - "No — CCCR is too tightly coupled to control-repo patterns"
+          - "Partially — reuse the schema validation, rewrite the generator"
+      - id: CI1b
+        question: "Should the generator support both GitLab CI and GitHub Actions output?"
+        options:
+          - "Yes — dual output from single templates (RECOMMENDED)"
+          - "GitLab CI only — migrate openvox-mcp-puppet to GitLab"
+          - "Separate templates per platform, shared matrix config"
+
+  - id: CI2
+    topic: CI platform alignment
+    question: >
+      Should all openvox-mcp projects use the same CI platform?
+    options:
+      - label: "GitLab CI primary, GitHub Actions secondary (RECOMMENDED)"
+        description: >
+          GitLab CI is the primary CI platform (where the projects are
+          hosted). GitHub Actions is generated as a secondary CI for
+          community contributors who fork to GitHub. Both are generated
+          from the same templates.
+      - label: "GitLab CI only"
+        description: >
+          Standardize on GitLab CI. Remove GitHub Actions from all
+          projects. Simplest maintenance, but reduces accessibility for
+          GitHub-native contributors.
+      - label: "GitHub Actions only"
+        description: >
+          Standardize on GitHub Actions. Migrate core CI to GitHub.
+          Aligns with the majority of open-source Puppet ecosystem.
+    sub_questions:
+      - id: CI2a
+        question: "Should openvox-mcp-puppet migrate from GitHub Actions to GitLab CI?"
+        options:
+          - "Yes — primary CI on GitLab, mirror to GitHub"
+          - "No — keep GitHub Actions, generate from shared templates"
+          - "Both — GitLab CI for official releases, GitHub Actions for PRs"
+      - id: CI2b
+        question: "Should community contributors be able to run CI on GitHub forks?"
+        options:
+          - "Yes — generated GitHub Actions workflow in the repo"
+          - "No — contributors test locally, CI runs on GitLab merge"
+          - "Yes, but a minimal subset (tests + lint only, no security scans)"
+
+  - id: CI3
+    topic: Matrix dimensions
+    question: >
+      What matrix dimensions should the CI generator support?
+    options:
+      - label: "Ruby version + transport (RECOMMENDED)"
+        description: >
+          Primary matrix: Ruby versions (3.1, 3.2, 3.3, 3.4) crossed
+          with transport modes (stdio, http) for integration tests.
+          Unit tests run on all Ruby versions. Integration tests run
+          on all Ruby × transport combinations.
+      - label: "Ruby version only"
+        description: >
+          Matrix on Ruby versions only. Transport testing handled by
+          separate dedicated jobs, not matrix combinations.
+      - label: "Ruby version + OS + transport"
+        description: >
+          Full matrix including OS (Debian Bookworm, Trixie). Most
+          thorough but produces many jobs (4 Ruby × 2 OS × 2 transport
+          = 16 combinations for integration tests alone).
+    sub_questions:
+      - id: CI3a
+        question: "Which Ruby versions to include in the matrix?"
+        options:
+          - "3.1, 3.2, 3.3 (current supported versions)"
+          - "3.1, 3.2, 3.3, 3.4 (include upcoming version)"
+          - "3.2, 3.3, 3.4 (drop 3.1, align with Puppet 8 minimum)"
+      - id: CI3b
+        question: "Which OS images for CI?"
+        options:
+          - "Debian Bookworm only (current stable)"
+          - "Debian Bookworm + Trixie (stable + testing)"
+          - "Official ruby:X.Y-slim Docker images (no OS matrix)"
+      - id: CI3c
+        question: "Should puppet plugin add Puppet version to the matrix?"
+        options:
+          - "Yes — Puppet 7 and Puppet 8 as matrix dimension"
+          - "No — test against Puppet 8 only (Puppet 7 EOL approaching)"
+          - "Puppet 8 primary, Puppet 7 as allow-failure job"
+
+  - id: CI4
+    topic: Schema validation for CI config
+    question: >
+      Should the matrix configuration file be validated against a JSON Schema?
+    options:
+      - label: "Yes — JSON Schema validation before generation (RECOMMENDED)"
+        description: >
+          Reuse the CCCR pattern: define a JSON Schema for the matrix
+          configuration file, validate before generating. Catches typos,
+          invalid Ruby versions, and structural errors before they
+          produce broken CI pipelines.
+      - label: "Yes — but use Ruby-native validation (dry-schema or similar)"
+        description: >
+          Use a Ruby validation library instead of JSON Schema. Keeps
+          the validation in the same language as the generator. Trade-off:
+          not reusable by external tools.
+      - label: "No — rely on CI platform validation to catch errors"
+        description: >
+          Generated YAML is validated by the CI platform's linter (e.g.,
+          gitlab-ci-lint). Simpler, but errors are caught late (after
+          generation, not before).

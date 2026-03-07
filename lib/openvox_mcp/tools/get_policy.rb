@@ -39,7 +39,7 @@ module OpenvoxMCP
           policy_area = Policy.area(area)
           return found_area_response(area, policy_area) if policy_area
 
-          ResponseHelper.error(
+          ResponseHelper.finding(
             "Unknown policy area: #{area}",
             { valid_areas: Policy.areas.keys, hint: "Use 'all' for full policy or A-I for specific areas" }
           )

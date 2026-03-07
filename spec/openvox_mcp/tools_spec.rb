@@ -23,6 +23,7 @@ RSpec.describe OpenvoxMCP::Tools do
 
       result = JSON.parse(response.content.first[:text])
       expect(result['valid']).to be true
+      expect(response.error?).to be false
     end
 
     it 'detects missing DCO' do
@@ -33,6 +34,81 @@ RSpec.describe OpenvoxMCP::Tools do
 
       expect(result['valid']).to be false
       expect(result['issues']).to include(match(/DCO sign-off/))
+      expect(response.error?).to be false
+    end
+
+    it 'includes remediation hints for issues' do
+      message = 'Simple commit without DCO'
+
+      response = described_class.call(message: message, tier: 'external')
+      result = JSON.parse(response.content.first[:text])
+
+      expect(result['remediations']).to be_an(Array)
+      expect(result['remediations']).not_to be_empty
+      dco_remediation = result['remediations'].find { |r| r['issue'].include?('DCO') }
+      expect(dco_remediation['remediation']).to include('git commit -s')
+    end
+
+    context 'with stage parameter' do
+      let(:message) do
+        <<~MSG
+          Add AI feature
+
+          AI-Co-Author: Claude Opus 4.6 (Anthropic) <noreply@anthropic.com>
+          Signed-off-by: Test User <test@example.com>
+        MSG
+      end
+
+      it 'skips Human-Reviewed-By check at development stage' do
+        response = described_class.call(
+          message: message,
+          author_email: 'test@example.com',
+          tier: 'core',
+          stage: 'development'
+        )
+
+        result = JSON.parse(response.content.first[:text])
+        expect(result['valid']).to be true
+        expect(response.error?).to be false
+      end
+
+      it 'skips Human-Reviewed-By check at review stage' do
+        response = described_class.call(
+          message: message,
+          author_email: 'test@example.com',
+          tier: 'core',
+          stage: 'review'
+        )
+
+        result = JSON.parse(response.content.first[:text])
+        expect(result['valid']).to be true
+      end
+
+      it 'enforces Human-Reviewed-By at merge stage' do
+        response = described_class.call(
+          message: message,
+          author_email: 'test@example.com',
+          tier: 'core',
+          stage: 'merge'
+        )
+
+        result = JSON.parse(response.content.first[:text])
+        expect(result['valid']).to be false
+        expect(result['issues']).to include(match(/Human review required/))
+        expect(response.error?).to be false
+      end
+
+      it 'defaults to merge stage' do
+        response = described_class.call(
+          message: message,
+          author_email: 'test@example.com',
+          tier: 'core'
+        )
+
+        result = JSON.parse(response.content.first[:text])
+        expect(result['valid']).to be false
+        expect(result['issues']).to include(match(/Human review required/))
+      end
     end
   end
 
@@ -43,6 +119,7 @@ RSpec.describe OpenvoxMCP::Tools do
 
       expect(result['allowed']).to be true
       expect(result['status']).to eq('preferred')
+      expect(response.error?).to be false
     end
 
     it 'accepts MIT' do
@@ -53,12 +130,24 @@ RSpec.describe OpenvoxMCP::Tools do
       expect(result['status']).to eq('accepted')
     end
 
-    it 'rejects BSL-1.1' do
+    it 'rejects BSL-1.1 as a finding, not an error' do
       response = described_class.call(spdx_id: 'BSL-1.1')
       result = JSON.parse(response.content.first[:text])
 
       expect(result['allowed']).to be false
       expect(result['status']).to eq('rejected')
+      expect(response.error?).to be false
+      expect(result['remediation']).to include('GPL-3.0-compatible')
+    end
+
+    it 'returns remediation for unknown licenses' do
+      response = described_class.call(spdx_id: 'WTFPL')
+      result = JSON.parse(response.content.first[:text])
+
+      expect(result['allowed']).to be false
+      expect(result['status']).to eq('unknown')
+      expect(response.error?).to be false
+      expect(result['remediation']).to include('Consult maintainers')
     end
   end
 
@@ -68,14 +157,17 @@ RSpec.describe OpenvoxMCP::Tools do
       result = JSON.parse(response.content.first[:text])
 
       expect(result['allowed']).to be true
+      expect(response.error?).to be false
     end
 
-    it 'denies access to deny-listed files' do
+    it 'denies access to deny-listed files as a finding' do
       response = described_class.call(path: '/home/user/.ssh/id_rsa', operation: 'read')
       result = JSON.parse(response.content.first[:text])
 
       expect(result['allowed']).to be false
       expect(result['reason']).to eq('deny_list')
+      expect(response.error?).to be false
+      expect(result['remediation']).to include('deny-list')
     end
 
     it 'allows read but denies write to protected files' do
@@ -86,6 +178,8 @@ RSpec.describe OpenvoxMCP::Tools do
       write_response = described_class.call(path: '/project/LICENSE', operation: 'write')
       write_result = JSON.parse(write_response.content.first[:text])
       expect(write_result['allowed']).to be false
+      expect(write_response.error?).to be false
+      expect(write_result['remediation']).to include('human-authored commit')
     end
 
     it 'returns append_via_tool for .ai-provenance.yml write' do
@@ -96,6 +190,7 @@ RSpec.describe OpenvoxMCP::Tools do
       expect(result['append_via_tool']).to be true
       expect(result['tool']).to eq('record_provenance')
       expect(result['success']).to be true
+      expect(result['remediation']).to include('record_provenance')
     end
 
     it 'allows read access to .ai-provenance.yml' do
@@ -130,6 +225,14 @@ RSpec.describe OpenvoxMCP::Tools do
 
       expect(result['area']['name']).to eq('Attribution & Disclosure')
     end
+
+    it 'returns unknown area as a finding, not an error' do
+      response = described_class.call(area: 'Z')
+      result = JSON.parse(response.content.first[:text])
+
+      expect(result['success']).to be false
+      expect(response.error?).to be false
+    end
   end
 
   describe OpenvoxMCP::Tools::GetTier do
@@ -163,7 +266,7 @@ RSpec.describe OpenvoxMCP::Tools do
       expect(result['trailer']).to include('Anthropic')
     end
 
-    it 'rejects invalid trailer types' do
+    it 'rejects invalid trailer types as a finding' do
       response = described_class.call(
         type: 'Invalid-Type',
         tool: 'Claude',
@@ -171,6 +274,37 @@ RSpec.describe OpenvoxMCP::Tools do
       )
       result = JSON.parse(response.content.first[:text])
 
+      expect(result['success']).to be false
+      expect(response.error?).to be false
+    end
+  end
+
+  describe OpenvoxMCP::Tools::RecordProvenance do
+    it 'returns error for non-existent repository path' do
+      response = described_class.call(
+        repo_path: '/nonexistent/path',
+        commit: 'abc123',
+        contributor: 'Test <test@example.com>',
+        ai_tool: 'Claude Opus 4.6 (Anthropic)',
+        ai_role: 'AI-Co-Author'
+      )
+
+      expect(response.error?).to be true
+      result = JSON.parse(response.content.first[:text])
+      expect(result['success']).to be false
+    end
+
+    it 'returns finding for invalid AI role' do
+      response = described_class.call(
+        repo_path: Dir.tmpdir,
+        commit: 'abc123',
+        contributor: 'Test <test@example.com>',
+        ai_tool: 'Claude Opus 4.6 (Anthropic)',
+        ai_role: 'Invalid-Role'
+      )
+
+      expect(response.error?).to be false
+      result = JSON.parse(response.content.first[:text])
       expect(result['success']).to be false
     end
   end

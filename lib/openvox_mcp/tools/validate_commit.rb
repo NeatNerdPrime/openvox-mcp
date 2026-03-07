@@ -8,32 +8,41 @@ module OpenvoxMCP
   module Tools
     # Validate a commit message for AI policy compliance.
     module ValidateCommit
+      REMEDIATIONS = {
+        'Missing DCO sign-off' => "Add 'Signed-off-by: Name <email>' trailer, or use 'git commit -s'",
+        'no AI disclosure trailer' => 'Add an AI disclosure trailer (AI-Co-Author, AI-Assisted-By, etc.)',
+        'Human review required' => "Request review and add 'Human-Reviewed-By: Reviewer <email>' trailer",
+        'Invalid' => "Use format: 'Tool Version (Provider) <email>'"
+      }.freeze
+
       class << self
-        def call(message:, author_email: nil, tier: 'external')
+        def call(message:, author_email: nil, tier: 'external', stage: 'merge')
           tier_sym = tier.to_sym
           trailers = Trailers.extract_trailers(message)
 
-          issues = collect_issues(message, trailers, tier_sym, author_email)
+          issues = collect_issues(message, trailers, tier_sym, author_email, stage)
           warnings = collect_warnings(trailers, tier_sym)
+          remediations = build_remediations(issues)
 
           valid = issues.empty?
           response_data = build_response_data(valid, tier_sym, trailers, author_email)
           response_data[:issues] = issues unless issues.empty?
+          response_data[:remediations] = remediations unless remediations.empty?
           response_data[:warnings] = warnings unless warnings.empty?
 
           return ResponseHelper.success('Commit message is compliant', response_data) if valid
 
-          ResponseHelper.error('Commit message has compliance issues', response_data)
+          ResponseHelper.finding('Commit message has compliance issues', response_data)
         end
 
         private
 
-        def collect_issues(message, trailers, tier_sym, author_email)
+        def collect_issues(message, trailers, tier_sym, author_email, stage)
           issues = []
           issues << 'Missing DCO sign-off (Signed-off-by trailer required)' unless Trailers.has_dco_signoff?(trailers)
           validate_ai_disclosure(issues, message, trailers)
           validate_ai_trailer_formats(issues, trailers)
-          validate_human_review(issues, trailers, tier_sym, author_email)
+          validate_human_review(issues, trailers, tier_sym, author_email) if stage == 'merge'
           issues
         end
 
@@ -85,6 +94,17 @@ module OpenvoxMCP
             dco_present: Trailers.has_dco_signoff?(trailers),
             human_review_present: Trailers.has_human_review?(trailers, author_email: author_email)
           }
+        end
+
+        def build_remediations(issues)
+          issues.filter_map { |issue| remediation_for(issue) }
+        end
+
+        def remediation_for(issue)
+          key = REMEDIATIONS.keys.find { |k| issue.include?(k) }
+          return unless key
+
+          { issue: issue, remediation: REMEDIATIONS[key] }
         end
 
         def contains_ai_patterns?(message)

@@ -1,0 +1,363 @@
+---
+# OpenVox MCP Design Questionnaire — HTTP Security Hardening
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox Project Contributors
+
+name: http_security_hardening
+domain: transport
+version: "0.1.0"
+status: draft
+author: Claude Opus 4.6
+created_at: "2026-03-04"
+modified_at: "2026-03-04"
+modified_by: Claude Opus 4.6
+design_issue: "#036"
+questionnaire: openvox-mcp-http-security
+
+mcp_tools_affected:
+  - all_tools_via_http_transport
+
+intent: >
+  Define HTTP security hardening requirements for the openvox-mcp server
+  when deployed over HTTP for remote Puppet infrastructure management.
+  The current implementation has no authentication, no TLS, no Origin
+  validation, no rate limiting, and no request size limits — meaning
+  any network access grants full tool access. These are MCP specification
+  violations (Origin validation is MUST, localhost binding is SHOULD,
+  authentication is MUST for remote deployments). This questionnaire
+  designs the security layer needed before HTTP deployment is safe.
+
+constraints:
+  - "MCP specification 2025-11-25 security requirements MUST be satisfied"
+  - "Origin header validation MUST be implemented (spec: MUST)"
+  - "Authentication MUST be implemented for non-localhost bindings (spec: MUST)"
+  - "stdio transport MUST remain unaffected — security applies to HTTP only"
+  - "Configuration changes MUST be backward-compatible with existing .openvox-mcp.yml files"
+  - "Security middleware MUST NOT break existing MCP protocol message flow"
+  - "SDK upstream changes SHOULD be contributed back rather than monkey-patched"
+
+acceptance_criteria:
+  - "HTTP transport requires authentication when bound to non-localhost addresses"
+  - "Origin header is validated against a configurable allowlist"
+  - "TLS is configurable via .openvox-mcp.yml (cert/key paths or reverse proxy mode)"
+  - "Request body size is limited (configurable, with a safe default)"
+  - "Rate limiting prevents abuse (configurable thresholds)"
+  - "CORS headers are emitted when configured for browser-based clients"
+  - "Security events (failed auth, denied origins, rate limit hits) are logged"
+  - "Binding to 0.0.0.0 without authentication prints a security warning and requires --allow-remote"
+  - "All security middleware has test coverage"
+  - "stdio transport continues to work without any security configuration"
+
+examples:
+  - scenario: "Server started with --host 0.0.0.0 and no authentication configured"
+    expected: "Server refuses to start, prints error: 'Cannot bind to 0.0.0.0 without authentication. Configure auth in .openvox-mcp.yml or use --allow-remote to override.'"
+    not: "Server starts silently with full tool access to any network client"
+  - scenario: "HTTP request arrives with Origin header not in allowlist"
+    expected: "Request rejected with 403 Forbidden before reaching MCP handler"
+  - scenario: "HTTP request body exceeds configured maximum size"
+    expected: "Request rejected with 413 Payload Too Large"
+  - scenario: "More than N requests per minute from same IP"
+    expected: "Requests throttled with 429 Too Many Requests"
+  - scenario: "Client connects via stdio transport"
+    expected: "No authentication or security middleware is applied — stdio is trusted local"
+
+anti_patterns:
+  - "Security through obscurity — hiding the port is not authentication"
+  - "Implementing auth in each tool — auth belongs in middleware, before tool dispatch"
+  - "Requiring TLS for localhost development — local dev should be frictionless"
+  - "Monkey-patching the MCP Ruby SDK — contribute upstream or use Rack middleware"
+  - "Hardcoding security policies — all thresholds and allowlists must be configurable"
+
+questions:
+  - id: H1
+    topic: Authentication mechanism
+    question: >
+      What authentication mechanism should the HTTP transport use for
+      Phase 1 (v0.3.0)?
+    options:
+      - label: "API keys via Bearer token (RECOMMENDED)"
+        description: >
+          Simple API key authentication using HTTP Bearer tokens. Key
+          stored in .openvox-mcp.yml or environment variable. Low
+          complexity, widely supported by MCP clients. Sufficient for
+          single-operator deployments.
+      - label: "mTLS (mutual TLS with client certificates)"
+        description: >
+          Client must present a valid certificate signed by a configured
+          CA. Strongest authentication, integrates with Puppet CA
+          infrastructure. Higher complexity, certificate management
+          overhead. Best for environments already using Puppet CA.
+      - label: "OAuth 2.1 with JWT"
+        description: >
+          Full OAuth 2.1 flow with JWT tokens. Supports multi-user
+          scenarios, token expiry, scopes. Highest complexity, requires
+          an authorization server. Overkill for Phase 1 but needed
+          for multi-tenant deployments in v1.0.0.
+    sub_questions:
+      - id: H1a
+        question: "Where should API keys be stored?"
+        options:
+          - "Configuration file (.openvox-mcp.yml, encrypted at rest)"
+          - "Environment variable (OPENVOX_MCP_API_KEY)"
+          - "External vault (HashiCorp Vault, Puppet secrets)"
+          - "All three with priority order: vault > env > config"
+      - id: H1b
+        question: "Per-client keys or shared key?"
+        options:
+          - "Per-client keys with client identifier (enables audit logging)"
+          - "Single shared key (simpler, sufficient for single-operator)"
+          - "Both — shared key for simple setups, per-client for audit needs"
+      - id: H1c
+        question: "Key rotation mechanism?"
+        options:
+          - "Manual rotation with graceful overlap (old key valid for N hours)"
+          - "Automatic rotation via external vault integration"
+          - "No rotation mechanism in v0.3.0 — document manual process only"
+
+  - id: H2
+    topic: TLS/HTTPS configuration
+    question: >
+      How should TLS/HTTPS be configured for the HTTP transport?
+    options:
+      - label: "Reverse proxy recommended, built-in optional (RECOMMENDED)"
+        description: >
+          Document nginx/HAProxy reverse proxy as the recommended pattern.
+          Also support built-in Puma TLS for simple deployments. Reverse
+          proxy handles TLS termination, certificate rotation, and can
+          add additional security headers.
+      - label: "Built-in Puma TLS only"
+        description: >
+          Configure Puma directly with TLS cert/key paths. Simpler
+          deployment (single process), but certificate rotation requires
+          server restart.
+      - label: "Reverse proxy only — no built-in TLS"
+        description: >
+          Force all TLS through a reverse proxy. Simplifies the server
+          code but requires additional infrastructure for every deployment.
+    sub_questions:
+      - id: H2a
+        question: "Certificate management approach?"
+        options:
+          - "Self-signed for dev/test, CA-signed for production (documented)"
+          - "Puppet CA integration for certificate issuance"
+          - "Let's Encrypt / ACME for public-facing deployments"
+          - "All three documented as deployment patterns"
+      - id: H2b
+        question: "Certificate path configuration location?"
+        options:
+          - "In .openvox-mcp.yml under a tls: section"
+          - "Command-line flags (--tls-cert, --tls-key)"
+          - "Both config file and CLI flags (CLI overrides config)"
+      - id: H2c
+        question: "Should mTLS be supported for client authentication?"
+        options:
+          - "Yes — integrates with Puppet CA infrastructure"
+          - "No — defer to v1.0.0 (OAuth 2.1 covers multi-user auth)"
+          - "Yes, but as alternative to API keys, not additional to"
+      - id: H2d
+        question: "Should stdio remain the recommended transport for local development?"
+        options:
+          - "Yes — stdio requires no TLS configuration (RECOMMENDED)"
+          - "No — HTTP localhost without TLS is acceptable for local dev"
+
+  - id: H3
+    topic: Origin header validation
+    question: >
+      How should Origin header validation be implemented?
+    options:
+      - label: "Rack middleware in openvox-mcp (RECOMMENDED)"
+        description: >
+          Implement Origin validation as a Rack middleware module in the
+          openvox-mcp server. This is the fastest path to compliance and
+          doesn't require SDK changes. The middleware rejects requests
+          with non-allowlisted Origins before they reach the MCP handler.
+      - label: "Upstream PR to MCP Ruby SDK"
+        description: >
+          Contribute Origin validation to the MCP Ruby SDK's Streamable
+          HTTP transport. Benefits all SDK users. Slower path (requires
+          upstream review and release). Can be done in parallel with
+          Rack middleware as an interim solution.
+      - label: "Both — Rack middleware now, upstream PR in parallel"
+        description: >
+          Ship the Rack middleware in v0.3.0 for immediate protection.
+          Open an upstream PR to the SDK for the community. Transition
+          to SDK-native validation when merged.
+    sub_questions:
+      - id: H3a
+        question: "Default Origin allowlist?"
+        options:
+          - "Localhost only (http://localhost:*, http://127.0.0.1:*)"
+          - "No default — require explicit configuration"
+          - "Localhost by default, configurable via .openvox-mcp.yml"
+      - id: H3b
+        question: "Behavior when no Origin header present?"
+        options:
+          - "Allow — non-browser clients don't send Origin"
+          - "Deny — strict enforcement regardless of client type"
+          - "Allow for API key-authenticated requests, deny for unauthenticated"
+
+  - id: H4
+    topic: Rate limiting
+    question: >
+      How should rate limiting be implemented?
+    options:
+      - label: "Rack::Attack gem (RECOMMENDED)"
+        description: >
+          Mature Rack middleware for rate limiting, throttling, and
+          blocking. Configurable per-IP, per-key, and per-endpoint
+          rules. Redis backend for distributed deployments. Well-tested
+          in production Rails applications.
+      - label: "Custom Rack middleware"
+        description: >
+          Simple token bucket or sliding window implementation. No
+          external dependencies. Sufficient for single-server deployments.
+          No Redis needed.
+      - label: "Configuration only — defer enforcement to reverse proxy"
+        description: >
+          Document rate limiting via nginx/HAProxy. No server-side
+          implementation. Simplest approach but only works when a
+          reverse proxy is deployed.
+    sub_questions:
+      - id: H4a
+        question: "Rate limiting dimensions?"
+        options:
+          - "Per-IP address"
+          - "Per-API key (when authentication is enabled)"
+          - "Per-session (MCP session ID)"
+          - "All three with separate configurable thresholds"
+      - id: H4b
+        question: "Default rate limit thresholds?"
+        options:
+          - "60 requests/minute per IP (1 req/sec average)"
+          - "300 requests/minute per IP (5 req/sec average)"
+          - "No default limit — require explicit configuration"
+          - "Tiered: 60/min unauthenticated, 300/min authenticated"
+
+  - id: H5
+    topic: Request size limits
+    question: >
+      How should request body size be limited?
+    options:
+      - label: "Rack middleware with configurable max (RECOMMENDED)"
+        description: >
+          Rack middleware that reads Content-Length and rejects requests
+          exceeding the configured maximum. Returns 413 Payload Too Large.
+          Prevents memory exhaustion from oversized JSON payloads.
+      - label: "Puma configuration only"
+        description: >
+          Use Puma's built-in request size limits. Less granular but
+          requires no additional middleware.
+      - label: "Both Rack middleware and Puma limits (defense in depth)"
+        description: >
+          Puma limits at the server level, Rack middleware at the
+          application level. Belt and suspenders.
+    sub_questions:
+      - id: H5a
+        question: "Default maximum request body size?"
+        options:
+          - "1 MB (sufficient for all MCP messages)"
+          - "10 MB (allows large tool arguments like file contents)"
+          - "Configurable with 1 MB default"
+      - id: H5b
+        question: "Content-Type enforcement?"
+        options:
+          - "Reject non-application/json POST requests"
+          - "Accept any Content-Type (lenient)"
+          - "Reject non-JSON for MCP endpoints, allow any for health check"
+
+  - id: H6
+    topic: CORS configuration
+    question: >
+      How should CORS headers be handled for browser-based MCP clients?
+    options:
+      - label: "No CORS by default, configurable allowlist (RECOMMENDED)"
+        description: >
+          CORS disabled by default (server-to-server and CLI clients
+          don't need it). When enabled, configurable origin allowlist
+          via .openvox-mcp.yml. Supports browser-based MCP clients
+          like web IDEs.
+      - label: "CORS enabled with localhost only"
+        description: >
+          Always emit CORS headers for localhost origins. Supports
+          local browser-based development tools without configuration.
+      - label: "No CORS support — browser clients use a proxy"
+        description: >
+          Browser-based clients must use a server-side proxy to reach
+          the MCP server. Simplifies the server but limits client options.
+    sub_questions:
+      - id: H6a
+        question: "CORS preflight caching?"
+        options:
+          - "Access-Control-Max-Age: 3600 (1 hour)"
+          - "Access-Control-Max-Age: 86400 (24 hours)"
+          - "No caching (every request triggers preflight)"
+
+  - id: H7
+    topic: Security event logging
+    question: >
+      How should security events be logged?
+    options:
+      - label: "Structured JSON logging with configurable level (RECOMMENDED)"
+        description: >
+          Security events logged as structured JSON to a configurable
+          output (file, stdout, syslog). Includes event type, source IP,
+          timestamp, and action taken. Compatible with SIEM ingestion.
+      - label: "Standard Ruby Logger output"
+        description: >
+          Security events logged via Ruby's Logger class in text format.
+          Simple, human-readable, but harder to parse programmatically.
+      - label: "Separate security log file"
+        description: >
+          Security events written to a dedicated log file, separate from
+          application logs. Easier to monitor and audit, but requires
+          managing an additional log file.
+    sub_questions:
+      - id: H7a
+        question: "Which events to log?"
+        options:
+          - "Failed authentication, denied origins, rate limit hits"
+          - "All of the above plus successful authentications"
+          - "All of the above plus every request (audit trail mode)"
+          - "Configurable per-event-type logging level"
+      - id: H7b
+        question: "SIEM integration format?"
+        options:
+          - "Syslog (RFC 5424) for traditional SIEM"
+          - "JSON lines for modern log aggregators (ELK, Splunk)"
+          - "Both, configurable via .openvox-mcp.yml"
+
+  - id: H8
+    topic: Host binding safety
+    question: >
+      How should the server handle non-localhost binding?
+    options:
+      - label: "Require --allow-remote flag for non-localhost (RECOMMENDED)"
+        description: >
+          When --host is set to a non-localhost address (anything other
+          than 127.0.0.1, ::1, or localhost), require an explicit
+          --allow-remote flag. Without it, the server refuses to start
+          and prints a security warning explaining the risks.
+      - label: "Print warning but allow binding"
+        description: >
+          Print a prominent security warning banner when binding to
+          non-localhost but don't prevent startup. Relies on operator
+          awareness.
+      - label: "Always require authentication for any binding"
+        description: >
+          Require authentication configuration regardless of bind
+          address. Even localhost binding requires auth. Most secure
+          but adds friction to local development.
+    sub_questions:
+      - id: H8a
+        question: "Should --allow-remote require authentication to be configured?"
+        options:
+          - "Yes — --allow-remote without auth is rejected (RECOMMENDED)"
+          - "No — --allow-remote alone is sufficient"
+          - "--allow-remote without auth allowed but with loud warning"
+      - id: H8b
+        question: "Security warning format?"
+        options:
+          - "ASCII banner with box drawing characters (hard to miss)"
+          - "Standard WARN log message"
+          - "Both — banner to stderr, structured event to log"

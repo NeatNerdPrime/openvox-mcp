@@ -1,0 +1,199 @@
+---
+# OpenVox MCP Design Questionnaire — ResponseHelper Reform
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox Project Contributors
+
+name: response_helper_reform
+domain: governance
+version: "0.1.0"
+status: draft
+author: Claude Opus 4.6
+created_at: "2026-03-04"
+modified_at: "2026-03-04"
+modified_by: Claude Opus 4.6
+design_issue: "#035"
+questionnaire: openvox-mcp-response-helper
+
+mcp_tools_affected:
+  - validate_commit
+  - check_file_access
+  - check_disclosure
+  - validate_license
+  - record_provenance
+  - format_trailer
+  - get_policy
+  - get_tier
+
+intent: >
+  Reform the ResponseHelper module to correctly use MCP protocol isError
+  semantics. Currently, expected policy findings (e.g., "missing DCO",
+  "file is protected") set isError:true, which the MCP protocol reserves
+  for tool execution failures. This causes cascading sibling failures in
+  parallel tool batches, wasting approximately 40% of tool calls per
+  session. The reform establishes three-level response semantics (success,
+  finding, error) that enable reliable parallel tool calling.
+
+constraints:
+  - "MCP protocol isError semantics MUST be respected — isError:true only for tool execution failures"
+  - "Response JSON payload structure MUST remain backward-compatible (success, message, data fields)"
+  - "All 8 governance tools MUST be updated to use correct response levels"
+  - "Puppet plugin BaseCheck response helper MUST be synchronized with core reform"
+  - "No information loss — policy findings MUST still convey the same detail in the payload"
+
+acceptance_criteria:
+  - "validate_commit returns isError:false for missing DCO, missing Human-Reviewed-By, missing AI disclosure"
+  - "check_file_access returns isError:false for protected files and deny-listed paths"
+  - "check_disclosure returns isError:false for trailer format issues"
+  - "validate_license returns isError:false for rejected licenses"
+  - "record_provenance returns isError:true ONLY for non-existent repo paths or I/O failures"
+  - "Parallel tool batches of 7+ calls complete without cascading sibling failures"
+  - "ResponseHelper has three distinct methods: success(), finding(), error()"
+  - "All existing tests continue to pass with updated assertions for isError values"
+  - "Puppet plugin BaseCheck uses the same response semantics as core"
+
+examples:
+  - scenario: "validate_commit finds missing DCO sign-off"
+    expected: "Returns isError:false with success:false and issues array listing 'Missing DCO sign-off'"
+    not: "Returns isError:true causing all sibling tool calls in the batch to abort"
+  - scenario: "check_file_access for LICENSE.md with write operation"
+    expected: "Returns isError:false with allowed:false and reason explaining file protection"
+    not: "Returns isError:true triggering cascading failure of unrelated file access checks"
+  - scenario: "record_provenance with non-existent repo path"
+    expected: "Returns isError:true because the tool cannot execute (file system error)"
+  - scenario: "7 parallel validate_commit calls, first finds policy violation"
+    expected: "All 7 calls complete independently, each returning their own result"
+    not: "6 calls abort with 'Sibling tool call errored' after the first returns isError:true"
+
+anti_patterns:
+  - "Using isError:true as a synonym for 'result is negative' — isError indicates tool malfunction"
+  - "Removing error information from the payload — the fix is the isError flag, not the content"
+  - "Making all responses isError:false including genuine crashes — real errors must still signal"
+  - "Adding client-side workarounds instead of fixing the server response semantics"
+
+questions:
+  - id: R1a
+    topic: Response level architecture
+    question: >
+      How should ResponseHelper distinguish between policy findings and
+      tool execution failures?
+    options:
+      - label: "Option A: Remove error:true from ResponseHelper.error()"
+        description: >
+          Delete the `error: true` parameter from `ResponseHelper.error()`.
+          The payload already contains `success: false` and a descriptive
+          message. Minimal change (11 characters). Trade-off: genuine runtime
+          errors also return isError:false, but they are already caught by
+          rescue blocks with descriptive messages in the payload.
+      - label: "Option B: Add ResponseHelper.finding() (RECOMMENDED)"
+        description: >
+          Introduce a third method `ResponseHelper.finding()` that returns
+          isError:false with success:false. Reserve `ResponseHelper.error()`
+          for actual tool failures (isError:true). Update all 14 call sites
+          across 8 tools. Trade-off: larger diff, but method names make
+          the semantic distinction explicit and self-documenting.
+      - label: "Option C: Per-tool is_error parameter"
+        description: >
+          Add an `is_error:` keyword parameter to `ResponseHelper.error()`,
+          defaulting to false. Each call site decides. Trade-off: backward-
+          compatible but requires every developer to make the correct
+          is_error decision at every call site — easy to get wrong.
+    recommendation: "Option B"
+    rationale: >
+      Method names are the strongest API signal. A developer calling
+      `finding()` cannot accidentally set isError:true. A developer
+      calling `error()` knows they are signaling a genuine failure.
+      The 14 call site updates are a one-time cost.
+
+  - id: R1b
+    topic: check_file_access response semantics
+    question: >
+      Should check_file_access always return isError:false regardless
+      of whether the file is allowed or denied?
+    options:
+      - label: "Yes — file protection is information, not an error (RECOMMENDED)"
+        description: >
+          "This file is protected" is a valid answer to "can I write this
+          file?" — the tool executed correctly. The AI tool should read
+          the allowed:true/false field to decide its next action. This
+          eliminates cascading failures when checking multiple files in
+          parallel.
+      - label: "No — deny-listed files should signal isError:true"
+        description: >
+          Attempting to access a deny-listed file (e.g., ~/.ssh/id_rsa)
+          represents a security boundary violation that should abort the
+          batch as a safety measure. Trade-off: security-motivated but
+          breaks parallel file access checking for benign cases.
+    recommendation: "Yes"
+    rationale: >
+      The deny-list is a policy decision, not a tool failure. The tool
+      correctly identified the file status. Security boundaries are
+      enforced by the deny-list itself, not by crashing the tool.
+
+  - id: R1c
+    topic: validate_commit stage awareness
+    question: >
+      Should validate_commit gain a stage parameter to distinguish
+      development-time from merge-time validation?
+    options:
+      - label: "Yes — add stage parameter (development/review/merge) (RECOMMENDED)"
+        description: >
+          WIP commits during development cannot have Human-Reviewed-By
+          trailers (review hasn't happened yet). A stage parameter allows
+          the tool to skip merge-time checks during development. Example:
+          `validate_commit(message: "...", stage: "development")` skips
+          Human-Reviewed-By requirement. At merge time, `stage: "merge"`
+          enforces all trailers.
+      - label: "No — always validate all requirements"
+        description: >
+          The tool should always report all missing items. The AI tool
+          can interpret findings contextually (e.g., "Human-Reviewed-By
+          is expected at merge time"). Trade-off: simpler tool, but
+          every development commit generates noise about trailers that
+          cannot exist yet.
+      - label: "Partial — distinguish required from advisory findings"
+        description: >
+          Instead of a stage parameter, tag each finding as "required"
+          or "advisory". Human-Reviewed-By is always advisory during
+          development. Trade-off: doesn't eliminate noise but does
+          reduce its severity classification.
+    recommendation: "Yes"
+    rationale: >
+      The puppet-openproject session showed that validate_commit reporting
+      "missing Human-Reviewed-By" on every WIP commit is counterproductive.
+      This trailer literally cannot exist before review. A stage parameter
+      gives the tool the context it needs to give useful, actionable
+      feedback at each point in the development workflow.
+
+  - id: R1d
+    topic: Remediation hints in validation responses
+    question: >
+      Should validation tool responses include remediation hints that
+      tell the user how to fix each finding?
+    options:
+      - label: "Yes — include actionable remediation hints (RECOMMENDED)"
+        description: >
+          Each finding includes a `remediation` field with the exact
+          action needed. Example: finding "Missing DCO sign-off" includes
+          remediation "Add 'Signed-off-by: Name <email>' trailer to
+          commit message, or use 'git commit -s'". Enables the AI tool
+          to fix issues without additional tool calls.
+      - label: "No — keep responses minimal, let AI figure it out"
+        description: >
+          The AI tool has access to get_policy and should know how to
+          fix compliance issues from policy documentation. Adding
+          remediation hints to every response increases payload size.
+          Trade-off: simpler responses, but requires the AI to make
+          additional get_policy calls to learn how to fix each issue.
+      - label: "Optional — include hints only when requested via parameter"
+        description: >
+          Add an `include_hints: true` parameter. Default false for
+          minimal responses, true when the AI needs guidance. Trade-off:
+          flexible but adds API complexity.
+    recommendation: "Yes"
+    rationale: >
+      The puppet-openproject session showed that the AI tool needed
+      multiple round-trips to understand how to fix findings. Including
+      remediation hints eliminates these round-trips. Payload size
+      increase is minimal (one extra string field per finding) compared
+      to the cost of additional tool calls.
