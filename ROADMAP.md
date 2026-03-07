@@ -2,9 +2,12 @@
 
 This document outlines the planned development roadmap for the OpenVox MCP Server.
 
-## Current Status: v0.1.0 (Community Review)
+## Current Status: v0.1.0 (Community Review + Audit Remediation)
 
-The initial implementation is complete and ready for community review.
+The initial implementation is complete. A comprehensive audit (2026-03-04)
+identified critical security gaps, UX issues, and cross-project drift.
+Remediation is tracked via design issues #035-#038 with structured
+questionnaires for each work area.
 
 ## Version Timeline
 
@@ -19,28 +22,42 @@ The initial implementation is complete and ready for community review.
 - CI/CD configuration
 - RFC for community discussion
 
-### v0.2.0 — Community Feedback
+### v0.2.0 — UX & Governance Reform
 
-**Target**: After community review period
+**Target**: After ResponseHelper questionnaire (R1a-R1d) resolution
 
+- **ResponseHelper reform** (#035): three-level semantics (success/finding/error)
+- Fix cascading sibling failures in parallel tool batches (#033)
+- validate_commit stage parameter (development/review/merge)
+- Remediation hints in validation responses
+- Puppet plugin BaseCheck response alignment
 - Address feedback from RFC-001
 - Resolve community issues (#001-#015)
-- Implement community-voted changes
-- Additional plugin tools based on feedback
+- Project scaffolding tools (#032, SC1-SC8)
 
-### v0.3.0 — Integration Hardening
+### v0.3.0 — HTTP Security Hardening
+
+**Target**: After HTTP security questionnaire (H1-H8) resolution
+
+- **Authentication** for HTTP transport (#036, H1): API keys / Bearer tokens
+- **Origin header validation** (MCP spec MUST requirement) (#036, H3)
+- **TLS/HTTPS** configuration (#036, H2): built-in Puma TLS + reverse proxy
+- **Rate limiting** enforcement (#036, H4): Rack::Attack or custom middleware
+- **Request size limits** (#036, H5): prevent memory exhaustion
+- **CORS headers** for browser-based MCP clients (#036, H6)
+- **Security event logging** (#036, H7): structured JSON, SIEM-compatible
+- **Host binding safety** (#036, H8): --allow-remote flag for non-localhost
+- Transport selection documentation (#022)
+
+### v0.4.0 — Integration & Deployment
 
 **Target**: TBD
 
 - MCP protocol conformance testing
 - Performance optimization
-- Error handling improvements
-- Logging and observability enhancements
-- Transport selection documentation (#022)
-- API key authentication for HTTP transport (#024, Phase 1)
-- TLS termination guidance (reverse proxy)
+- Generated CI pipelines (#037, CI1-CI4): CCCR pattern for all projects
 
-### v0.4.0 — Deployment & Packaging
+### v0.5.0 — Deployment & Packaging
 
 **Target**: TBD
 
@@ -51,7 +68,7 @@ The initial implementation is complete and ready for community review.
 - RPM and Debian packaging (#021)
 - Read-only resource server deployment pattern (#023, Phase 1)
 
-### v0.5.0 — Release Preparation
+### v0.6.0 — Release Preparation
 
 **Target**: Before v1.0.0
 
@@ -67,9 +84,10 @@ The initial implementation is complete and ready for community review.
 **Target**: After PMC approval
 
 - Stable API
-- Complete documentation
+- **YARD documentation** (#038): 80%+ coverage across all public APIs
+- Complete operational documentation (HTTP, deployment, troubleshooting)
 - Community-approved governance policy
-- Production-ready CI/CD
+- Production-ready CI/CD (generated pipelines)
 - Published to RubyGems and GHCR
 - OAuth 2.1 or mTLS authentication (#024, Phase 2)
 - Per-user audit logging
@@ -78,13 +96,16 @@ The initial implementation is complete and ready for community review.
 
 ### Short Term (v0.x)
 
+- [ ] ResponseHelper three-level semantics (#035)
+- [ ] Project scaffolding tools (#032)
+- [ ] HTTP security hardening (#036)
+- [ ] Generated CI pipelines (#037)
 - [ ] MCP conformance test suite integration
 - [ ] Additional Puppet resource type information
 - [ ] Voxbox container integration examples
 - [ ] Policy version management tools
 - [ ] AI provider vetting workflow
 - [ ] Transport selection documentation (#022)
-- [ ] API key authentication for HTTP transport (#024)
 - [ ] systemd service packaging (#021)
 - [ ] CI/CD pipeline templates (#025)
 
@@ -149,4 +170,4 @@ Major roadmap changes require community discussion per AI_POLICY.md Section H3.
 
 ---
 
-*Last updated: 2026-03-02*
+*Last updated: 2026-03-04*

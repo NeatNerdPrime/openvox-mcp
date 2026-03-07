@@ -1,10 +1,28 @@
 # openvox-mcp Scaffolding — Design Questionnaire
 
-**Status**: PENDING — awaiting design session
+**Status**: PENDING — awaiting design session (priority bumped by audit)
 **Feature Type**: Core governance tool additions
 **Inherits From**: openvox-mcp (core governance always loaded)
 **Design Issue**: #032 — Project Scaffolding Tooling for Policy Compliance
 **Triggered By**: puppet-openproject Tier 2 compliance session (2026-03-02)
+**Priority Bump**: Comprehensive audit (2026-03-04) confirmed this as P2-High
+**Evidence**: Design issue #034 (end-user experience report)
+
+### Audit Evidence (2026-03-04)
+
+The comprehensive audit confirmed the urgency of scaffolding tools:
+
+- **#034 session statistics**: ~85 tool calls, ~40 lost to cascading failures,
+  ~60% efficiency. The user manually created 5 compliance files that the MCP
+  should have scaffolded: DCO, GOVERNANCE.md, .ai-provenance.yml, SECURITY.md,
+  CONTRIBUTING.md.
+- **40+ calls needed for "am I compliant?"**: No `audit_compliance` tool exists.
+  The user had to call individual validation tools repeatedly to build a
+  compliance picture.
+- **"Policy wall" UX**: The MCP is a "gatekeeping system, not an enabling
+  system" — it excels at saying "no" but doesn't help reach "yes."
+- **Sequencing confirmed**: Scaffolding (SC1-SC8) is scheduled before
+  Modules (M1-M8) due to immediate user impact.
 
 ---
 

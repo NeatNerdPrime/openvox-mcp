@@ -21,7 +21,7 @@ module OpenvoxMCP
         private
 
         def invalid_type_error(type)
-          ResponseHelper.error(
+          ResponseHelper.finding(
             'Invalid trailer type',
             { provided: type, valid_types: Trailers::AI_TRAILERS.keys }
           )

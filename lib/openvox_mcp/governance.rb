@@ -44,11 +44,11 @@ module OpenvoxMCP
           name: 'validate_commit',
           description: 'ALWAYS call this before creating any git commit. Validates the commit message for ' \
                        'required AI disclosure trailers, DCO sign-off, and policy compliance. Returns specific ' \
-                       'issues to fix.',
+                       "issues to fix. Use stage: 'development' to skip merge-time checks like Human-Reviewed-By.",
           input_schema: validate_commit_schema,
           annotations: { read_only_hint: true }
-        ) do |message:, author_email: nil, tier: 'external', **_|
-          Tools::ValidateCommit.call(message: message, author_email: author_email, tier: tier)
+        ) do |message:, author_email: nil, tier: 'external', stage: 'merge', **_|
+          Tools::ValidateCommit.call(message: message, author_email: author_email, tier: tier, stage: stage)
         end
       end
 
@@ -149,7 +149,9 @@ module OpenvoxMCP
           properties: {
             message: { type: 'string', description: 'The commit message to validate' },
             author_email: { type: 'string', description: "The commit author's email" },
-            tier: { type: 'string', enum: %w[core community external], description: 'Project tier' }
+            tier: { type: 'string', enum: %w[core community external], description: 'Project tier' },
+            stage: { type: 'string', enum: %w[development review merge],
+                     description: 'Validation stage (development skips merge-time checks)' }
           },
           required: ['message']
         }

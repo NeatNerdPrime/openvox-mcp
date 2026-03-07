@@ -71,7 +71,7 @@ module OpenvoxMCP
           if has_disclosure && all_valid
             ResponseHelper.success('AI disclosure found and valid', response_data)
           elsif has_disclosure
-            ResponseHelper.error('AI disclosure found but format issues detected', response_data)
+            ResponseHelper.finding('AI disclosure found but format issues detected', response_data)
           else
             ResponseHelper.success('No AI disclosure trailers found', response_data)
           end

@@ -1,0 +1,161 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://gitlab.neatnerds.be/openvoxproject/openvox-mcp/schemas/openvox_design_schema.json",
+  "title": "OpenVox MCP Design Document",
+  "description": "Schema for validating design documents in the OpenVox MCP project. Extends the NeatNerds Code Companion (nncc) design schema with OpenVox-specific domains and MCP-related metadata.",
+  "$comment": {
+    "date": "2026-03-04",
+    "version": "1.0.0",
+    "source": "openvox-mcp",
+    "extends": "nncc design_schema.json v1.1.0",
+    "compatible_nncc_versions": [">=0.1.0"]
+  },
+  "type": "object",
+  "required": ["name", "domain", "version", "status", "intent", "constraints", "acceptance_criteria"],
+  "additionalProperties": false,
+  "properties": {
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "^[a-z][a-z0-9_]*$",
+      "description": "Unique identifier for the design document (snake_case)"
+    },
+    "domain": {
+      "type": "string",
+      "enum": [
+        "core",
+        "ui",
+        "security",
+        "testing",
+        "styles",
+        "i18n",
+        "accessibility",
+        "licensing",
+        "ci",
+        "compiler",
+        "release",
+        "documentation",
+        "governance",
+        "transport",
+        "plugin",
+        "scaffolding",
+        "provenance",
+        "deployment"
+      ],
+      "description": "Domain category grouping related specs. Includes all nncc domains plus OpenVox-specific: governance, transport, plugin, scaffolding, provenance, deployment"
+    },
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$",
+      "description": "Semantic version (e.g. 1.0.0)"
+    },
+    "status": {
+      "type": "string",
+      "enum": ["draft", "approved"],
+      "description": "Draft allows AI deviation; approved means follow strictly"
+    },
+    "priority": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 6,
+      "description": "Implementation priority: 1=foundation, 2=structure, 3=interface, 4=business, 5=delivery, 6=operations"
+    },
+    "author": {
+      "type": "string",
+      "description": "Creator of the design document"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date",
+      "description": "Creation date in ISO 8601 format (YYYY-MM-DD)"
+    },
+    "modified_at": {
+      "type": "string",
+      "format": "date",
+      "description": "Last modification date in ISO 8601 format (YYYY-MM-DD)"
+    },
+    "modified_by": {
+      "type": "string",
+      "description": "Last person to modify the design document"
+    },
+    "depends_on": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "List of design document names this document depends on"
+    },
+    "design_issue": {
+      "type": "string",
+      "pattern": "^#\\d{3}$",
+      "description": "Reference to the design issue number (e.g. #035)"
+    },
+    "questionnaire": {
+      "type": "string",
+      "description": "Reference to the associated questionnaire file (e.g. openvox-mcp-response-helper)"
+    },
+    "mcp_tools_affected": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "List of MCP tool names affected by this design (e.g. validate_commit, check_file_access)"
+    },
+    "intent": {
+      "type": "string",
+      "minLength": 10,
+      "description": "Why this exists, what problem it solves, who benefits. Most valuable section for AI decision-making."
+    },
+    "constraints": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" },
+      "description": "Hard boundaries that must not be crossed"
+    },
+    "acceptance_criteria": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string" },
+      "description": "Testable statements defining done"
+    },
+    "examples": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["scenario", "expected"],
+        "properties": {
+          "scenario": { "type": "string", "description": "Description of the situation" },
+          "expected": { "type": "string", "description": "What should happen" },
+          "not": { "type": "string", "description": "What should NOT happen" }
+        }
+      },
+      "description": "Concrete examples of expected behaviour"
+    },
+    "anti_patterns": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "What NOT to do — common wrong approaches to avoid"
+    },
+    "preferences": {
+      "type": "object",
+      "properties": {
+        "language": { "type": "string" },
+        "patterns": { "type": "array", "items": { "type": "string" } },
+        "testing": { "type": "string" },
+        "gems": { "type": "array", "items": { "type": "string" } }
+      },
+      "additionalProperties": true,
+      "description": "Technical preferences (only when it matters)"
+    },
+    "assets": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["path", "type", "description"],
+        "properties": {
+          "path": { "type": "string", "description": "Relative path to asset file" },
+          "type": { "type": "string", "enum": ["mockup", "reference", "diagram"] },
+          "description": { "type": "string" }
+        }
+      },
+      "description": "Visual assets (images) AI can process directly"
+    }
+  }
+}

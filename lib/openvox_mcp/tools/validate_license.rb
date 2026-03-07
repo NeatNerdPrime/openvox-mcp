@@ -21,12 +21,13 @@ module OpenvoxMCP
         private
 
         def rejected_response(normalized)
-          ResponseHelper.error(
+          ResponseHelper.finding(
             'License is explicitly rejected',
             {
               spdx_id: normalized, allowed: false, status: 'rejected',
               reason: rejection_reason(normalized),
-              accepted_licenses: Policy::ACCEPTED_LICENSES
+              accepted_licenses: Policy::ACCEPTED_LICENSES,
+              remediation: 'Choose a GPL-3.0-compatible license from the allowlist'
             }
           )
         end
@@ -44,13 +45,14 @@ module OpenvoxMCP
         end
 
         def unknown_response(normalized)
-          ResponseHelper.error(
+          ResponseHelper.finding(
             'License is not on the allowlist',
             {
               spdx_id: normalized, allowed: false, status: 'unknown',
               note: 'This license may still be compatible — consult maintainers',
               accepted_licenses: Policy::ACCEPTED_LICENSES,
-              rejected_licenses: Policy::REJECTED_LICENSES
+              rejected_licenses: Policy::REJECTED_LICENSES,
+              remediation: "Consult maintainers or choose from: #{Policy::ACCEPTED_LICENSES.join(', ')}"
             }
           )
         end

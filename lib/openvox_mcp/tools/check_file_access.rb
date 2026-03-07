@@ -24,12 +24,13 @@ module OpenvoxMCP
         private
 
         def deny_list_response(path, operation)
-          ResponseHelper.error(
+          ResponseHelper.finding(
             'Access denied — file matches security deny-list',
             {
               path: path, operation: operation, allowed: false,
               reason: 'deny_list', category: DenyList.denial_category(path).to_s,
-              matching_patterns: DenyList.matching_patterns(path)
+              matching_patterns: DenyList.matching_patterns(path),
+              remediation: 'This file is on the security deny-list and cannot be accessed'
             }
           )
         end
@@ -52,17 +53,19 @@ module OpenvoxMCP
             {
               path: path, operation: operation, allowed: false,
               append_via_tool: true, tool: 'record_provenance',
-              protection_reason: reason
+              protection_reason: reason,
+              remediation: 'Use the record_provenance tool to append entries'
             }
           )
         end
 
         def protected_write_denied(path, operation, reason)
-          ResponseHelper.error(
+          ResponseHelper.finding(
             'Write access denied — file is protected',
             {
               path: path, operation: operation, allowed: false,
-              reason: 'protected_file', protection_reason: reason, read_allowed: true
+              reason: 'protected_file', protection_reason: reason, read_allowed: true,
+              remediation: 'This file is governance-protected. Modify it via a human-authored commit.'
             }
           )
         end

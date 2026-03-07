@@ -34,7 +34,7 @@ module OpenvoxMCP
 
           return if Trailers::AI_TRAILERS.key?(ai_role)
 
-          ResponseHelper.error(
+          ResponseHelper.finding(
             'Invalid AI role',
             { provided: ai_role, valid_roles: Trailers::AI_TRAILERS.keys }
           )
@@ -75,7 +75,7 @@ module OpenvoxMCP
           validation_errors = Provenance.validate_entry(entry.to_h)
           return if validation_errors.empty?
 
-          ResponseHelper.error(
+          ResponseHelper.finding(
             'Invalid provenance entry',
             { validation_errors: validation_errors }
           )
