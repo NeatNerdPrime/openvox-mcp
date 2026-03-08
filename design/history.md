@@ -1714,3 +1714,92 @@ Docker-in-Docker misconfiguration on the CI runner.
 | Questionnaires | 1 | `openvox-mcp-scaffolding.md` (PENDING → ANSWERED) |
 | Provenance | 1 | `.ai-provenance.yml` (Session 12 entry) |
 | History | 1 | `design/history.md` (Session 12 added) |
+
+---
+
+### Session 12b — CI Generation & Modules Design + Consistency Review (2026-03-08)
+
+**Session**: Claude Opus 4.6 design session
+**Branch**: `design-questionnaires`
+**Design Issues**: #037 (Generated CI Pipelines), Modules plugin design
+**Roadmap**: v0.4.0 (Integration & Deployment)
+
+#### Context
+
+User directive: "lets do all questionnaires first, then when everything is designed
+and checked for consistency, contradictions, friction, tension and harmony, then
+proceed to full autonomous implementation. Each implementation in its own branch."
+
+Two remaining questionnaires (CI1-CI4 and M1-M8) completed in this session,
+followed by a comprehensive cross-design consistency review.
+
+#### CI1-CI4: Generated CI Pipelines
+
+4 main questions + 6 sub-questions answered interactively. Full decisions
+documented in `design/decisions/ci-generation-CI1-CI4.md`.
+
+| ID | Decision | Key Choice |
+|----|----------|------------|
+| CI1 | Shared gem (openvox-ci-generator) | No CCCR reuse, templates bundled |
+| CI1b | Separate templates per platform | Shared matrix config |
+| CI2 | GitLab CI primary, GitHub Actions secondary | No puppet migration |
+| CI2b | No fork CI | Test locally, CI on merge |
+| CI3 | Ruby 3.2/3.3/3.4 + official Docker images | Full matrix with transport |
+| CI3c | Puppet 7 + 8 both in matrix | For puppet plugin |
+| CI4 | JSON Schema validation before generation | CCCR pattern reuse |
+
+#### M1-M8: Modules Plugin Design
+
+8 main questions + 24 sub-questions answered interactively. Full decisions
+documented in `design/decisions/modules-M1-M8.md`.
+
+| ID | Decision | Key Choice |
+|----|----------|------------|
+| M1 | All 8 tool categories | 13 tools total, stub Forge for Gorge alternative |
+| M2 | Tiered resources (REQUIRED/RECOMMENDED/OPTIONAL) | Auto-detect Puppet version |
+| M3 | Uniform standards, no legacy exceptions | No strict/lenient toggle |
+| M4 | Full testing support | Beaker (NOT Litmus), configurable coverage |
+| M5 | API with cache, multi-forge | Metadata-only queries, no downloads |
+| M6 | Report + diff patches | Flag license issues, dedicated checklist tool |
+| M7 | Full community integration | Onboarding, governance, transfer automation |
+| M8 | Comprehensive docs | Maturity model, real-world examples |
+
+Notable corrections from user:
+- **Beaker, not Litmus**: "litmus is not used, beaker is the acceptance testing
+  tool shipped with voxpupuli-acceptance, also part of voxbox"
+- **Stub Forge**: "the perforce puppetlabs forge will probably be superseded by
+  an upcoming openvoxproject forge alternative 'gorge'"
+- **AI makes coverage trivial**: "With AI tools this becomes relatively trivial"
+
+#### Cross-Design Consistency Review
+
+Comprehensive analysis across ALL design artifacts (SC1-SC8, CI1-CI4, M1-M8,
+K1-K6, H1-H8, R1a-R1d). Full report in
+`design/reviews/cross-design-consistency-review.md`.
+
+| Category | Count | Severity |
+|----------|-------|----------|
+| Contradictions | 3 | Must fix before implementation |
+| Friction points | 6 | Should address |
+| Tensions | 4 | Acceptable trade-offs |
+| Harmonies | 8 | Architectural strengths |
+| Gaps | 5 | Missing coverage |
+
+**Contradictions found**:
+- C1: Ruby version floor — gemspec says 3.1+, CI3a says 3.2+
+- C2: Litmus reference in existing code vs M4b Beaker decision
+- C3: key_source docs say `'env'` default vs implementation `'auto'`
+
+**Key harmonies**: Governance-first, plugin separation, tier-aware validation,
+safety-first migration, resource-driven templates, three-level responses,
+auto-suggest on failure, schema validation everywhere.
+
+#### Files Changed
+
+| Category | Files | Changes |
+|----------|-------|---------|
+| Decisions | 2 | `ci-generation-CI1-CI4.md`, `modules-M1-M8.md` (new) |
+| Reviews | 1 | `cross-design-consistency-review.md` (new) |
+| Questionnaires | 2 | CI generation (answered), modules (ANSWERED) |
+| Provenance | 1 | `.ai-provenance.yml` (Session 12b entry) |
+| History | 1 | `design/history.md` (Session 12b added) |

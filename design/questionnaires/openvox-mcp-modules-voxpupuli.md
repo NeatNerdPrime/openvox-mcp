@@ -1,6 +1,6 @@
 # openvox-mcp-modules-voxpupuli — Design Questionnaire
 
-**Status**: PENDING — awaiting design session
+**Status**: ANSWERED — design session completed 2026-03-08
 **Plugin Type**: Depth plugin for Voxpupuli module development
 **Inherits From**: openvox-mcp (core governance always loaded)
 
@@ -200,46 +200,46 @@ including module standards, testing workflows, and community contribution patter
 
 ---
 
-## Decision Summary Template
+## Decision Summary
 
-After completing the questionnaire, record decisions here:
+See `design/decisions/modules-M1-M8.md` for full rationale.
 
 | Question | Decision | Rationale |
 |----------|----------|-----------|
-| M1 | | |
-| M1a | | |
-| M1b | | |
-| M1c | | |
-| M2 | | |
-| M2a | | |
-| M2b | | |
-| M2c | | |
-| M3 | | |
-| M3a | | |
-| M3b | | |
-| M3c | | |
-| M4 | | |
-| M4a | | |
-| M4b | | |
-| M4c | | |
-| M5 | | |
-| M5a | | |
-| M5b | | |
-| M5c | | |
-| M6 | | |
-| M6a | | |
-| M6b | | |
-| M6c | | |
-| M7 | | |
-| M7a | | |
-| M7b | | |
-| M7c | | |
-| M8 | | |
-| M8a | | |
-| M8b | | |
-| M8c | | |
+| M1 | All 8 categories (13 tools) | Comprehensive module development support |
+| M1a | Yes — full transfer workflow | Puppet Labs → Voxpupuli transfers are common |
+| M1b | Warn + suggest fix (non-blocking) | Nudge toward modern patterns without frustrating |
+| M1c | Stub Forge — swappable for Gorge | Puppet Forge may be superseded by OpenVox Gorge |
+| M2 | Tiered resources (10 URIs) | REQUIRED/RECOMMENDED/OPTIONAL tagging |
+| M2a | Yes — tier-aware tags | Flexibility for experimental vs production modules |
+| M2b | Report + diff patches | No runnable migration scripts, developer reviews diffs |
+| M2c | Both auto-detect + manual override | Auto-detect from metadata.json requirements hash |
+| M3 | Uniform standards, no exceptions | Single standard for all modules |
+| M3a | No — same for new and migrated | Migrated modules are not second-class citizens |
+| M3b | Same standards for legacy | Warnings guide toward compliance over time |
+| M3c | No lenient mode | One standard, warnings provide flexibility |
+| M4 | Full testing support | rspec-puppet scaffolding + Beaker acceptance |
+| M4a | Yes — scaffold tests | Reduces blank-page syndrome |
+| M4b | Required — Beaker (NOT Litmus) | voxpupuli-acceptance, part of voxbox ecosystem |
+| M4c | Configurable per module | AI makes high coverage trivial, recommend maximum |
+| M5 | API with cache | Live API + local cache + offline fallback |
+| M5a | API with cache | Time-based TTL, prevents rate limiting |
+| M5b | Multi-forge | Query all configured Forges, merge results |
+| M5c | No downloads | Metadata-only queries sufficient |
+| M6 | Report + diff patches | Safe migration, human oversight |
+| M6a | Report + code suggestions | Consistent with M2b |
+| M6b | Flag + defer to scaffold_license | License changes too sensitive for automation |
+| M6c | Yes — migration_checklist tool | Project-specific ordered task list |
+| M7 | Full community integration | Onboarding, governance, transfer automation |
+| M7a | Yes — guided onboarding | Fork → setup → test → branch → PR workflow |
+| M7b | Embed summary + link | Voxpupuli peer governance model |
+| M7c | Yes — transfer_prep tool | Automate Voxpupuli transfer preparation |
+| M8 | Comprehensive docs | Real-world examples, maturity model |
+| M8a | Yes — real-world examples | From Voxpupuli modules (nfs, apache) |
+| M8b | Yes — maturity model | Alpha → beta → stable → mature with criteria |
+| M8c | Step-by-step with before/after | Migration guides with code examples |
 
 ---
 
 *Created: 2026-02-26*
-*Template version: 1.0*
+*Answered: 2026-03-08*
