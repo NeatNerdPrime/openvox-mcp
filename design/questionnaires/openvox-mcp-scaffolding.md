@@ -1,8 +1,8 @@
 # openvox-mcp Scaffolding — Design Questionnaire
 
-**Status**: PENDING — awaiting design session (priority bumped by audit)
-**Feature Type**: Core governance tool additions
-**Inherits From**: openvox-mcp (core governance always loaded)
+**Status**: ANSWERED — design session completed 2026-03-08
+**Feature Type**: Scaffolding plugin (separate from core)
+**Inherits From**: openvox-mcp (plugin, not core governance)
 **Design Issue**: #032 — Project Scaffolding Tooling for Policy Compliance
 **Triggered By**: puppet-openproject Tier 2 compliance session (2026-03-02)
 **Priority Bump**: Comprehensive audit (2026-03-04) confirmed this as P2-High

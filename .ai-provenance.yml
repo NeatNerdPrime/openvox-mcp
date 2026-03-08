@@ -355,3 +355,26 @@ entries:
         sources:
           - type: "design_session"
             reference: "Added cross-reference to packaging-guide.md"
+  - commit: "pending"
+    date: "2026-03-08"
+    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
+    ai_tool: "Claude Opus 4.6 (Anthropic)"
+    ai_role: "AI-Co-Author"
+    description: "Scaffolding design session SC1-SC8 — 8 questions + ~35 sub-questions answered, design issue #042 container CI fix"
+    files:
+      - path: "design/decisions/scaffolding-SC1-SC8.md"
+        sources:
+          - type: "design_session"
+            reference: "SC1-SC8 decisions — per-artifact tools, separate plugin, MCP resources, plugin-aware templates"
+      - path: "design/issues/042-container-build-ci-fix.md"
+        sources:
+          - type: "design_session"
+            reference: "Docker-in-Docker CI failure analysis — root cause, 3 fix options, verification checklist"
+      - path: "design/questionnaires/openvox-mcp-scaffolding.md"
+        sources:
+          - type: "design_session"
+            reference: "Status update — PENDING to ANSWERED"
+      - path: "design/history.md"
+        sources:
+          - type: "design_session"
+            reference: "Session 12 documentation"
