@@ -155,6 +155,41 @@ Every source file must include an SPDX header:
 4. Reviewer adds `Human-Reviewed-By` trailer
 5. Merge
 
+## Packaging
+
+The project builds self-contained `.deb` and `.rpm` packages with an embedded
+Ruby runtime. If you modify the build scripts, systemd unit, or runtime
+dependencies, verify the packages still build and pass integration tests.
+
+### Build and Verify
+
+```bash
+# Build core package
+bash packaging/build.sh --version 0.3.0
+
+# Inspect package contents and metadata
+dpkg-deb -I pkg/openvox-mcp_0.3.0_amd64.deb
+dpkg-deb -c pkg/openvox-mcp_0.3.0_amd64.deb | head -30
+
+# Build plugin package (requires core installed)
+bash packaging/build-plugin.sh --version 0.2.0 --core-version 0.3.0
+```
+
+### Integration Tests (Test Kitchen)
+
+Test Kitchen boots a VM, installs the packages, and runs InSpec assertions:
+
+```bash
+KITCHEN_YAML=packaging/kitchen.yml bundle exec kitchen test debian-12
+```
+
+Tests verify: package installs, embedded Ruby works, systemd unit enables,
+service starts and returns 401, wrapper scripts are in PATH, directory
+ownership is correct.
+
+See [docs/packaging-guide.md](docs/packaging-guide.md) for the full build,
+test, and verification workflow.
+
 ## Governance
 
 - Minor changes: maintainer-driven

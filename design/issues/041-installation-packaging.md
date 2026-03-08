@@ -1,7 +1,7 @@
 # Design Issue #041: Installation & Packaging Strategy
 
 **SPDX-License-Identifier**: GPL-3.0-only
-**Status**: Open
+**Status**: Implemented (fpm)
 **Priority**: Medium
 **Version**: v0.5.0 (Deployment & Packaging)
 **Related**: #040 (Deployment & Transport Modes)
@@ -19,94 +19,129 @@ methods are needed to serve different audiences:
 | Docker / Podman | Container users | Yes — in image |
 | System package | Everyone else | Yes — embedded |
 
-## Current State (v0.3.0)
+## Current State (v0.5.0)
 
 - **From source**: Works. Documented in `docs/install-from-source.md`.
-- **Gem install**: Works (after commit). Documented in `docs/install-gem.md`.
+- **Gem install**: Works. Documented in `docs/install-gem.md`.
 - **Docker**: Works. Dockerfile updated for v0.3.0. Documented in `docs/install-docker.md`.
-- **System package**: Not implemented. Placeholder at `docs/install-package.md`.
+- **System package**: Implemented via fpm. Documented in `docs/install-package.md`.
 
-## Design Decisions Needed (for v0.5.0)
+## Decisions Made
 
-### P1: Packaging Tool Selection
+### P1: Packaging Tool — fpm
 
-Options:
-- **Omnibus** (Chef/Puppet pattern): Mature, handles embedded Ruby + vendored
-  gems. Used by Puppet for AIO packages. Heavy but battle-tested.
-- **fpm** (Effing Package Management): Simpler, creates .deb/.rpm from
-  directories. Would require separate Ruby compilation step.
-- **Nix**: Reproducible builds, but requires Nix on the build system.
-  Less familiar to most contributors.
+**Decision**: fpm (Effing Package Management) v1.17.0
+
+**Rationale**: Omnibus is battle-tested but heavyweight — it pulls in Chef,
+requires a dedicated build cookbook, and has a steep learning curve. For a
+project with a single Ruby app + one plugin gem, fpm provides the right level
+of abstraction. The build script compiles Ruby via ruby-build, vendors gems,
+and calls fpm to produce a .deb or .rpm.
+
+**Trade-off accepted**: fpm requires us to manage the Ruby compilation step
+ourselves (Omnibus automates it). This is a ~30-line bash section that calls
+ruby-build. Acceptable given the simplicity gain elsewhere.
 
 ### P2: Installation Layout
 
-Proposed (following Puppet AIO convention):
-
 ```
 /opt/openvox-mcp/
-├── embedded/
-│   ├── bin/ruby              # Vendored Ruby binary
-│   ├── lib/                  # Ruby stdlib + gems
-│   └── ssl/                  # CA certificates
-├── bin/
-│   ├── openvox-mcp-server    # Wrapper script (sets GEM_HOME, invokes embedded Ruby)
+├── ruby/                         # Embedded Ruby 3.3.10
+│   ├── bin/ruby
+│   └── lib/ruby/3.3.0/
+├── app/                          # Application code
+│   ├── lib/openvox_mcp/
+│   ├── bin/openvox-mcp-server
+│   └── bin/openvox-mcp-stdio
+├── vendor/ruby/3.3.0/            # GEM_HOME — all runtime gems
+├── bin/                          # Wrapper scripts (set env + exec)
+│   ├── openvox-mcp-server
 │   └── openvox-mcp-stdio
-├── lib/                      # Application code
-├── conf/                     # Policy configuration
 └── var/
-    └── tmp/                  # PID file, runtime state
+    ├── tmp/                      # PID files
+    └── keys/                     # Keyfile directory
+
+/etc/openvox-mcp/
+└── openvox-mcp.yml               # Configuration (dpkg conffile)
+
+/etc/systemd/system/
+└── openvox-mcp.service           # systemd unit (dpkg conffile)
+
+/usr/local/bin/
+├── openvox-mcp-server → /opt/openvox-mcp/bin/
+└── openvox-mcp-stdio  → /opt/openvox-mcp/bin/
 ```
+
+**Difference from initial proposal**: `embedded/` directory renamed to `ruby/`
+for clarity. Separate `app/` directory for application code so the wrapper
+scripts can set `WorkingDirectory` correctly.
 
 ### P3: System User Management
 
-The postinst script should:
-- Create `openvox-mcp` user if not exists
-- Create `openvox-mcp` group if not exists
-- Set ownership on `/opt/openvox-mcp/var/`
-- Install and enable systemd unit
-
-The postrm script should:
-- NOT remove the user (data preservation)
-- Remove the systemd unit on purge
+- `preinst`: Creates `openvox-mcp` system user and group
+- `postinst`: Sets ownership on `/opt/openvox-mcp/var/`, enables systemd unit
+- `prerm`: Stops service
+- `postrm` (purge only): Disables service, removes runtime state
+- **User is NOT removed on purge** — preserves data ownership
 
 ### P4: Target Distributions
 
 Initial targets:
-- Debian 12 (bookworm)
+- Debian 12 (bookworm) — primary
+- Debian 13 (trixie) — tested
+
+Planned:
 - Ubuntu 24.04 LTS (noble)
-- RHEL 9 / Rocky 9 / AlmaLinux 9
+- RHEL 9 / Rocky 9 / AlmaLinux 9 (via `--type rpm`)
 
-Deferred:
-- SUSE
-- Arch Linux
-- macOS (Homebrew)
+### P5: Plugin Package Architecture
 
-### P5: Container Image Distribution
-
-Pre-built images should be published to:
-- GHCR (`ghcr.io/openvoxproject/openvox-mcp`)
-- Docker Hub (optional, for discoverability)
+The `openvox-mcp-puppet` plugin is built as a separate package that depends on
+the core `openvox-mcp` package. It installs the plugin gem into the core
+package's `vendor/ruby/3.3.0/` directory, where the plugin loader
+(`Gem::Specification` discovery) finds it.
 
 ### P6: Ruby Version Policy
 
-The embedded Ruby version should:
-- Match the project's minimum Ruby requirement (currently >= 3.3.10)
-- Be updated on a quarterly cadence or on security advisories
-- Be independent of the host's system Ruby
+- Embedded Ruby 3.3.10 (latest 3.3.x patch)
+- Built from source via `ruby-build`
+- Stripped of docs, `.o` files, and debug symbols (~50% size reduction)
+- Independent of system Ruby
 
-## Reference: nncc Packaging Model
+## Build Configuration
 
-The nncc project (`~/git/Neatnerds/NNCO/nncc/`) can serve as a reference for
-packaging patterns. Evaluate its approach before implementing.
+All fpm flags are configurable via environment variables in
+`packaging/config.sh`. Users can override any value:
 
-## Implementation Dependencies
+```bash
+PKG_VENDOR="Vox Pupuli" bash packaging/build.sh
+```
 
-- v0.3.0 features must be stable and committed
-- CI pipeline must build cleanly on all target platforms
-- Gem specification must correctly include all files
-- Dockerfile must produce working images
+Or create `packaging/config.local.sh` (gitignored) for persistent overrides.
 
-## Questionnaire
+## Verification
 
-A separate questionnaire (P1-P6) should be created before implementation to
-formalize the packaging decisions with the project lead.
+Test Kitchen with InSpec tests verifies:
+- Package installs cleanly
+- Embedded Ruby works
+- Wrapper scripts are in PATH
+- systemd unit is enabled
+- Service starts and returns 401 (no key configured)
+- Plugin package installs and is discoverable
+
+## Build Dependencies (not in package)
+
+The build host needs: `gcc`, `make`, `libssl-dev`, `zlib1g-dev`, `libyaml-dev`,
+`libffi-dev`, `libreadline-dev`, `ruby-build`, `fpm`.
+
+## Runtime Dependencies (in package metadata)
+
+`libc6`, `libssl3`, `zlib1g`, `libyaml-0-2`.
+
+## Reference
+
+- Build script: `packaging/build.sh`
+- Plugin build: `packaging/build-plugin.sh`
+- Configuration: `packaging/config.sh`
+- Test Kitchen: `packaging/kitchen.yml`
+- Install docs: `docs/install-package.md`

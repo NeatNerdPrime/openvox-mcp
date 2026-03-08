@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+#
+# Test Kitchen configuration for package verification
+#
+# Usage:
+#   KITCHEN_YAML=packaging/kitchen.yml bundle exec kitchen test debian-12
+#   KITCHEN_YAML=packaging/kitchen.yml bundle exec kitchen converge debian-13
+#   KITCHEN_YAML=packaging/kitchen.yml bundle exec kitchen verify debian-12
+
+driver:
+  name: vagrant
+  provider: libvirt
+
+provisioner:
+  name: shell
+  script: packaging/test/provision.sh
+
+transport:
+  name: ssh
+
+platforms:
+  - name: debian-12
+    driver:
+      box: debian/bookworm64
+  - name: debian-13
+    driver:
+      box: debian/trixie64
+
+suites:
+  - name: default
+    verifier:
+      name: inspec
+      inspec_tests:
+        - packaging/test/integration/default

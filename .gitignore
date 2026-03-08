@@ -45,3 +45,8 @@ openvox-mcp-keys.yml
 
 # Claude Code local settings (user-specific paths and permissions)
 .claude/settings.local.json
+
+# Packaging
+packaging/config.local.sh
+pkg/
+.kitchen/
