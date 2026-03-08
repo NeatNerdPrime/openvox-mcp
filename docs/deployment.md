@@ -91,9 +91,10 @@ ruby -e 'puts RbConfig.ruby'
 sudo -u openvox-mcp bash -c 'cd /opt/openvox-mcp && bundle install --deployment'
 ```
 
-> **Note**: The project does not ship an embedded Ruby. A future version (v0.5.0)
-> will provide container images that bundle Ruby. For now, a system-wide Ruby
-> installation is required. See the roadmap for packaging plans.
+> **Note**: If you want to skip manual Ruby setup, install the system package
+> instead — it ships an embedded Ruby 3.3.10 with all gems vendored. See
+> [install-package.md](install-package.md). The steps below are for
+> source-based HTTP deployments where you manage Ruby yourself.
 
 ### Step 4: Generate the First API Key
 

@@ -1,0 +1,38 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+#
+# OpenVox MCP Server Configuration
+# Installed to /etc/openvox-mcp/openvox-mcp.yml
+#
+# This file is marked as a conffile — dpkg will preserve your edits
+# on package upgrade.
+
+server:
+  port: 9393
+  host: 127.0.0.1
+
+http:
+  authentication:
+    type: api_key
+    key_source: auto
+    keyfile_path: /opt/openvox-mcp/var/keys/openvox-mcp-keys.yml
+
+  tls:
+    enabled: false
+    # cert_path: /etc/openvox-mcp/tls/cert.pem
+    # key_path: /etc/openvox-mcp/tls/key.pem
+
+  origin:
+    allowed:
+      - "http://localhost:*"
+      - "http://127.0.0.1:*"
+
+  rate_limiting:
+    enabled: true
+    # unauthenticated_rpm: 60
+    # authenticated_rpm: 300
+
+  security_logging:
+    level: failures
+    # output: json
+    # syslog: false

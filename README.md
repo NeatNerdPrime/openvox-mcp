@@ -107,7 +107,7 @@ Choose the method that fits your environment:
 | [From source](docs/install-from-source.md) | Yes (user-managed) | Medium | Developers, contributors |
 | [Gem install](docs/install-gem.md) | Yes (user-managed) | Medium | Power users, gem dependencies |
 | [Docker / Podman](docs/install-docker.md) | No (in image) | Low | Quick setup, containers |
-| [System package](docs/install-package.md) | No (embedded) | Lowest | Not yet available (v0.5.0) |
+| [System package](docs/install-package.md) | No (embedded) | Lowest | Production servers |
 
 ## Quick Start (From Source)
 
@@ -348,7 +348,8 @@ This project implements a comprehensive AI governance framework. See `AI_POLICY.
 | [docs/install-from-source.md](docs/install-from-source.md) | Install from source (developers) |
 | [docs/install-gem.md](docs/install-gem.md) | Install via gem (power users) |
 | [docs/install-docker.md](docs/install-docker.md) | Install via Docker/Podman (containers) |
-| [docs/install-package.md](docs/install-package.md) | Install via system package (planned v0.5.0) |
+| [docs/install-package.md](docs/install-package.md) | Install via system package (.deb/.rpm) |
+| [docs/packaging-guide.md](docs/packaging-guide.md) | Build, test & verify packages from source |
 | [docs/deployment.md](docs/deployment.md) | Deployment guide (systemd, user setup, TLS) |
 | [docs/plugins.md](docs/plugins.md) | Plugin usage, MCP client configuration, and development |
 | [docs/commit-trailers.md](docs/commit-trailers.md) | Commit trailer reference and templates |

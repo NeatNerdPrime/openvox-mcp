@@ -1521,3 +1521,144 @@ $ bundle exec rubocop
 $ bundle exec reek --config .reek.yml lib
 0 total warnings
 ```
+
+---
+
+## Session 11 — System Package Build with fpm (2026-03-08)
+
+**Session**: Claude Opus 4.6 implementation session
+**Branch**: `multi-key-authentication` (extended)
+**Design Issue**: #041 (Installation & Packaging)
+**Roadmap**: v0.5.0 (Deployment & Packaging)
+
+### Context
+
+HTTP transport (v0.3.0) requires end users to manually install Ruby 3.3+,
+manage gem dependencies, configure GEM_HOME/GEM_PATH, and find the correct
+Ruby binary path for systemd. This friction makes HTTP deployment impractical
+for most users. Docker works but is not suitable for all environments.
+
+### Decision: fpm over Omnibus
+
+**fpm** (Effing Package Management) v1.17.0 selected over Omnibus:
+- Omnibus is battle-tested but heavyweight (Chef dependency, build cookbooks)
+- fpm provides the right level of abstraction for a single Ruby app + one plugin
+- Ruby compilation delegated to `ruby-build` (~30 lines of bash)
+- Trade-off: manual Ruby compilation step vs. Omnibus automation
+
+### Implementation
+
+#### 1. Build Infrastructure
+
+Created `packaging/` directory with configurable build scripts:
+
+| File | Purpose |
+|------|---------|
+| `packaging/config.sh` | All fpm flags as overridable variables |
+| `packaging/build.sh` | Core package build orchestration |
+| `packaging/build-plugin.sh` | Plugin package build |
+| `packaging/wrappers/openvox-mcp-server` | Embedded Ruby wrapper (HTTP) |
+| `packaging/wrappers/openvox-mcp-stdio` | Embedded Ruby wrapper (stdio) |
+| `packaging/scripts/preinst.sh` | Create system user/group |
+| `packaging/scripts/postinst.sh` | Enable systemd, set permissions |
+| `packaging/scripts/prerm.sh` | Stop service |
+| `packaging/scripts/postrm.sh` | Clean up on purge |
+
+All variables overridable: `PKG_VENDOR="Vox Pupuli" bash packaging/build.sh`
+
+#### 2. Installation Layout
+
+```
+/opt/openvox-mcp/
+├── ruby/           # Embedded Ruby 3.3.10 (stripped)
+├── app/            # Application code (lib/, bin/, conf/)
+├── vendor/         # GEM_HOME — runtime gems with native extensions
+├── bin/            # Wrapper scripts → /usr/local/bin/ symlinks
+└── var/            # PID files, keyfile directory
+
+/etc/openvox-mcp/openvox-mcp.yml    # Configuration (dpkg conffile)
+/etc/systemd/system/openvox-mcp.service  # systemd unit
+```
+
+#### 3. systemd Unit Update
+
+Updated `dist/openvox-mcp.service` to use embedded Ruby wrapper instead of
+requiring a system Ruby path. `ExecStart` now points to
+`/opt/openvox-mcp/bin/openvox-mcp-server` which sets environment and execs.
+
+#### 4. Default Configuration
+
+Created `dist/openvox-mcp.yml.default` with production defaults:
+- Localhost-only binding (127.0.0.1:9393)
+- API key authentication with auto key source detection
+- Rate limiting enabled
+- TLS disabled (user configures)
+- Security logging for failures
+
+#### 5. Plugin Package
+
+`openvox-mcp-puppet` built as separate .deb depending on core package.
+Installs plugin gem into `vendor/ruby/3.3.0/` where `Gem::Specification`
+discovery finds it.
+
+#### 6. Test Kitchen Verification
+
+InSpec tests via Test Kitchen + Vagrant/libvirt:
+- Package installs cleanly
+- Embedded Ruby 3.3.x works
+- Wrapper scripts in PATH
+- systemd unit enabled
+- Service starts, returns 401 (no key)
+- Plugin package installs
+
+### Files Changed (14 new, 7 modified)
+
+**New**: `packaging/config.sh`, `packaging/build.sh`,
+`packaging/build-plugin.sh`, `packaging/wrappers/openvox-mcp-{server,stdio}`,
+`packaging/scripts/{preinst,postinst,prerm,postrm}.sh`,
+`dist/openvox-mcp.yml.default`, `packaging/kitchen.yml`,
+`packaging/test/provision.sh`,
+`packaging/test/integration/default/package_test.rb`
+
+**Modified**: `dist/openvox-mcp.service`, `.gitignore`, `CHANGELOG.md`,
+`.ai-provenance.yml`, `design/issues/041-installation-packaging.md`,
+`design/history.md`, `docs/install-package.md`, `Gemfile`
+
+---
+
+### Session 11b — Packaging Documentation (2026-03-08)
+
+**Continuation of Session 11** — documentation pass for end-user audience.
+
+#### New Documentation
+
+**`docs/packaging-guide.md`** — comprehensive guide covering the full
+build → test → verify workflow:
+
+| Section | Content |
+|---------|---------|
+| Prerequisites | Build host packages (Debian/RHEL), ruby-build, fpm, source checkouts |
+| Building core package | Quick build, CLI options, step-by-step build process, expected output |
+| Building plugin package | Prerequisites (core installed), quick build, CLI options |
+| Verifying packages | `dpkg-deb` inspection, verification checklist (10 checks), quick script |
+| Testing with Test Kitchen | Prerequisites (Vagrant, libvirt, boxes), build-first workflow, running tests, test platform matrix, what tests verify (14 InSpec checks), troubleshooting |
+| Customizing the build | Environment variables, persistent overrides (`config.local.sh`), full variable reference table |
+| RPM builds | `--type rpm`, verification with `rpm -qlp`, note on rpm tools |
+| Troubleshooting | ruby-build, fpm, compilation errors, package size, plugin Ruby path |
+| Release workflow | 8-step process from test to upload |
+
+#### Updated Documentation
+
+| File | Change |
+|------|--------|
+| `README.md` | Installation table: package method now "Production servers" (was "Not yet available"). Added `packaging-guide.md` to documentation table. |
+| `docs/deployment.md` | Replaced "does not ship embedded Ruby" note with pointer to install-package.md. |
+| `CONTRIBUTING.md` | Added "Packaging" section with build/verify commands and Test Kitchen usage. |
+| `docs/install-package.md` | Added cross-reference to packaging-guide.md from "Building from Source" section. |
+
+#### Files Changed (1 new, 5 modified)
+
+**New**: `docs/packaging-guide.md`
+
+**Modified**: `README.md`, `docs/deployment.md`, `CONTRIBUTING.md`,
+`docs/install-package.md`, `design/history.md`, `.ai-provenance.yml`

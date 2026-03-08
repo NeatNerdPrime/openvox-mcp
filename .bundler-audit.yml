@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+#
+# Bundler Audit ignore list
+#
+# CVE-2026-25765: SSRF in faraday 1.3.1 build_exclusive_url.
+#   faraday is a transitive dependency of license_finder (dev-only gem).
+#   Not present in production bundle. Will be resolved when license_finder
+#   updates its dependency. Reviewed 2026-03-08, review again by 2026-06-08.
+
+ignore:
+  - CVE-2026-25765

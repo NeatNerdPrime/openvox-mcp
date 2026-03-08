@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **System package build** (#041): fpm-based packaging for `.deb` (and `.rpm`) with embedded Ruby 3.3.10.
+  - **`packaging/build.sh`**: Orchestrates core package build — compiles Ruby from source, vendors runtime gems, stages app code, wrapper scripts, systemd unit, and configuration. All flags overridable via environment or `packaging/config.local.sh`.
+  - **`packaging/build-plugin.sh`**: Builds the `openvox-mcp-puppet` plugin package. Installs plugin gem into the core package's vendor directory. Depends on `openvox-mcp (>= 0.3.0)`.
+  - **Wrapper scripts**: `/opt/openvox-mcp/bin/openvox-mcp-{server,stdio}` set `GEM_HOME`, `GEM_PATH`, `PATH` and exec the embedded Ruby. Symlinked from `/usr/local/bin/`.
+  - **Package scripts**: `preinst` creates system user/group, `postinst` enables systemd service, `prerm` stops service, `postrm` cleans up on purge.
+  - **Default configuration**: `/etc/openvox-mcp/openvox-mcp.yml` (dpkg conffile) with auth, TLS, rate limiting, and origin validation defaults.
+  - **Test Kitchen verification**: InSpec tests for package installation, embedded Ruby, systemd service, user creation, and HTTP smoke test. Vagrant/libvirt with Debian 12 and 13 platforms.
+
+### Changed
+
+- **systemd unit** updated to use embedded Ruby wrapper script at `/opt/openvox-mcp/bin/openvox-mcp-server` instead of requiring a system Ruby path. `WorkingDirectory` set to `/opt/openvox-mcp/app`.
+
 ## [0.3.0] - 2026-03-08
 
 ### Added

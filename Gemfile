@@ -37,4 +37,9 @@ group :development, :test do
 
   # Git hooks
   gem 'overcommit', '~> 0.64'
+
+  # Integration testing (packaging verification)
+  gem 'kitchen-inspec', '~> 2.6'
+  gem 'kitchen-vagrant', '~> 2.1'
+  gem 'test-kitchen', '~> 3.7'
 end

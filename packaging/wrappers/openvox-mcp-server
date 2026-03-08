@@ -1,0 +1,23 @@
+#!/bin/bash
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+#
+# Wrapper script for openvox-mcp-server (HTTP transport)
+# Installed to /opt/openvox-mcp/bin/openvox-mcp-server
+# Sets up the embedded Ruby environment and execs the real entry point.
+
+set -euo pipefail
+
+OPENVOX_MCP_ROOT=/opt/openvox-mcp
+
+export GEM_HOME="$OPENVOX_MCP_ROOT/vendor/ruby/3.3.0"
+export GEM_PATH="$GEM_HOME"
+export PATH="$OPENVOX_MCP_ROOT/ruby/bin:$PATH"
+
+# Load user configuration if present
+if [[ -f /etc/openvox-mcp/openvox-mcp.yml ]]; then
+  export OPENVOX_MCP_CONFIG=/etc/openvox-mcp/openvox-mcp.yml
+fi
+
+exec "$OPENVOX_MCP_ROOT/ruby/bin/ruby" \
+  "$OPENVOX_MCP_ROOT/app/bin/openvox-mcp-server" "$@"
