@@ -1662,3 +1662,55 @@ build → test → verify workflow:
 
 **Modified**: `README.md`, `docs/deployment.md`, `CONTRIBUTING.md`,
 `docs/install-package.md`, `design/history.md`, `.ai-provenance.yml`
+
+---
+
+### Session 12 — Scaffolding Design (SC1-SC8) (2026-03-08)
+
+**Session**: Claude Opus 4.6 design session
+**Branch**: `scaffolding-design`
+**Design Issue**: #032 — Project Scaffolding Tooling for Policy Compliance
+**Roadmap**: v0.2.0 (UX & Governance Reform)
+
+#### Context
+
+The comprehensive audit (Session 5) identified scaffolding as P2-High priority.
+The puppet-openproject Tier 2 compliance session (#034) showed ~60% efficiency
+with ~40 lost tool calls due to cascading failures and missing scaffolding tools.
+The MCP was described as a "gatekeeping system, not an enabling system."
+
+#### Questionnaire: SC1-SC8
+
+8 main questions + ~35 sub-questions answered interactively.
+Full decisions documented in `design/decisions/scaffolding-SC1-SC8.md`.
+
+#### Key Architectural Decisions
+
+1. **Per-artifact tools** (SC1=B): 10-12 focused tools, each does one thing.
+   Least patronising approach — AI clients work best with focused tools.
+2. **Separate plugin** (SC1a): Scaffolding is NOT core governance. Opt-in.
+3. **MCP resources** (SC7): Templates served via `openvox://templates/*`.
+   Discoverable through MCP protocol.
+4. **Plugin-aware templates** (SC3d + SC7b): Plugins register template
+   fragments. CONTRIBUTING.md adapts to project stack.
+5. **Cascading AI_POLICY.md** (SC2e): Deterministic → template → manual.
+6. **Auto-suggest on validation failure** (SC8c): Transforms MCP from
+   gatekeeping to enabling system.
+7. **Init-project prompt** (SC8b): `openvox://prompts/init-project` guides
+   full compliance onboarding.
+
+#### Design Issue #042
+
+Created `design/issues/042-container-build-ci-fix.md` — release blocker.
+`build:container` has failed on every main branch pipeline due to
+Docker-in-Docker misconfiguration on the CI runner.
+
+#### Files Changed
+
+| Category | Files | Changes |
+|----------|-------|---------|
+| Decisions | 1 | `design/decisions/scaffolding-SC1-SC8.md` (new) |
+| Design issues | 1 | `design/issues/042-container-build-ci-fix.md` (new) |
+| Questionnaires | 1 | `openvox-mcp-scaffolding.md` (PENDING → ANSWERED) |
+| Provenance | 1 | `.ai-provenance.yml` (Session 12 entry) |
+| History | 1 | `design/history.md` (Session 12 added) |
