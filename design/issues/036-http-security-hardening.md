@@ -3,7 +3,7 @@
 **Labels**: security, transport, mcp-protocol, roadmap
 **Priority**: Critical
 **Area**: HTTP transport, server configuration, middleware
-**Status**: Open — questionnaire pending (H1-H8)
+**Status**: Design complete — questionnaire answered (H1-H8), implementation pending
 **Reported By**: Comprehensive audit session (2026-03-04)
 **Date**: 2026-03-04
 **Questionnaire**: `design/questionnaires/openvox-mcp-http-security.yml`
@@ -73,44 +73,77 @@ rate_limiting: {
 
 ## Implementation Scope
 
-### New middleware modules (3-5 files)
+### New middleware modules (6 files)
 
 | Module | Purpose | Finding |
 |--------|---------|---------|
-| `AuthenticationMiddleware` | API key / Bearer token validation | S1 |
+| `AuthenticationMiddleware` | API key / Bearer token / mTLS / OAuth 2.1 | S1 |
 | `OriginValidationMiddleware` | Origin header allowlist check | S2 |
-| `RateLimitMiddleware` | Request rate limiting | S5 |
+| `RateLimitMiddleware` | Request rate limiting (token bucket) | S5 |
 | `RequestSizeMiddleware` | Body size limit enforcement | S6 |
 | `CorsMiddleware` | CORS header handling | S7 |
+| `ContentTypeMiddleware` | JSON Content-Type enforcement for MCP endpoints | S6 |
 
-### Configuration schema changes
+### New MCP tool
+
+| Tool | Purpose |
+|------|---------|
+| `generate_api_key` | Self-service API key generation for HTTP auth |
+
+### New dependency
+
+| Gem | Version | Purpose |
+|-----|---------|---------|
+| `semantic_logger` | ~> 4.17 | Logging: colorized terminal + structured JSON + syslog |
+
+### Configuration schema (final design)
 
 ```yaml
 # .openvox-mcp.yml additions
 http:
   authentication:
-    type: api_key          # api_key | mtls | none
+    type: api_key          # api_key | mtls | oauth2 | none
     key_source: env        # env | config | vault
     env_var: OPENVOX_MCP_API_KEY
+    per_client: false
+    clients: {}            # named client keys for per-client mode
   tls:
     enabled: false
-    cert_path: /etc/openvox-mcp/tls/cert.pem
-    key_path: /etc/openvox-mcp/tls/key.pem
+    cert_path: null
+    key_path: null
+    mtls:
+      enabled: false
+      ca_cert_path: null
   origin:
     allowlist:
       - "http://localhost:*"
       - "http://127.0.0.1:*"
+    strict_mode: false     # when true, require Origin on all requests
+    suppress_default_warning: false
   rate_limiting:
     enabled: true
-    max_requests_per_minute: 60
+    implementation: builtin  # builtin | rack_attack | proxy
+    unauthenticated_rpm: 60
+    authenticated_rpm: 300
+    per_ip: true
+    per_key: true
+    per_session: true
   max_request_size: 1048576  # 1 MB
+  content_type_enforcement: true
   cors:
     enabled: false
     origins: []
+    max_age: 3600
   security_logging:
     enabled: true
-    format: json
-    output: stderr
+    level: failures       # failures | all | audit
+    format: color         # color | json | text
+    output: stderr        # stderr | stdout | file | syslog
+    file_path: null
+    syslog:
+      enabled: false
+      host: null
+      port: 514
 ```
 
 ### Server entry point changes
@@ -126,14 +159,40 @@ end
 
 | Component | Files | Effort |
 |-----------|-------|--------|
-| Middleware modules | 5 | Large |
+| Middleware modules | 6 | Large |
 | Configuration schema | 2 | Medium |
 | Server integration | 2 | Medium |
-| Security logging | 2 | Medium |
+| Security logging (Semantic Logger) | 3 | Medium |
 | Host binding safety | 1 | Small |
-| Tests | 5-8 | Large |
-| Documentation | 3-4 | Medium |
-| **Total** | **~25 files** | **2-3 weeks** |
+| generate_api_key tool | 2 | Small |
+| Tests | 8-12 | Large |
+| Documentation | 4-5 | Medium |
+| **Total** | **~30 files** | **2-3 weeks** |
+
+## Design Decisions (H1-H8 Summary)
+
+| ID | Topic | Decision |
+|----|-------|---------|
+| H1 | Auth | Configurable: API key (default), mTLS, OAuth 2.1, none. New `generate_api_key` tool |
+| H1a | Storage | vault > env > config priority chain |
+| H1b | Keys | Both shared and per-client, configurable |
+| H1c | Rotation | Deferred; roadmap manual overlap + vault auto |
+| H2 | TLS | Built-in Puma TLS default, reverse proxy optional |
+| H2a | Certs | All three documented (self-signed, Puppet CA, ACME) |
+| H2b | Config | Both config file and CLI flags (CLI overrides) |
+| H2c | mTLS | Additional to API keys (both required when enabled) |
+| H3 | Origin | Rack middleware v0.3.0; upstream SDK deferred v1.0.0 |
+| H3a | Allowlist | Localhost default + one-time warning; configurable |
+| H3b | No Origin | Allow when absent, validate when present; configurable |
+| H4 | Rate limit | Custom Rack middleware default; Rack::Attack + proxy configurable |
+| H4a | Dimensions | Per-IP + per-key + per-session, configurable |
+| H4b | Thresholds | Tiered: 60/min unauth, 300/min auth; configurable |
+| H5 | Size | Both Rack middleware + Puma (defense in depth) |
+| H5a | Max | 1 MB default, configurable |
+| H5b | Content-Type | JSON for MCP, any for health check |
+| H6 | CORS | No CORS default, configurable allowlist |
+| H7 | Logging | Semantic Logger gem; configurable per-event-type; Vector.dev documented |
+| H8 | Binding | `--allow-remote` required; without auth rejected by default |
 
 ## Dependencies
 
@@ -143,13 +202,19 @@ end
 
 ## Upstream Considerations
 
-- **S2 (Origin validation)**: Consider contributing to MCP Ruby SDK
-  (`lib/mcp/server/transports/streamable_http_transport.rb`). Current SDK
-  has no Origin validation. Rack middleware in openvox-mcp is the immediate
-  fix; upstream PR is the long-term solution.
-- **S8 (Session binding)**: SDK generates UUIDs for session IDs with no
-  binding to client identity. This is an SDK-level concern. Document as
-  a known limitation; contribute binding mechanism upstream.
+- **S2 (Origin validation)**: The MCP Ruby SDK v0.7.1 has no Origin
+  validation in `StreamableHTTPTransport.handle_request`. The SDK only
+  validates Accept and Content-Type headers. Rack middleware in
+  openvox-mcp is the immediate fix for v0.3.0. Upstream PR to the SDK
+  deferred to v1.0.0 — document the contribution scope, approach, and
+  rationale as a separate design issue. The contribution should add
+  Origin validation to `handle_post` and `handle_get` in the SDK's
+  `streamable_http_transport.rb`, with a configurable allowlist passed
+  to the transport constructor.
+- **S8 (Session binding)**: SDK generates UUIDs for session IDs via
+  `SecureRandom.uuid` with no binding to client identity. Sessions are
+  stored in a simple `@sessions` hash. This is an SDK-level concern.
+  Document as a known limitation; contribute binding mechanism upstream.
 
 ## Roadmap Placement
 

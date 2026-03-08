@@ -10,6 +10,7 @@ require_relative 'tools/get_tier'
 require_relative 'tools/format_trailer'
 require_relative 'tools/validate_license'
 require_relative 'tools/record_provenance'
+require_relative 'tools/generate_api_key'
 
 module OpenvoxMCP
   # Tool implementations for the governance layer.

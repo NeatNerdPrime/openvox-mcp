@@ -16,6 +16,7 @@ paths = [
     '''\.gitignore$''',
     '''spec/.*\.rb$''',
     '''doc/.*\.md$''',
+    '''docs/.*\.md$''',
     '''gitleaks-report\.json$''',
     '''spec/examples\.txt$''',
     # Build artifacts
@@ -82,7 +83,14 @@ regexes = [
     '''ENV\.fetch\(''',
     '''ENV\[''',
     '''(?i)(example|placeholder|changeme|your[_-]?|xxx|TODO|FIXME)''',
-    '''\{\s*type:'''
+    '''\{\s*type:''',
+    # Code patterns: method calls and parameter names, not secrets
+    '''extract_bearer_token\(''',
+    '''hmac_secret:\s*\w+''',
+    # Banner/label patterns in string interpolation
+    '''Auth:\s+#\{''',
+    # Dockerfile/docs placeholder patterns with ovmcp_ prefix and ellipsis
+    '''OPENVOX_MCP_API_KEY=ovmcp_\.\.\.'''
 ]
 
 [[rules]]
@@ -96,7 +104,9 @@ regexTarget = "line"
 regexes = [
     '''(?i)(example|placeholder|changeme|your[_-]?|xxx|TODO|FIXME)''',
     '''spec/.*_spec\.rb''',
-    '''ENV\.fetch\('''
+    '''ENV\.fetch\(''',
+    # Code patterns: parameter names passed to methods, not secrets
+    '''hmac_secret:\s*\w+'''
 ]
 paths = [
     '''\.example$''',

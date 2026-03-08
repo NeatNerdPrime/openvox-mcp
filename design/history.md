@@ -1033,3 +1033,491 @@ were redistributed:
 | Roadmap | 1 | ROADMAP.md restructured |
 | History | 1 | history.md (Session 5 added) |
 | Memory | 1 | MEMORY.md refreshed |
+
+---
+
+### Session 6: ResponseHelper UX Reform — Implementation (2026-03-07)
+
+**Context**: Questionnaire R1a-R1d was answered in Session 5. Session 6
+implements the code changes, tests, documentation, and CI verification.
+
+#### What Was Done
+
+1. **ResponseHelper.finding() method** (R1a): Added three-level response
+   semantics to `lib/openvox_mcp/tools.rb`. `finding()` returns
+   `MCP::Tool::Response.new(content)` without `error: true`, so policy
+   findings return `isError: false` in the MCP protocol.
+
+2. **9 call sites migrated** (R1a): Changed `ResponseHelper.error()` to
+   `ResponseHelper.finding()` across 7 tools:
+   - `validate_commit.rb` — compliance issues
+   - `check_disclosure.rb` — format issues
+   - `check_file_access.rb` — deny-list and protected file denials
+   - `get_policy.rb` — unknown policy area
+   - `format_trailer.rb` — invalid trailer type
+   - `validate_license.rb` — rejected and unknown licenses
+   - `record_provenance.rb` — invalid role and validation errors
+   - Kept `error()` for genuine I/O failures (repo not found, save failure)
+
+3. **Stage parameter** (R1c): Added `stage:` parameter to `validate_commit`
+   (development/review/merge, default: merge). Human-Reviewed-By check
+   skipped at development and review stages.
+
+4. **Remediation hints** (R1d): Added actionable remediation text to all
+   finding responses:
+   - `validate_commit`: REMEDIATIONS hash mapping issue substrings to hints
+   - `validate_license`: hints for rejected and unknown licenses
+   - `check_file_access`: hints for deny-listed, protected, and append-only files
+
+5. **Tests**: 9 new tests added (119 total). isError assertions, stage
+   parameter tests, remediation hint tests, record_provenance I/O vs
+   validation distinction.
+
+6. **Verification**: 119 tests passing, 0 rubocop offenses, 0 reek warnings.
+   CI pipeline #5446 green (15/15 jobs). MR !4 squash-merged into main.
+
+#### Reek Lesson Learned
+
+`build_remediations` initially used `filter_map` with a nested `find` block,
+triggering Reek's NestedIterators warning. Fixed by extracting the inner
+block to a `remediation_for(issue)` method.
+
+#### Files Changed (Session 6)
+
+| Category | Count | Files |
+|----------|-------|-------|
+| Implementation | 9 | tools.rb, 7 tool files, governance.rb |
+| Tests | 1 | tools_spec.rb (+9 tests) |
+| Documentation | 3 | CHANGELOG.md, README.md, .ai-provenance.yml |
+| Design | 13 | 6 issues, 3 questionnaires, 1 schema, roadmap, history, scaffolding |
+| **Total** | **26** | Squash-merged as MR !4 |
+
+---
+
+### Session 7: HTTP Security Hardening — Design (2026-03-07)
+
+**Context**: H1-H8 questionnaire covering authentication, TLS, Origin
+validation, rate limiting, request size, CORS, security logging, and host
+binding safety. 8 questions + 14 sub-questions answered.
+
+#### Design Principles Established
+
+1. **Self-contained first**: Built-in Puma TLS, custom rate limiting
+   middleware (no Redis). External infrastructure (reverse proxy,
+   Rack::Attack, vault) as configurable alternatives.
+2. **Configurable everything**: Every security feature has sensible defaults
+   but can be tuned or disabled via `.openvox-mcp.yml`.
+3. **CLI-first**: Origin validation allows missing headers (non-browser
+   clients don't send Origin). CORS disabled by default.
+4. **Defense in depth**: mTLS additional to API keys, Rack + Puma size
+   limits, tiered rate limiting.
+5. **Beautiful logging**: Semantic Logger gem for colorized terminal output
+   in development, structured JSON for production SIEM, Vector.dev documented.
+
+#### Key Decisions
+
+| Question | Decision |
+|----------|----------|
+| H1: Authentication | Configurable: API key (default), mTLS, OAuth 2.1, none (with warning) |
+| H1a: Key storage | vault > env > config priority chain |
+| H1b: Key model | Both shared and per-client, configurable |
+| H1c: Key rotation | Deferred; roadmap manual overlap + vault auto |
+| H2: TLS | Built-in Puma TLS default, reverse proxy optional |
+| H2a: Certs | All three documented (self-signed, Puppet CA, ACME) |
+| H2b: Config | Both config file and CLI flags (CLI overrides) |
+| H2c: mTLS | Additional to API keys (belt and suspenders) |
+| H3: Origin | Rack middleware v0.3.0; upstream SDK contribution deferred v1.0.0 |
+| H3a: Allowlist | Localhost default + one-time warning; configurable |
+| H3b: No Origin | Allow when absent, validate when present; configurable strict mode |
+| H4: Rate limiting | Custom Rack middleware default; Rack::Attack + proxy configurable |
+| H4a: Dimensions | Per-IP + per-key + per-session, configurable |
+| H4b: Thresholds | Tiered: 60/min unauth, 300/min auth; configurable |
+| H5: Size | Both Rack middleware + Puma (defense in depth) |
+| H5a: Max | 1 MB default, configurable |
+| H5b: Content-Type | JSON for MCP, any for health check |
+| H6: CORS | No CORS default, configurable allowlist |
+| H7: Logging | Semantic Logger ~> 4.17; configurable per-event-type; Vector.dev documented |
+| H8: Binding | --allow-remote required; without auth rejected by default |
+
+#### Research: Ruby Logging Gems
+
+Evaluated 5 gems for production logging:
+
+| Gem | Stars | Last Release | Verdict |
+|-----|-------|-------------|---------|
+| Semantic Logger | 928 | Jul 2025 | **Selected** — active, async, syslog, Vector.dev |
+| Logging (TwP) | 531 | Jun 2024 | Mature but slow development |
+| Ougai | 277 | Feb 2021 | Stale, no syslog |
+| TTY::Logger | 293 | Dec 2020 | Dead (v0.x), prettiest output |
+| Yell | 0 | Feb 2020 | Archived |
+
+#### Research: MCP Ruby SDK Security Gaps
+
+Analyzed `StreamableHTTPTransport` in MCP Ruby SDK v0.7.1:
+- No Origin header validation
+- No authentication hooks
+- No Content-Type enforcement beyond Accept header
+- Session IDs are random UUIDs with no client binding
+- `handle_request` returns raw Rack 3-tuples
+
+#### New Artifacts
+
+| Artifact | Purpose |
+|----------|---------|
+| `generate_api_key` MCP tool | Self-service API key generation |
+| `semantic_logger` gem dependency | Production logging framework |
+| 6 middleware modules (planned) | Auth, Origin, RateLimit, RequestSize, CORS, ContentType |
+| Configuration schema extension | `http:` section with auth, tls, origin, rate_limiting, cors |
+
+#### Files Changed (Session 7)
+
+| File | Change |
+|------|--------|
+| `design/questionnaires/openvox-mcp-http-security.yml` | Fully answered (draft → answered) |
+| `design/issues/036-http-security-hardening.md` | Decision summary, implementation scope |
+| `design/history.md` | Sessions 6 + 7 added |
+| `.ai-provenance.yml` | Session 7 provenance entry |
+
+---
+
+### Session 8: HTTP Security Hardening — Implementation (2026-03-07)
+
+**Focus**: Implement all H1-H8 decisions from design issue #036 as working code.
+
+#### What Was Done
+
+Implemented the complete HTTP security middleware stack (v0.3.0):
+
+1. **Phase 0**: Added `semantic_logger` (~> 4.17) runtime dep, `rack-test` (~> 2.1) dev dep. Extracted JSON schemas from `Governance` to `Schemas` module (governance.rb was at 301 lines).
+
+2. **Phase 1**: Created `HttpSecurityConfig` with typed sub-configs: `AuthConfig`, `TlsConfig`, `OriginConfig`, `RateLimitConfig`, `CorsConfig`, `SecurityLoggingConfig`. Integrated into `Configuration` as `http_security` attribute.
+
+3. **Phase 2**: Created `SecurityLogger` wrapping SemanticLogger with typed event methods (`auth_failure`, `auth_success`, `origin_rejected`, `rate_limited`, `request_rejected`). Three output modes, three levels, optional syslog.
+
+4. **Phase 3**: `Middleware::RequestSize` (413 on oversized) and `Middleware::ContentType` (415 on non-JSON POST).
+
+5. **Phase 4**: `Middleware::OriginValidation` (allowlist with wildcard ports, strict mode, one-time warning) and `Middleware::Cors` (disabled by default, preflight handling).
+
+6. **Phase 5**: `Middleware::RateLimit` (token bucket, thread-safe Mutex, tiered thresholds, implementation selector with rack_attack/proxy stubs).
+
+7. **Phase 6**: `Middleware::Authentication` (api_key with constant-time comparison, mtls, oauth2 stub, none mode). Sets `openvox.authenticated` and `openvox.client_id` env vars.
+
+8. **Phase 7**: Host binding safety (`--allow-remote` flag), TLS support (`--tls-cert`/`--tls-key`), `Puma::Launcher` for TLS.
+
+9. **Phase 8**: `generate_api_key` MCP tool with `ovmcp_` prefix, configurable length (16-64 bytes).
+
+10. **Phase 9**: Wired middleware into `Server.build_rack_app`. Updated banner with security status.
+
+11. **Phase 10**: Version bump to 0.3.0, CHANGELOG, README HTTP security section.
+
+#### Test Results
+
+- 184 examples, 0 failures (65 new tests)
+- 0 rubocop offenses (66 files)
+- 0 reek warnings
+
+#### Files Created
+
+| File | Purpose |
+|------|---------|
+| `lib/openvox_mcp/schemas.rb` | JSON schemas extracted from Governance |
+| `lib/openvox_mcp/http_security_config.rb` | Typed config for HTTP security |
+| `lib/openvox_mcp/security_logger.rb` | SemanticLogger wrapper |
+| `lib/openvox_mcp/middleware/request_size.rb` | Body size enforcement |
+| `lib/openvox_mcp/middleware/content_type.rb` | JSON content-type enforcement |
+| `lib/openvox_mcp/middleware/origin_validation.rb` | Origin header allowlist |
+| `lib/openvox_mcp/middleware/cors.rb` | CORS headers and preflight |
+| `lib/openvox_mcp/middleware/authentication.rb` | API key / mTLS / none auth |
+| `lib/openvox_mcp/middleware/rate_limit.rb` | Token bucket rate limiter |
+| `lib/openvox_mcp/tools/generate_api_key.rb` | API key generation tool |
+| `spec/openvox_mcp/middleware/request_size_spec.rb` | RequestSize tests |
+| `spec/openvox_mcp/middleware/content_type_spec.rb` | ContentType tests |
+| `spec/openvox_mcp/middleware/origin_validation_spec.rb` | OriginValidation tests |
+| `spec/openvox_mcp/middleware/cors_spec.rb` | CORS tests |
+| `spec/openvox_mcp/middleware/rate_limit_spec.rb` | RateLimit tests |
+| `spec/openvox_mcp/middleware/authentication_spec.rb` | Authentication tests |
+| `spec/openvox_mcp/tools/generate_api_key_spec.rb` | GenerateApiKey tests |
+| `spec/openvox_mcp/server_spec.rb` | Server integration tests |
+
+#### Files Modified
+
+| File | Change |
+|------|--------|
+| `Gemfile` | Added rack-test to test group |
+| `openvox-mcp.gemspec` | Added semantic_logger runtime dep |
+| `lib/openvox_mcp.rb` | Added requires for all new modules |
+| `lib/openvox_mcp/configuration.rb` | Added http_security attribute |
+| `lib/openvox_mcp/governance.rb` | Uses Schemas, registers generate_api_key |
+| `lib/openvox_mcp/tools.rb` | Added generate_api_key require |
+| `lib/openvox_mcp/server.rb` | Middleware stack, TLS, host binding, banner |
+| `bin/openvox-mcp-server` | --allow-remote, --tls-cert, --tls-key flags |
+| `lib/openvox_mcp/version.rb` | 0.1.0 → 0.3.0 |
+| `.reek.yml` | Exclusions for new middleware/config classes |
+| `CHANGELOG.md` | v0.3.0 entry |
+| `README.md` | HTTP security section |
+
+---
+
+### Session 9: Multi-Key Authentication — Design & Implementation (2026-03-08)
+
+**Context**: During v0.3.0 HTTP security implementation review, three gaps were
+identified: (1) no out-of-box key generation from HTTP server, (2) single shared
+API key for all clients, (3) no per-client identity or audit trail. Gap #1 was
+addressed with `--generate-key` CLI flag. Gaps #2 and #3 led to design issue #039
+and questionnaire K1-K6 for multi-key authentication.
+
+#### Design Phase
+
+Created design issue #039 and questionnaire with 6 questions + 7 sub-questions.
+All answered interactively:
+
+| ID | Decision | Rationale |
+|----|----------|-----------|
+| K1 | SHA-256 + per-key salt (configurable `algo:` field) | Fast (~1μs), no deps, 128-bit quantum security |
+| K1b | Per-key `algo:` field | Gradual migration without big-bang re-keying |
+| K2 | SIGHUP reload | Standard Unix pattern, systemd ExecReload in v0.5.0 |
+| K2a | Keep previous keys + log error on reload failure | Availability over consistency (nginx/PostgreSQL pattern) |
+| K3 | Check expiry on every request | Immediate enforcement, negligible overhead |
+| K3a | Warn to stderr within 7 days of expiry | Low cost, high value for operators |
+| K4 | Soft limit at 50 keys | Suggests OAuth 2.1 for larger deployments |
+| K5 | Abort startup if keyfile missing/empty | Fail fast with clear error message |
+| K5a | Abort if permissions wider than 0400 | Stricter than SSH's 0600 — server only reads |
+| K6 | Full key management CLI | --generate-key, --list-keys, --revoke-key, --rotate-key |
+| K6a | Create keyfile if missing (0400 + version header) | Frictionless first-time setup |
+| K6b | Metadata only in --list-keys | Never show hashes (matches ssh-keygen -l pattern) |
+
+Notable design discussions:
+
+- **Quantum resistance**: SHA-256 provides 128-bit security against Grover's algorithm.
+  Adequate for key hashing. Per-key `algo:` field enables future migration.
+- **Admin accounts**: Pushed back — the operator IS the admin. No user management
+  system needed. Adding it would introduce unnecessary complexity.
+- **Keyfile permissions**: User chose 0400 (stricter than proposed 0600). Server
+  only needs read access. CLI commands temporarily chmod to 0600 for writes.
+
+#### Implementation Phase
+
+Built on branch `multi-key-authentication` (based on `http-security-hardening`
+with all v0.3.0 work).
+
+**Architecture**:
+
+```
+KeyHasher (strategy pattern via HASHERS map)
+    ↓
+Keyfile (load → validate perms → parse → warn expiry → warn count)
+    ↓
+Authentication middleware (env['openvox.client_id'] = key name)
+    ↓
+SecurityLogger (client identity in audit events)
+```
+
+**Key technical decisions during implementation**:
+
+1. **Strategy pattern for hashing**: Replaced case/when dispatch with a HASHERS
+   constant mapping algorithm names to lambdas. Eliminates Reek ControlParameter
+   and UncommunicativeMethodName warnings. Each lambda receives `(salt, plaintext,
+   secret)` — secret is ignored for non-HMAC algorithms.
+
+2. **Keyfile write safety**: File is 0400 (read-only). Write operations temporarily
+   chmod to 0600, write, then chmod back to 0400. This is the same pattern used by
+   ssh-keygen for authorized_keys updates.
+
+3. **SIGHUP error recovery**: `reload!` wraps `parse_and_load` in a rescue block.
+   On failure, previous keys are restored and error is logged. Running clients
+   continue authenticating normally.
+
+4. **Backward compatibility**: When `key_source: env` (default), authentication
+   middleware uses the existing single-key path unchanged. Multi-key is opt-in via
+   `key_source: keyfile`.
+
+#### Files Created
+
+| File | Purpose |
+|------|---------|
+| `lib/openvox_mcp/key_hasher.rb` | SHA-256+salt hashing, configurable algo, strategy pattern |
+| `lib/openvox_mcp/keyfile.rb` | Keyfile parser, validator, SIGHUP reload, key management |
+| `design/issues/039-multi-key-authentication.md` | Design issue with decision summary |
+| `design/questionnaires/openvox-mcp-multi-key-auth.yml` | K1-K6 questionnaire (answered) |
+| `spec/openvox_mcp/key_hasher_spec.rb` | 12 examples covering all algorithms |
+| `spec/openvox_mcp/keyfile_spec.rb` | 15 examples covering load/find/reload/add/revoke |
+
+#### Files Modified
+
+| File | Change |
+|------|--------|
+| `lib/openvox_mcp/http_security_config.rb` | Added `key_source`, `keyfile_path` to AuthConfig |
+| `lib/openvox_mcp/middleware/authentication.rb` | Multi-key matching, SIGHUP handler, per-client identity |
+| `lib/openvox_mcp/tools/generate_api_key.rb` | Optional `keyfile_path` param for keyfile writes |
+| `bin/openvox-mcp-server` | Full CLI: --generate-key --name, --list-keys, --revoke-key, --rotate-key, --keyfile |
+| `lib/openvox_mcp.rb` | Added requires for key_hasher and keyfile |
+| `.reek.yml` | Exclusions for KeyHasher, Keyfile |
+| `spec/openvox_mcp/middleware/authentication_spec.rb` | Added keyfile mode tests (6 new) |
+| `spec/openvox_mcp/tools/generate_api_key_spec.rb` | Added keyfile write tests (3 new) |
+| `CHANGELOG.md` | v0.3.0 multi-key entry |
+| `README.md` | Step-by-step setup, multi-key documentation, config reference |
+| `.ai-provenance.yml` | Session 9 provenance entry |
+
+#### Quality Gates
+
+```
+$ bundle exec rspec
+228 examples, 0 failures
+
+$ bundle exec rubocop
+70 files inspected, no offenses detected
+
+$ bundle exec reek --config .reek.yml lib
+0 total warnings
+```
+
+#### RuboCop/Reek Issues Encountered and Resolved
+
+| Issue | Fix |
+|-------|-----|
+| `Naming/VariableNumber` on `hash_sha3_256` | Renamed; then replaced all per-algo methods with strategy pattern |
+| `Layout/LineLength` on warning message | Split with string concatenation |
+| `Style/EmptyStringInsideInterpolation` for pluralization | Extracted to local variable |
+| `Lint/IneffectiveAccessModifier` on `self.write_empty_keyfile` | Used `private_class_method` |
+| `Style/IfUnlessModifier` on env comparison | Converted to modifier form |
+| `RSpec/MultipleMemoizedHelpers` on keyfile test group | Added rubocop:disable comment |
+| `RSpec/ScatteredLet` | Moved `let(:app)` before `before` block |
+| Reek `ControlParameter` on `validate_hmac_secret` | Added exclusion (algo dispatch is the method's purpose) |
+| Reek `FeatureEnvy` on keyfile iteration methods | Added exclusions (iterating key entries by design) |
+| Reek `TooManyMethods` on Keyfile | Added exclusion (manages full lifecycle) |
+| Reek `NilCheck` on `parse_time` | Added exclusion (optional expires_at) |
+| Reek `DuplicateMethodCall` on `warn_expiring_keys` | Added exclusion (key field access in loop) |
+
+---
+
+## Session 10: Gap Fixes — Auth Auto-Detection, PID File, systemd, Client Config
+
+**Date**: 2026-03-08
+**Context**: User identified 4 operational gaps after multi-key implementation (Session 9).
+
+### Gaps Identified
+
+| Gap | Severity | Description |
+|-----|----------|-------------|
+| Auth auto-detection | CRITICAL | `key_source` defaults to `'env'`, server ignores keyfile created by `--generate-key` |
+| PID file + auto-SIGHUP | HIGH | Key management commands don't notify running server to reload keys |
+| systemd unit file | MEDIUM | No service unit for production server management |
+| Client auth config | HIGH | MCP clients need persistent `Authorization: Bearer` header configuration |
+
+### Fixes Applied
+
+#### 1. Auth Auto-Detection (Critical Bug Fix)
+
+**Root cause**: `AuthConfig.key_source` defaulted to `'env'`. When user ran
+`--generate-key --name X`, the key hash was written to keyfile. But on server start,
+`keyfile_mode?` checked `@config.key_source == 'keyfile'` — always false with the
+default. The keyfile was silently ignored.
+
+**Fix**: Changed default `key_source` from `'env'` to `'auto'`. Added
+`AuthConfig#resolved_key_source` method that checks if keyfile exists at
+configured path — if yes, returns `'keyfile'`; otherwise returns `'env'`.
+Authentication middleware uses `resolved_key_source` instead of `key_source`.
+
+**Files**: `http_security_config.rb`, `middleware/authentication.rb`, `server.rb` (banner)
+
+#### 2. PID File + Auto-SIGHUP
+
+**Implementation**:
+- Server writes PID to `tmp/openvox-mcp.pid` on HTTP startup
+- `at_exit` handler cleans up PID file
+- `Server.signal_reload` reads PID file and sends SIGHUP
+- `Server.read_pid` with stale PID cleanup (`Errno::ESRCH`)
+- CLI helper `notify_server_reload` called after all key management commands
+- Messages changed from "Send SIGHUP manually" to "Running server notified" or "No running server detected"
+
+**Files**: `server.rb`, `bin/openvox-mcp-server`
+
+#### 3. systemd Unit File
+
+Created `dist/openvox-mcp.service` with:
+- `ExecReload=/bin/kill -HUP $MAINPID` for graceful key reload
+- Security hardening: `NoNewPrivileges`, `ProtectSystem=strict`, `ProtectHome`, `PrivateTmp`
+- PIDFile reference, restart policy, documentation link
+- Installation instructions in comments
+
+#### 4. Client Auth Documentation
+
+Updated `docs/plugins.md` and `README.md` with:
+- HTTP transport examples including `headers: { "Authorization": "Bearer ..." }`
+- Environment variable expansion: `${OPENVOX_MCP_API_KEY}`
+- Claude Code (`.mcp.json`), VS Code (`.vscode/mcp.json`), Cursor examples
+- CLI shortcut: `claude mcp add --transport http --header "Authorization: Bearer ..."`
+- Step 4 Quick Start rewritten: `.mcp.json` as primary, `curl` as verification
+
+#### 5. systemd Deployment Failure Analysis
+
+User attempted `sudo systemctl enable dist/openvox-mcp.service` — server failed
+with exit 217/USER. Three stacked failures identified:
+
+1. `User=openvox-mcp` / `Group=openvox-mcp` system user did not exist
+2. `ExecStart=/usr/bin/env ruby` fails under systemd's minimal PATH (rbenv shims
+   not available)
+3. `WorkingDirectory=/opt/openvox-mcp` did not exist on the host
+
+**Fix**: Unit file rewritten as a template with user creation prerequisites.
+Design issue #040 created documenting the stdio vs HTTP deployment model
+distinction (stdio runs as shell user, HTTP requires dedicated system user).
+
+#### 6. Installation Methods & Documentation Restructure
+
+Four installation methods documented:
+
+```
+From source  ████████████████████  READY      docs/install-from-source.md
+Gem install  ████████████████████  READY      docs/install-gem.md
+Docker       ██████████████████░░  READY      docs/install-docker.md
+Syst package ░░░░░░░░░░░░░░░░░░░░  v0.5.0     docs/install-package.md (placeholder)
+```
+
+README restructured: installation table with 4 methods, Quick Start shortened,
+detailed instructions moved to per-method documentation files.
+
+Dockerfile updated for v0.3.0: Ruby 3.3, port 9393, `--allow-remote`, non-root
+`openvox-mcp` system user, `conf/` directory included, auth support.
+
+Design issue #041 created for packaging strategy (Omnibus/fpm, target distros,
+embedded Ruby, auto-user-creation via postinst).
+
+#### 7. PII Removal
+
+Removed `/home/hugo` references from `design/session.md` (3 occurrences).
+Replaced with `~/git/...` and upstream repository URLs. Added
+`.claude/settings.local.json` to `.gitignore` (contains user-specific paths).
+
+#### 8. Roadmap Review & Priority Reassessment
+
+```
+v0.1.0  ████████████████████  RELEASED    Core MCP server, governance, plugins
+v0.2.0  ████████████████████  COMPLETE    ResponseHelper reform, puppet extraction
+v0.3.0  ████████████████████  IMPL DONE   HTTP security, multi-key auth, docs
+v0.4.0  ░░░░░░░░░░░░░░░░░░░░  NOT STARTED CI generation, scaffolding, conformance
+v0.5.0  ░░░░░░░░░░░░░░░░░░░░  NOT STARTED Embedded Ruby packages, GHCR images
+v0.6.0  ░░░░░░░░░░░░░░░░░░░░  NOT STARTED Gem publishing, plugin packaging
+v1.0.0  ░░░░░░░░░░░░░░░░░░░░  NOT STARTED Stable API, YARD docs, OAuth 2.1
+```
+
+Critical path observation: without embedded Ruby packaging (v0.5.0), HTTP
+transport requires too much end-user configuration (Ruby version management,
+gem paths, systemd customization). Docker is the lowest-friction HTTP option
+until system packages ship.
+
+Decision: v0.5.0 packaging elevated in priority — necessary for delivering a
+high-quality PoC. ROADMAP.md updated to reflect this.
+
+### Quality Gates
+
+```
+$ bundle exec rspec
+231 examples, 0 failures
+
+$ bundle exec rubocop
+70 files inspected, no offenses detected
+
+$ bundle exec reek --config .reek.yml lib
+0 total warnings
+```

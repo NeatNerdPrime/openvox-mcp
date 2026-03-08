@@ -105,3 +105,161 @@ entries:
         sources:
           - type: "design_session"
             reference: "isError assertions, stage tests, remediation tests"
+  - commit: "pending"
+    date: "2026-03-07"
+    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
+    ai_tool: "Claude Opus 4.6 (Anthropic)"
+    ai_role: "AI-Co-Author"
+    description: "HTTP Security Hardening design — H1-H8 questionnaire answered, implementation scope defined"
+    files:
+      - path: "design/questionnaires/openvox-mcp-http-security.yml"
+        sources:
+          - type: "design_session"
+            reference: "H1-H8 questionnaire — 8 questions + 14 sub-questions answered"
+      - path: "design/issues/036-http-security-hardening.md"
+        sources:
+          - type: "design_session"
+            reference: "Decision summary, implementation scope, upstream SDK analysis"
+      - path: "design/history.md"
+        sources:
+          - type: "design_session"
+            reference: "Sessions 6 (R1 implementation) and 7 (H1-H8 design) documented"
+  - commit: "pending"
+    date: "2026-03-07"
+    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
+    ai_tool: "Claude Opus 4.6 (Anthropic)"
+    ai_role: "AI-Co-Author"
+    description: "HTTP Security Hardening implementation — v0.3.0 middleware stack, TLS, auth, rate limiting"
+    files:
+      - path: "lib/openvox_mcp/middleware/"
+        sources:
+          - type: "design_session"
+            reference: "H1-H8 implementation — 6 middleware modules per design issue #036"
+      - path: "lib/openvox_mcp/http_security_config.rb"
+        sources:
+          - type: "design_session"
+            reference: "H1-H8 configuration schema per design issue #036"
+      - path: "lib/openvox_mcp/security_logger.rb"
+        sources:
+          - type: "library_api"
+            reference: "SemanticLogger gem ~> 4.17"
+            url: "https://github.com/reidmorrison/semantic_logger"
+      - path: "lib/openvox_mcp/tools/generate_api_key.rb"
+        sources:
+          - type: "design_session"
+            reference: "H1b decision — self-service API key generation tool"
+      - path: "lib/openvox_mcp/schemas.rb"
+        sources:
+          - type: "pattern"
+            reference: "Extracted from governance.rb to stay within 260-line module limit"
+  - commit: "pending"
+    date: "2026-03-08"
+    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
+    ai_tool: "Claude Opus 4.6 (Anthropic)"
+    ai_role: "AI-Co-Author"
+    description: "Multi-key authentication — design issue #039, questionnaire K1-K6, KeyHasher, Keyfile, CLI key management"
+    files:
+      - path: "lib/openvox_mcp/key_hasher.rb"
+        sources:
+          - type: "design_session"
+            reference: "K1 decision — SHA-256 + per-key salt, configurable algo: field"
+          - type: "library_api"
+            reference: "Ruby OpenSSL::Digest, OpenSSL::HMAC — stdlib"
+            url: "https://ruby-doc.org/3.3.10/exts/openssl/OpenSSL/Digest.html"
+      - path: "lib/openvox_mcp/keyfile.rb"
+        sources:
+          - type: "design_session"
+            reference: "K2-K6 decisions — SIGHUP reload, expiry enforcement, 0400 permissions, full CLI"
+          - type: "pattern"
+            reference: "ssh-keygen keyfile management pattern (0400 perms, metadata-only listing)"
+      - path: "lib/openvox_mcp/middleware/authentication.rb"
+        sources:
+          - type: "design_session"
+            reference: "K1-K6 implementation — multi-key matching, per-client identity, SIGHUP handler"
+      - path: "lib/openvox_mcp/tools/generate_api_key.rb"
+        sources:
+          - type: "design_session"
+            reference: "K6 decision — generate + append hash to keyfile"
+      - path: "bin/openvox-mcp-server"
+        sources:
+          - type: "design_session"
+            reference: "K6 decision — full CLI key management surface"
+      - path: "design/issues/039-multi-key-authentication.md"
+        sources:
+          - type: "design_session"
+            reference: "Design issue created from HTTP security implementation review"
+      - path: "design/questionnaires/openvox-mcp-multi-key-auth.yml"
+        sources:
+          - type: "design_session"
+            reference: "K1-K6 questionnaire — 6 questions + 7 sub-questions answered"
+  - commit: "pending"
+    date: "2026-03-08"
+    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
+    ai_tool: "Claude Opus 4.6 (Anthropic)"
+    ai_role: "AI-Co-Author"
+    description: "Gap fixes — auth auto-detection, PID file, systemd unit, client auth docs"
+    files:
+      - path: "lib/openvox_mcp/http_security_config.rb"
+        sources:
+          - type: "design_session"
+            reference: "key_source auto-detection — resolved_key_source method"
+      - path: "lib/openvox_mcp/middleware/authentication.rb"
+        sources:
+          - type: "design_session"
+            reference: "Use resolved_key_source for auto keyfile detection"
+      - path: "lib/openvox_mcp/server.rb"
+        sources:
+          - type: "design_session"
+            reference: "PID file write/cleanup, signal_reload, auth_status banner"
+      - path: "bin/openvox-mcp-server"
+        sources:
+          - type: "design_session"
+            reference: "Auto-SIGHUP after key management commands via notify_server_reload"
+      - path: "dist/openvox-mcp.service"
+        sources:
+          - type: "pattern"
+            reference: "Standard systemd service unit with ExecReload for SIGHUP"
+      - path: "docs/plugins.md"
+        sources:
+          - type: "design_session"
+            reference: "HTTP client auth headers — Claude Code, VS Code, Cursor examples"
+      - path: "docs/deployment.md"
+        sources:
+          - type: "design_session"
+            reference: "Transport mode separation — stdio vs HTTP deployment requirements"
+      - path: "design/issues/040-deployment-transport-modes.md"
+        sources:
+          - type: "design_session"
+            reference: "Design issue for deployment user model, Ruby path, systemd integration"
+      - path: "docs/install-from-source.md"
+        sources:
+          - type: "design_session"
+            reference: "Installation guide — from source, step-by-step"
+      - path: "docs/install-gem.md"
+        sources:
+          - type: "design_session"
+            reference: "Installation guide — gem install method"
+      - path: "docs/install-docker.md"
+        sources:
+          - type: "design_session"
+            reference: "Installation guide — Docker/Podman with auth support"
+      - path: "docs/install-package.md"
+        sources:
+          - type: "design_session"
+            reference: "Installation guide — system package placeholder (v0.5.0)"
+      - path: "design/issues/041-installation-packaging.md"
+        sources:
+          - type: "design_session"
+            reference: "Design issue for packaging strategy (Omnibus, fpm, target distros)"
+      - path: "Dockerfile"
+        sources:
+          - type: "design_session"
+            reference: "Updated for v0.3.0 — Ruby 3.3, port 9393, auth support, non-root user"
+      - path: "ROADMAP.md"
+        sources:
+          - type: "design_session"
+            reference: "Updated to reflect v0.1-v0.3 completion, v0.5 packaging priority elevation"
+      - path: "design/session.md"
+        sources:
+          - type: "design_session"
+            reference: "PII removal — replaced /home/hugo paths with generic references"

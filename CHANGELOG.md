@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-03-08
+
+### Added
+
+- **HTTP Security Hardening** (#036): Complete middleware stack for HTTP transport security.
+  - **Authentication middleware**: Configurable API key (default), mTLS, OAuth 2.1 (stub), and none modes. Bearer token with constant-time comparison (`Rack::Utils.secure_compare`). Per-client keys, custom env var support.
+  - **Origin validation middleware**: Allowlist-based Origin header validation. Default localhost-only, wildcard port matching, strict mode option. One-time warning for default allowlist.
+  - **Rate limiting middleware**: Token bucket algorithm (in-memory, thread-safe). Tiered thresholds: 60 rpm unauthenticated, 300 rpm authenticated (configurable). Implementation selector: builtin, rack_attack (stub), proxy (bypass).
+  - **Request size middleware**: Enforces 1 MB default body size limit. Returns 413 Payload Too Large with JSON-RPC error.
+  - **Content-Type middleware**: Requires `application/json` on POST requests. Returns 415 Unsupported Media Type for non-JSON.
+  - **CORS middleware**: Disabled by default. Handles preflight OPTIONS, configurable origins/methods/headers/max-age.
+  - **`generate_api_key` MCP tool**: Generates `ovmcp_`-prefixed cryptographically secure API keys. Optionally writes hashed keys to keyfile.
+  - **Host binding safety**: `--allow-remote` flag required for non-localhost binding. Prevents accidental exposure.
+  - **TLS support**: `--tls-cert` and `--tls-key` CLI flags. Built-in Puma TLS via `Puma::Launcher`.
+  - **Security logger**: `SemanticLogger`-based event logging. Three output modes (color, json, text), three levels (failures, all, audit), optional syslog appender.
+  - **HTTP security configuration**: Full `http:` YAML config section with typed sub-configs for all security features.
+  - **Server banner**: Security status display (TLS, auth, origin, rate limiting).
+- **Multi-Key Authentication** (#039): Per-client API key support for production deployments.
+  - **KeyHasher module**: SHA-256 + per-key random salt (default). Configurable `algo:` field per key entry supports sha256_salt, hmac_sha256, and sha3_256. Strategy pattern via HASHERS map. Constant-time comparison for all algorithms.
+  - **Keyfile parser**: YAML keyfile (`openvox-mcp-keys.yml`) with hashed keys, per-client metadata, optional expiration. 0400 permission enforcement (stricter than SSH's 0600). SIGHUP-based reload with error recovery (keeps previous keys on failure). Near-expiry warnings (7 days). Soft limit at 50 keys.
+  - **CLI key management**: `--generate-key --name NAME` (generate + append to keyfile), `--list-keys` (metadata only, no hashes), `--revoke-key --name NAME` (set enabled: false), `--rotate-key --name NAME` (revoke old + generate new). Creates keyfile with 0400 permissions if missing.
+  - **Per-client identity**: Each authenticated request sets `env['openvox.client_id']` to the matched key name. Security logs include client identity for audit trails. Backward-compatible with single-key env var mode (`key_source: env`).
+  - **Auto key source detection**: `key_source` defaults to `auto` — server detects keyfile at configured path and uses it automatically. Eliminates the need to explicitly set `key_source: keyfile` after `--generate-key`.
+  - **PID file + auto-SIGHUP**: Server writes PID file (`tmp/openvox-mcp.pid`) on startup, cleans up on exit. Key management commands (`--generate-key`, `--revoke-key`, `--rotate-key`) automatically send SIGHUP to running server if PID file exists.
+  - **systemd unit file**: `dist/openvox-mcp.service` with `ExecReload` for graceful key reload, security hardening options, and installation instructions.
+  - **Client auth documentation**: HTTP transport examples in README and docs/plugins.md now include `headers` configuration with `Authorization: Bearer` for Claude Code, VS Code, and Cursor. Supports environment variable expansion (`${OPENVOX_MCP_API_KEY}`).
+
+### Changed
+
+- **Schemas extracted** from `Governance` to `Schemas` module for better separation of concerns and to stay within module size limits.
+- **Server module** refactored for middleware integration and TLS support. Uses `Puma::Launcher` for TLS instead of `Rackup::Handler`.
+
+### Dependencies
+
+- Added `semantic_logger` (~> 4.17) runtime dependency for structured security logging.
+- Added `rack-test` (~> 2.1) development dependency for middleware specs.
+
 ### Added
 
 - **`ResponseHelper.finding()` method** (#035): New three-level response semantics — `success()` for compliant results, `finding()` for policy findings (isError: false), `error()` for genuine execution failures (isError: true). Prevents MCP clients from aborting sibling tool calls when a policy finding is returned.
@@ -130,5 +167,6 @@ The project implements AI governance following the AAIF (AI Assistance Implement
 
 ---
 
-[Unreleased]: https://github.com/OpenVoxProject/openvox-mcp/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/OpenVoxProject/openvox-mcp/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/OpenVoxProject/openvox-mcp/compare/v0.1.0...v0.3.0
 [0.1.0]: https://github.com/OpenVoxProject/openvox-mcp/releases/tag/v0.1.0

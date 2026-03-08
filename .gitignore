@@ -41,3 +41,7 @@ Thumbs.db
 *.log
 .ai-policy-override.yml
 .openvox-mcp-waiver.yml
+openvox-mcp-keys.yml
+
+# Claude Code local settings (user-specific paths and permissions)
+.claude/settings.local.json

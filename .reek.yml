@@ -13,6 +13,13 @@ detectors:
     exclude:
       # Data classes use attr_accessor by design
       - OpenvoxMCP::Configuration
+      - OpenvoxMCP::HttpSecurityConfig
+      - OpenvoxMCP::AuthConfig
+      - OpenvoxMCP::TlsConfig
+      - OpenvoxMCP::OriginConfig
+      - OpenvoxMCP::RateLimitConfig
+      - OpenvoxMCP::CorsConfig
+      - OpenvoxMCP::SecurityLoggingConfig
       - OpenvoxMCP::Provenance::Entry
       - OpenvoxMCP::Provenance::FileSource
       - OpenvoxMCP::Provenance::Source
@@ -34,8 +41,14 @@ detectors:
       - OpenvoxMCP::Configuration
       # Server#print_http_banner branches on stateless flag
       - OpenvoxMCP::Server#print_http_banner
+      # Host binding safety check branches on allow_remote flag
+      - OpenvoxMCP::Server#validate_host_binding
       # Tier#name is a case-switch on tier value — the core purpose of the method
       - OpenvoxMCP::Tier#name
+      # Logger output format dispatch is inherently a case-switch
+      - OpenvoxMCP::SecurityLogger#add_output_appender
+      # HMAC secret validation requires checking the algorithm type
+      - OpenvoxMCP::KeyHasher#validate_hmac_secret
   #
   DataClump:
     enabled: true
@@ -50,13 +63,27 @@ detectors:
       - puts
       - print
       - '\[\]'
-    exclude: []
+    exclude:
+      # Key expiry warning iterates key fields for time comparison
+      - OpenvoxMCP::Keyfile#warn_expiring_keys
   #
   FeatureEnvy:
     enabled: true
     exclude:
       # apply_server_config operates on the parsed config hash
       - OpenvoxMCP::Configuration#apply_server_config
+      # Config apply methods read hash values to set self
+      - OpenvoxMCP::HttpSecurityConfig#apply
+      - OpenvoxMCP::AuthConfig#apply
+      - OpenvoxMCP::TlsConfig#apply
+      - OpenvoxMCP::OriginConfig#apply
+      - OpenvoxMCP::RateLimitConfig#apply
+      - OpenvoxMCP::CorsConfig#apply
+      - OpenvoxMCP::SecurityLoggingConfig#apply
+      # Keyfile methods iterate key entries for lookup and parsing
+      - OpenvoxMCP::Keyfile#parse_key_entry
+      - OpenvoxMCP::Keyfile#lookup_key
+      - OpenvoxMCP::Keyfile#warn_expiring_keys
   #
   InstanceVariableAssumption:
     enabled: true
@@ -76,6 +103,8 @@ detectors:
     exclude:
       # MCP tool entry point accepts many keyword args from JSON-RPC
       - OpenvoxMCP::Tools::RecordProvenance#call
+      # Server#run_http passes CLI flags through to subsystems
+      - OpenvoxMCP::Server#run_http
       # Migration result aggregates analysis outputs
       - OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide#migration_result
   #
@@ -121,10 +150,13 @@ detectors:
     exclude:
       # Optional configuration values may be nil
       - OpenvoxMCP::Configuration
+      - OpenvoxMCP::SecurityLoggingConfig
       # YAML scalar formatting handles nil values
       - OpenvoxMCP::Provenance#format_scalar
       # Trailer validation checks for nil values
       - OpenvoxMCP::Trailers#valid_ai_trailer?
+      # Keyfile time parsing checks for nil expires_at
+      - OpenvoxMCP::Keyfile#parse_time
   #
   RepeatedConditional:
     enabled: true
@@ -146,8 +178,9 @@ detectors:
     enabled: true
     max_instance_variables: 8
     exclude:
-      # Configuration holds all server settings (14 attributes)
+      # Configuration holds all server settings
       - OpenvoxMCP::Configuration
+      - OpenvoxMCP::HttpSecurityConfig
   #
   TooManyMethods:
     enabled: true
@@ -157,6 +190,10 @@ detectors:
       - OpenvoxMCP::Governance
       # Plugin base provides lifecycle methods
       - OpenvoxMCP::Plugins::Base
+      # Authentication middleware handles multiple auth types
+      - OpenvoxMCP::Middleware::Authentication
+      # Keyfile manages loading, parsing, writing, and validation
+      - OpenvoxMCP::Keyfile
   #
   TooManyStatements:
     enabled: true
@@ -250,6 +287,13 @@ directories:
       enabled: false
     TooManyStatements:
       max_statements: 14
+  #
+  # Middleware classes operate on Rack env hash by design
+  'lib/openvox_mcp/middleware':
+    FeatureEnvy:
+      enabled: false
+    ControlParameter:
+      enabled: false
   #
   # Governance tools branch on input parameters by design
   'lib/openvox_mcp/tools':

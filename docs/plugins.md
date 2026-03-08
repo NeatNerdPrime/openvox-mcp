@@ -147,31 +147,91 @@ For shared or centralized deployments, use the HTTP transport. Start the server
 once and point MCP clients to the HTTP endpoint.
 
 ```bash
-# Start the HTTP server
-bin/openvox-mcp-server --port 9393 --plugin puppet
+# 1. Generate a key for this client
+bin/openvox-mcp-server --generate-key --name claude-code
+# Save the key it prints — you'll need it below.
+
+# 2. Start the HTTP server
+bin/openvox-mcp-server --port 9393
 ```
 
+> **Authentication is required by default.** The server rejects unauthenticated
+> requests with `401 Unauthorized`. Pass the API key in the `Authorization` header
+> as shown below. Environment variable expansion (`${VAR}`) is supported by
+> Claude Code and VS Code, so you can avoid hardcoding keys.
+
 #### Claude Code (HTTP)
+
+File: `.mcp.json` in project root, or `~/.claude/settings.json` for global.
 
 ```json
 {
   "mcpServers": {
     "openvox-mcp": {
-      "type": "sse",
-      "url": "http://localhost:9393"
+      "type": "http",
+      "url": "http://localhost:9393",
+      "headers": {
+        "Authorization": "Bearer ${OPENVOX_MCP_API_KEY}"
+      }
     }
   }
 }
 ```
 
-#### VS Code (HTTP)
+Or with the key inline (less secure but simpler for local dev):
 
 ```json
 {
   "mcpServers": {
     "openvox-mcp": {
-      "type": "sse",
-      "url": "http://localhost:9393"
+      "type": "http",
+      "url": "http://localhost:9393",
+      "headers": {
+        "Authorization": "Bearer ovmcp_your_key_here"
+      }
+    }
+  }
+}
+```
+
+You can also add via the CLI:
+
+```bash
+claude mcp add --transport http openvox-mcp http://localhost:9393 \
+  --header "Authorization: Bearer ovmcp_your_key_here"
+```
+
+#### VS Code / GitHub Copilot (HTTP)
+
+File: `.vscode/mcp.json` in the workspace.
+
+```json
+{
+  "mcpServers": {
+    "openvox-mcp": {
+      "type": "http",
+      "url": "http://localhost:9393",
+      "headers": {
+        "Authorization": "Bearer ${OPENVOX_MCP_API_KEY}"
+      }
+    }
+  }
+}
+```
+
+#### Cursor (HTTP)
+
+File: `~/.cursor/mcp.json` or `.cursor/mcp.json` in the project.
+
+```json
+{
+  "mcpServers": {
+    "openvox-mcp": {
+      "type": "http",
+      "url": "http://localhost:9393",
+      "headers": {
+        "Authorization": "Bearer ${OPENVOX_MCP_API_KEY}"
+      }
     }
   }
 }

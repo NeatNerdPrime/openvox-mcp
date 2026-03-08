@@ -35,4 +35,5 @@ Gem::Specification.new do |spec|
   spec.add_dependency 'mcp', '~> 0.7'
   spec.add_dependency 'puma', '~> 6.0'
   spec.add_dependency 'rackup', '~> 2.1'
+  spec.add_dependency 'semantic_logger', '~> 4.17'
 end

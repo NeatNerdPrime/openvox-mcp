@@ -6,17 +6,18 @@
 
 name: http_security_hardening
 domain: transport
-version: "0.1.0"
-status: draft
+version: "1.0.0"
+status: answered
 author: Claude Opus 4.6
 created_at: "2026-03-04"
-modified_at: "2026-03-04"
+modified_at: "2026-03-07"
 modified_by: Claude Opus 4.6
 design_issue: "#036"
 questionnaire: openvox-mcp-http-security
 
 mcp_tools_affected:
   - all_tools_via_http_transport
+  - generate_api_key (new tool)
 
 intent: >
   Define HTTP security hardening requirements for the openvox-mcp server
@@ -36,6 +37,8 @@ constraints:
   - "Configuration changes MUST be backward-compatible with existing .openvox-mcp.yml files"
   - "Security middleware MUST NOT break existing MCP protocol message flow"
   - "SDK upstream changes SHOULD be contributed back rather than monkey-patched"
+  - "All security features MUST be configurable — no hardcoded policies"
+  - "Server MUST remain self-contained and self-sufficient for single-user deployments"
 
 acceptance_criteria:
   - "HTTP transport requires authentication when bound to non-localhost addresses"
@@ -48,6 +51,8 @@ acceptance_criteria:
   - "Binding to 0.0.0.0 without authentication prints a security warning and requires --allow-remote"
   - "All security middleware has test coverage"
   - "stdio transport continues to work without any security configuration"
+  - "Unauthenticated HTTP transport is available with explicit configuration for dev/testing"
+  - "API keys can be generated via a new generate_api_key MCP tool"
 
 examples:
   - scenario: "Server started with --host 0.0.0.0 and no authentication configured"
@@ -61,6 +66,12 @@ examples:
     expected: "Requests throttled with 429 Too Many Requests"
   - scenario: "Client connects via stdio transport"
     expected: "No authentication or security middleware is applied — stdio is trusted local"
+  - scenario: "HTTP request without Origin header from CLI client"
+    expected: "Request allowed through — non-browser clients don't send Origin"
+  - scenario: "HTTP request with Origin header from browser not in allowlist"
+    expected: "Request rejected with 403 Forbidden"
+  - scenario: "Unauthenticated HTTP explicitly configured"
+    expected: "Server starts with security warning banner, operates without auth"
 
 anti_patterns:
   - "Security through obscurity — hiding the port is not authentication"
@@ -75,221 +86,279 @@ questions:
     question: >
       What authentication mechanism should the HTTP transport use for
       Phase 1 (v0.3.0)?
+    answer: >
+      Configurable authentication supporting all three mechanisms.
+      Default: API keys via Bearer token. Also support mTLS and
+      OAuth 2.1 as configurable alternatives. Additionally, support
+      unauthenticated HTTP transport with explicit configuration
+      (authentication: { type: none }) for development/testing —
+      emits a prominent security warning on startup. A new MCP tool
+      'generate_api_key' enables self-service key creation.
     options:
-      - label: "API keys via Bearer token (RECOMMENDED)"
+      - label: "API keys via Bearer token (DEFAULT)"
+        selected: true
         description: >
           Simple API key authentication using HTTP Bearer tokens. Key
           stored in .openvox-mcp.yml or environment variable. Low
           complexity, widely supported by MCP clients. Sufficient for
           single-operator deployments.
       - label: "mTLS (mutual TLS with client certificates)"
+        selected: true
         description: >
           Client must present a valid certificate signed by a configured
           CA. Strongest authentication, integrates with Puppet CA
           infrastructure. Higher complexity, certificate management
           overhead. Best for environments already using Puppet CA.
+          When enabled, required ADDITIONAL to API keys (belt and suspenders).
       - label: "OAuth 2.1 with JWT"
+        selected: true
         description: >
           Full OAuth 2.1 flow with JWT tokens. Supports multi-user
           scenarios, token expiry, scopes. Highest complexity, requires
-          an authorization server. Overkill for Phase 1 but needed
-          for multi-tenant deployments in v1.0.0.
+          an authorization server. Available as configurable option.
+      - label: "Unauthenticated (explicit)"
+        selected: true
+        description: >
+          No authentication. Requires explicit configuration
+          (authentication: { type: none }). Emits security warning
+          on startup. Useful for development and testing only.
     sub_questions:
       - id: H1a
         question: "Where should API keys be stored?"
+        answer: "All three with priority order: vault > env > config"
         options:
           - "Configuration file (.openvox-mcp.yml, encrypted at rest)"
           - "Environment variable (OPENVOX_MCP_API_KEY)"
           - "External vault (HashiCorp Vault, Puppet secrets)"
-          - "All three with priority order: vault > env > config"
+          - "All three with priority order: vault > env > config (SELECTED)"
       - id: H1b
         question: "Per-client keys or shared key?"
+        answer: "Both — shared key for simple setups, per-client for audit needs. Configurable."
         options:
           - "Per-client keys with client identifier (enables audit logging)"
           - "Single shared key (simpler, sufficient for single-operator)"
-          - "Both — shared key for simple setups, per-client for audit needs"
+          - "Both — shared key for simple setups, per-client for audit needs (SELECTED)"
       - id: H1c
         question: "Key rotation mechanism?"
+        answer: >
+          No rotation mechanism in v0.3.0. Document manual process only.
+          Roadmap: manual rotation with graceful overlap (v0.4.0+),
+          automatic rotation via vault integration (v1.0.0). Both
+          should be configurable when implemented.
         options:
-          - "Manual rotation with graceful overlap (old key valid for N hours)"
-          - "Automatic rotation via external vault integration"
-          - "No rotation mechanism in v0.3.0 — document manual process only"
+          - "Manual rotation with graceful overlap (old key valid for N hours) — ROADMAP"
+          - "Automatic rotation via external vault integration — ROADMAP v1.0.0"
+          - "No rotation mechanism in v0.3.0 — document manual process only (SELECTED)"
 
   - id: H2
     topic: TLS/HTTPS configuration
     question: >
       How should TLS/HTTPS be configured for the HTTP transport?
+    answer: >
+      Built-in Puma TLS as the default (self-contained deployment).
+      Reverse proxy optional and documented as alternative. Fully
+      configurable. The goal is a self-contained, self-sufficient MCP
+      server that works out of the box for single-user deployments
+      without requiring external infrastructure.
     options:
-      - label: "Reverse proxy recommended, built-in optional (RECOMMENDED)"
+      - label: "Built-in Puma TLS (DEFAULT)"
+        selected: true
         description: >
-          Document nginx/HAProxy reverse proxy as the recommended pattern.
-          Also support built-in Puma TLS for simple deployments. Reverse
-          proxy handles TLS termination, certificate rotation, and can
-          add additional security headers.
-      - label: "Built-in Puma TLS only"
+          Configure Puma directly with TLS cert/key paths. Self-contained
+          single-process deployment. Certificate rotation requires server
+          restart. Default for simple deployments.
+      - label: "Reverse proxy (optional)"
+        selected: true
         description: >
-          Configure Puma directly with TLS cert/key paths. Simpler
-          deployment (single process), but certificate rotation requires
-          server restart.
-      - label: "Reverse proxy only — no built-in TLS"
-        description: >
-          Force all TLS through a reverse proxy. Simplifies the server
-          code but requires additional infrastructure for every deployment.
+          Document nginx/HAProxy reverse proxy as alternative pattern.
+          Reverse proxy handles TLS termination, certificate rotation, and
+          additional security headers. For production/enterprise deployments.
     sub_questions:
       - id: H2a
         question: "Certificate management approach?"
+        answer: "All three documented as deployment patterns"
         options:
           - "Self-signed for dev/test, CA-signed for production (documented)"
           - "Puppet CA integration for certificate issuance"
           - "Let's Encrypt / ACME for public-facing deployments"
-          - "All three documented as deployment patterns"
+          - "All three documented as deployment patterns (SELECTED)"
       - id: H2b
         question: "Certificate path configuration location?"
+        answer: "Both config file and CLI flags (CLI overrides config)"
         options:
           - "In .openvox-mcp.yml under a tls: section"
           - "Command-line flags (--tls-cert, --tls-key)"
-          - "Both config file and CLI flags (CLI overrides config)"
+          - "Both config file and CLI flags (CLI overrides config) (SELECTED)"
       - id: H2c
         question: "Should mTLS be supported for client authentication?"
+        answer: >
+          Yes, as additional to API keys (belt and suspenders). When mTLS
+          is enabled, both client certificate AND API key are required.
+          Integrates with Puppet CA infrastructure.
         options:
           - "Yes — integrates with Puppet CA infrastructure"
           - "No — defer to v1.0.0 (OAuth 2.1 covers multi-user auth)"
           - "Yes, but as alternative to API keys, not additional to"
+          - "Yes, additional to API keys (SELECTED)"
       - id: H2d
         question: "Should stdio remain the recommended transport for local development?"
+        answer: "Yes — stdio requires no TLS configuration"
         options:
-          - "Yes — stdio requires no TLS configuration (RECOMMENDED)"
+          - "Yes — stdio requires no TLS configuration (SELECTED)"
           - "No — HTTP localhost without TLS is acceptable for local dev"
 
   - id: H3
     topic: Origin header validation
     question: >
       How should Origin header validation be implemented?
+    answer: >
+      Rack middleware in openvox-mcp for v0.3.0. The upstream MCP Ruby SDK
+      contribution is documented as a design issue and deferred to v1.0.0.
+      A detailed explanation of the upstream contribution scope and approach
+      should be included in the design documentation.
     options:
-      - label: "Rack middleware in openvox-mcp (RECOMMENDED)"
+      - label: "Rack middleware in openvox-mcp (SELECTED)"
+        selected: true
         description: >
           Implement Origin validation as a Rack middleware module in the
           openvox-mcp server. This is the fastest path to compliance and
           doesn't require SDK changes. The middleware rejects requests
           with non-allowlisted Origins before they reach the MCP handler.
       - label: "Upstream PR to MCP Ruby SDK"
+        selected: false
         description: >
           Contribute Origin validation to the MCP Ruby SDK's Streamable
-          HTTP transport. Benefits all SDK users. Slower path (requires
-          upstream review and release). Can be done in parallel with
-          Rack middleware as an interim solution.
-      - label: "Both — Rack middleware now, upstream PR in parallel"
-        description: >
-          Ship the Rack middleware in v0.3.0 for immediate protection.
-          Open an upstream PR to the SDK for the community. Transition
-          to SDK-native validation when merged.
+          HTTP transport. Benefits all SDK users. Deferred to v1.0.0.
+          Document the contribution scope, approach, and rationale as
+          a separate design issue.
     sub_questions:
       - id: H3a
         question: "Default Origin allowlist?"
+        answer: >
+          Localhost by default, configurable via .openvox-mcp.yml.
+          Emit a one-time warning when using the default localhost
+          allowlist, asking the user to explicitly configure origins
+          to suppress the warning.
         options:
           - "Localhost only (http://localhost:*, http://127.0.0.1:*)"
           - "No default — require explicit configuration"
-          - "Localhost by default, configurable via .openvox-mcp.yml"
+          - "Localhost by default, configurable via .openvox-mcp.yml (SELECTED)"
       - id: H3b
         question: "Behavior when no Origin header present?"
+        answer: >
+          Default: allow when absent, validate when present. This is the
+          standard pattern used by GitHub, Stripe, and most production APIs.
+          Non-browser clients (curl, MCP CLI, Ruby SDK, CI pipelines) never
+          send Origin headers. Blocking them would break the primary CLI-first
+          audience. When Origin IS present (browser), validate against allowlist.
+          This behavior is configurable — a strict mode can be enabled to
+          require Origin on all requests.
         options:
-          - "Allow — non-browser clients don't send Origin"
-          - "Deny — strict enforcement regardless of client type"
+          - "Allow when absent, validate when present (SELECTED — DEFAULT)"
+          - "Deny — strict enforcement regardless of client type (configurable)"
           - "Allow for API key-authenticated requests, deny for unauthenticated"
 
   - id: H4
     topic: Rate limiting
     question: >
       How should rate limiting be implemented?
+    answer: >
+      Default: custom Rack middleware (self-contained, no external
+      dependencies like Redis). This keeps the server self-sufficient
+      for single-user deployments. Configurable to use Rack::Attack gem
+      for more sophisticated setups, or to defer rate limiting to a
+      reverse proxy. All three options documented.
     options:
-      - label: "Rack::Attack gem (RECOMMENDED)"
-        description: >
-          Mature Rack middleware for rate limiting, throttling, and
-          blocking. Configurable per-IP, per-key, and per-endpoint
-          rules. Redis backend for distributed deployments. Well-tested
-          in production Rails applications.
-      - label: "Custom Rack middleware"
+      - label: "Custom Rack middleware (DEFAULT)"
+        selected: true
         description: >
           Simple token bucket or sliding window implementation. No
           external dependencies. Sufficient for single-server deployments.
-          No Redis needed.
-      - label: "Configuration only — defer enforcement to reverse proxy"
+          No Redis needed. Self-contained.
+      - label: "Rack::Attack gem (configurable alternative)"
+        selected: true
         description: >
-          Document rate limiting via nginx/HAProxy. No server-side
-          implementation. Simplest approach but only works when a
-          reverse proxy is deployed.
+          Mature Rack middleware for rate limiting, throttling, and
+          blocking. Configurable per-IP, per-key, and per-endpoint
+          rules. Redis backend for distributed deployments. Available
+          as a configurable option when more sophisticated rate limiting
+          is needed.
+      - label: "Reverse proxy deferral (configurable alternative)"
+        selected: true
+        description: >
+          Document rate limiting via nginx/HAProxy. When configured,
+          server-side rate limiting is disabled and deferred to the
+          reverse proxy.
     sub_questions:
       - id: H4a
         question: "Rate limiting dimensions?"
+        answer: "All three with separate configurable thresholds"
         options:
           - "Per-IP address"
           - "Per-API key (when authentication is enabled)"
           - "Per-session (MCP session ID)"
-          - "All three with separate configurable thresholds"
+          - "All three with separate configurable thresholds (SELECTED)"
       - id: H4b
         question: "Default rate limit thresholds?"
+        answer: "Tiered: 60/min unauthenticated, 300/min authenticated. Configurable."
         options:
           - "60 requests/minute per IP (1 req/sec average)"
           - "300 requests/minute per IP (5 req/sec average)"
           - "No default limit — require explicit configuration"
-          - "Tiered: 60/min unauthenticated, 300/min authenticated"
+          - "Tiered: 60/min unauthenticated, 300/min authenticated (SELECTED)"
 
   - id: H5
     topic: Request size limits
     question: >
       How should request body size be limited?
+    answer: "Both Rack middleware and Puma limits (defense in depth)"
     options:
-      - label: "Rack middleware with configurable max (RECOMMENDED)"
-        description: >
-          Rack middleware that reads Content-Length and rejects requests
-          exceeding the configured maximum. Returns 413 Payload Too Large.
-          Prevents memory exhaustion from oversized JSON payloads.
-      - label: "Puma configuration only"
-        description: >
-          Use Puma's built-in request size limits. Less granular but
-          requires no additional middleware.
-      - label: "Both Rack middleware and Puma limits (defense in depth)"
+      - label: "Both Rack middleware and Puma limits (SELECTED)"
+        selected: true
         description: >
           Puma limits at the server level, Rack middleware at the
-          application level. Belt and suspenders.
+          application level. Defense in depth — belt and suspenders.
     sub_questions:
       - id: H5a
         question: "Default maximum request body size?"
+        answer: "Configurable with 1 MB default"
         options:
           - "1 MB (sufficient for all MCP messages)"
           - "10 MB (allows large tool arguments like file contents)"
-          - "Configurable with 1 MB default"
+          - "Configurable with 1 MB default (SELECTED)"
       - id: H5b
         question: "Content-Type enforcement?"
+        answer: "Reject non-JSON for MCP endpoints, allow any for health check"
         options:
           - "Reject non-application/json POST requests"
           - "Accept any Content-Type (lenient)"
-          - "Reject non-JSON for MCP endpoints, allow any for health check"
+          - "Reject non-JSON for MCP endpoints, allow any for health check (SELECTED)"
 
   - id: H6
     topic: CORS configuration
     question: >
       How should CORS headers be handled for browser-based MCP clients?
+    answer: >
+      No CORS by default, configurable allowlist. This is correct for
+      the CLI-first approach — CORS is exclusively a browser security
+      mechanism. CLI clients (Claude Code, curl, MCP SDK, CI pipelines)
+      ignore CORS entirely. Enabling CORS is a config change for when
+      browser-based MCP clients (web IDEs, monitoring dashboards) are
+      needed.
     options:
-      - label: "No CORS by default, configurable allowlist (RECOMMENDED)"
+      - label: "No CORS by default, configurable allowlist (SELECTED)"
+        selected: true
         description: >
           CORS disabled by default (server-to-server and CLI clients
           don't need it). When enabled, configurable origin allowlist
           via .openvox-mcp.yml. Supports browser-based MCP clients
           like web IDEs.
-      - label: "CORS enabled with localhost only"
-        description: >
-          Always emit CORS headers for localhost origins. Supports
-          local browser-based development tools without configuration.
-      - label: "No CORS support — browser clients use a proxy"
-        description: >
-          Browser-based clients must use a server-side proxy to reach
-          the MCP server. Simplifies the server but limits client options.
     sub_questions:
       - id: H6a
         question: "CORS preflight caching?"
+        answer: "Access-Control-Max-Age: 3600 (1 hour) when CORS enabled"
         options:
-          - "Access-Control-Max-Age: 3600 (1 hour)"
+          - "Access-Control-Max-Age: 3600 (1 hour) (SELECTED)"
           - "Access-Control-Max-Age: 86400 (24 hours)"
           - "No caching (every request triggers preflight)"
 
@@ -297,67 +366,165 @@ questions:
     topic: Security event logging
     question: >
       How should security events be logged?
+    answer: >
+      Configurable logging supporting all three output modes. Default:
+      Semantic Logger gem with colorized terminal output for development
+      and structured JSON for production/SIEM. Semantic Logger chosen
+      for: active maintenance (Jul 2025), async non-blocking, native
+      syslog, and Vector.dev compatibility. Document setup for SIEM
+      integration and Vector.dev ingestion.
     options:
-      - label: "Structured JSON logging with configurable level (RECOMMENDED)"
+      - label: "Semantic Logger gem (SELECTED — DEFAULT)"
+        selected: true
         description: >
-          Security events logged as structured JSON to a configurable
-          output (file, stdout, syslog). Includes event type, source IP,
-          timestamp, and action taken. Compatible with SIEM ingestion.
-      - label: "Standard Ruby Logger output"
+          Actively maintained (v4.17.0, Jul 2025). Async non-blocking via
+          in-memory queue. Colorized terminal output (:color formatter) for
+          development. Structured JSON output (:json formatter) for
+          production/SIEM. Native syslog (local + remote TCP/UDP).
+          Single dependency (concurrent-ruby). Vector.dev compatible
+          via syslog, file, and HTTP sources.
+      - label: "Standard Ruby Logger (configurable alternative)"
+        selected: true
         description: >
-          Security events logged via Ruby's Logger class in text format.
-          Simple, human-readable, but harder to parse programmatically.
-      - label: "Separate security log file"
+          Fallback for minimal-dependency deployments. Text format via
+          Ruby's stdlib Logger. Human-readable, simple.
+      - label: "Separate security log file (configurable alternative)"
+        selected: true
         description: >
-          Security events written to a dedicated log file, separate from
-          application logs. Easier to monitor and audit, but requires
-          managing an additional log file.
+          Dedicated log file for security events, separate from application
+          logs. Configurable via Semantic Logger's multi-appender system.
     sub_questions:
       - id: H7a
         question: "Which events to log?"
+        answer: >
+          Configurable per-event-type logging level. Default: failures
+          only (failed auth, denied origins, rate limit hits). Optionally
+          enable successful authentications and full audit trail mode.
         options:
-          - "Failed authentication, denied origins, rate limit hits"
-          - "All of the above plus successful authentications"
-          - "All of the above plus every request (audit trail mode)"
-          - "Configurable per-event-type logging level"
+          - "Failed authentication, denied origins, rate limit hits (DEFAULT)"
+          - "All of the above plus successful authentications (configurable)"
+          - "All of the above plus every request — audit trail mode (configurable)"
+          - "Configurable per-event-type logging level (SELECTED)"
       - id: H7b
         question: "SIEM integration format?"
+        answer: >
+          Both, configurable via .openvox-mcp.yml. Document Vector.dev
+          integration patterns (syslog source, file source with JSON
+          parsing, HTTP source). Semantic Logger supports both natively.
         options:
           - "Syslog (RFC 5424) for traditional SIEM"
           - "JSON lines for modern log aggregators (ELK, Splunk)"
-          - "Both, configurable via .openvox-mcp.yml"
+          - "Both, configurable via .openvox-mcp.yml (SELECTED)"
 
   - id: H8
     topic: Host binding safety
     question: >
       How should the server handle non-localhost binding?
+    answer: >
+      Configurable, default: require --allow-remote flag for non-localhost.
+      When --host is set to a non-localhost address without --allow-remote,
+      the server refuses to start with a security warning.
     options:
-      - label: "Require --allow-remote flag for non-localhost (RECOMMENDED)"
+      - label: "Require --allow-remote flag for non-localhost (SELECTED — DEFAULT)"
+        selected: true
         description: >
           When --host is set to a non-localhost address (anything other
           than 127.0.0.1, ::1, or localhost), require an explicit
           --allow-remote flag. Without it, the server refuses to start
           and prints a security warning explaining the risks.
-      - label: "Print warning but allow binding"
-        description: >
-          Print a prominent security warning banner when binding to
-          non-localhost but don't prevent startup. Relies on operator
-          awareness.
-      - label: "Always require authentication for any binding"
-        description: >
-          Require authentication configuration regardless of bind
-          address. Even localhost binding requires auth. Most secure
-          but adds friction to local development.
     sub_questions:
       - id: H8a
         question: "Should --allow-remote require authentication to be configured?"
+        answer: >
+          Configurable. Default: --allow-remote without auth is rejected
+          (consistent with H1 decision that unauthenticated HTTP requires
+          explicit type: none configuration). When auth type is explicitly
+          set to none, --allow-remote is accepted with a loud warning.
         options:
-          - "Yes — --allow-remote without auth is rejected (RECOMMENDED)"
+          - "Yes — --allow-remote without auth is rejected (SELECTED — DEFAULT)"
           - "No — --allow-remote alone is sufficient"
-          - "--allow-remote without auth allowed but with loud warning"
+          - "--allow-remote without auth allowed but with loud warning (when type: none)"
       - id: H8b
         question: "Security warning format?"
+        answer: "Both — banner to stderr, structured event to log"
         options:
           - "ASCII banner with box drawing characters (hard to miss)"
           - "Standard WARN log message"
-          - "Both — banner to stderr, structured event to log"
+          - "Both — banner to stderr, structured event to log (SELECTED)"
+
+# --- Implementation notes ---
+
+new_dependencies:
+  - gem: semantic_logger
+    version: "~> 4.17"
+    purpose: "Logging framework — colorized terminal + structured JSON + syslog"
+  - gem: concurrent-ruby
+    version: "~> 1.0"
+    purpose: "Transitive dependency of semantic_logger (async logging)"
+
+new_mcp_tools:
+  - name: generate_api_key
+    description: "Generate a new API key for HTTP transport authentication"
+    annotations: { destructive_hint: true }
+
+new_middleware_modules:
+  - AuthenticationMiddleware
+  - OriginValidationMiddleware
+  - RateLimitMiddleware
+  - RequestSizeMiddleware
+  - CorsMiddleware
+  - ContentTypeMiddleware
+
+configuration_schema_additions:
+  http:
+    authentication:
+      type: api_key          # api_key | mtls | oauth2 | none
+      key_source: env        # env | config | vault
+      env_var: OPENVOX_MCP_API_KEY
+      per_client: false
+      clients: {}            # named client keys for per-client mode
+    tls:
+      enabled: false
+      cert_path: null
+      key_path: null
+      mtls:
+        enabled: false
+        ca_cert_path: null
+    origin:
+      allowlist:
+        - "http://localhost:*"
+        - "http://127.0.0.1:*"
+      strict_mode: false     # when true, require Origin on all requests
+      suppress_default_warning: false
+    rate_limiting:
+      enabled: true
+      implementation: builtin  # builtin | rack_attack | proxy
+      unauthenticated_rpm: 60
+      authenticated_rpm: 300
+      per_ip: true
+      per_key: true
+      per_session: true
+    max_request_size: 1048576  # 1 MB
+    content_type_enforcement: true
+    cors:
+      enabled: false
+      origins: []
+      max_age: 3600
+    security_logging:
+      enabled: true
+      level: failures       # failures | all | audit
+      format: color         # color | json | text
+      output: stderr        # stderr | stdout | file | syslog
+      file_path: null
+      syslog:
+        enabled: false
+        host: null
+        port: 514
+      vector:
+        documented: true    # Vector.dev integration documented, not built-in
+
+roadmap_items:
+  - "v0.4.0: Manual key rotation with graceful overlap"
+  - "v1.0.0: Automatic key rotation via vault integration"
+  - "v1.0.0: Upstream MCP Ruby SDK Origin validation contribution"
+  - "v1.0.0: OAuth 2.1 with JWT (multi-tenant deployments)"
