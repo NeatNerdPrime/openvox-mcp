@@ -1,0 +1,90 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+#
+# OpenVox MCP Server — systemd service unit
+#
+# Prerequisites:
+#   1. Create the system user and group:
+#      sudo useradd --system --no-create-home --shell /usr/sbin/nologin openvox-mcp
+#
+#   2. Install openvox-mcp to /opt/openvox-mcp (see docs/deployment.md)
+#
+#   3. Set ownership and permissions:
+#      sudo chown -R openvox-mcp:openvox-mcp /opt/openvox-mcp
+#      sudo mkdir -p /opt/openvox-mcp/tmp
+#      sudo chown openvox-mcp:openvox-mcp /opt/openvox-mcp/tmp
+#
+#   4. Generate an API key:
+#      sudo -u openvox-mcp /opt/openvox-mcp/bin/openvox-mcp-server \
+#        --generate-key --name first-client
+#
+# Installation:
+#   sudo cp dist/openvox-mcp.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable --now openvox-mcp
+#
+# Key management (while server is running):
+#   sudo -u openvox-mcp /opt/openvox-mcp/bin/openvox-mcp-server \
+#     --generate-key --name new-client
+#   # The server auto-reloads keys via SIGHUP. Or manually:
+#   sudo systemctl reload openvox-mcp
+#
+# Logs:
+#   journalctl -u openvox-mcp -f
+#
+# Ruby path:
+#   This unit requires a system-wide Ruby installation. The ExecStart path
+#   must point to the actual ruby binary — NOT to /usr/bin/env or rbenv shims.
+#   Find your ruby binary with: ruby -e 'puts RbConfig.ruby'
+#   Common locations:
+#     System package:   /usr/bin/ruby
+#     rbenv (global):   /home/<user>/.rbenv/versions/<ver>/bin/ruby
+#     Puppet vendored:  /opt/puppetlabs/puppet/bin/ruby
+#   Adjust ExecStart below to match your installation.
+
+[Unit]
+Description=OpenVox MCP Server — AI governance and tooling over HTTP
+Documentation=https://github.com/OpenVoxProject/openvox-mcp
+After=network.target
+
+[Service]
+Type=simple
+
+# Dedicated system user — created with:
+#   sudo useradd --system --no-create-home --shell /usr/sbin/nologin openvox-mcp
+User=openvox-mcp
+Group=openvox-mcp
+
+# Installation directory
+WorkingDirectory=/opt/openvox-mcp
+
+# Full path to ruby binary — adjust for your Ruby installation.
+# Do NOT use /usr/bin/env: systemd's PATH excludes rbenv/rvm shims.
+ExecStart=/usr/bin/ruby bin/openvox-mcp-server --port 9393
+
+# Graceful key reload via SIGHUP (reloads keyfile without restart)
+ExecReload=/bin/kill -HUP $MAINPID
+
+# PID file for key management commands
+PIDFile=/opt/openvox-mcp/tmp/openvox-mcp.pid
+
+# Restart policy
+Restart=on-failure
+RestartSec=5
+
+# Security hardening
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/opt/openvox-mcp/tmp
+ReadOnlyPaths=/opt/openvox-mcp
+
+# Environment (optional — override via drop-in or EnvironmentFile)
+# EnvironmentFile=/etc/openvox-mcp/environment
+# Environment=OPENVOX_MCP_PORT=9393
+# Environment=GEM_HOME=/opt/openvox-mcp/vendor/bundle
+# Environment=GEM_PATH=/opt/openvox-mcp/vendor/bundle
+
+[Install]
+WantedBy=multi-user.target

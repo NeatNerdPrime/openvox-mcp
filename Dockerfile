@@ -6,13 +6,16 @@
 # Build:
 #   docker build -t openvox-mcp .
 #
-# Run (HTTP server):
-#   docker run -p 8080:8080 openvox-mcp
+# Run (HTTP server — generate key first):
+#   docker run -p 9393:9393 openvox-mcp --generate-key --name my-client
+#   docker run -p 9393:9393 -e OPENVOX_MCP_API_KEY=ovmcp_... openvox-mcp
 #
 # Run (stdio mode):
 #   docker run -i openvox-mcp stdio
+#
+# See docs/install-docker.md for full usage instructions.
 
-FROM ruby:3.2-slim AS builder
+FROM ruby:3.3-slim AS builder
 
 WORKDIR /app
 
@@ -22,7 +25,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     git \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy gemspec and Gemfile
+# Copy gemspec, lockfile, and version (for bundle install)
 COPY Gemfile Gemfile.lock openvox-mcp.gemspec ./
 COPY lib/openvox_mcp/version.rb lib/openvox_mcp/
 
@@ -31,61 +34,58 @@ RUN bundle config set --local deployment true && \
     bundle config set --local without 'development test' && \
     bundle install
 
-# Copy application code
+# Copy full application
 COPY . .
 
-# Build the gem
-RUN gem build openvox-mcp.gemspec
-
 # Runtime image
-FROM ruby:3.2-slim
+FROM ruby:3.3-slim
 
 LABEL org.opencontainers.image.source="https://github.com/OpenVoxProject/openvox-mcp"
-LABEL org.opencontainers.image.description="OpenVox MCP Server"
+LABEL org.opencontainers.image.description="OpenVox MCP Server — AI governance for OpenVox/Puppet"
 LABEL org.opencontainers.image.licenses="GPL-3.0-only"
 
 WORKDIR /app
 
-# Install runtime dependencies only
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copy built gem and dependencies from builder
-COPY --from=builder /app/vendor /app/vendor
-COPY --from=builder /app/*.gem /app/
-COPY --from=builder /usr/local/bundle /usr/local/bundle
-
-# Copy application code
+# Copy application and dependencies from builder
 COPY --from=builder /app/lib /app/lib
 COPY --from=builder /app/bin /app/bin
+COPY --from=builder /app/conf /app/conf
+COPY --from=builder /app/vendor /app/vendor
+COPY --from=builder /app/Gemfile /app/Gemfile
+COPY --from=builder /app/Gemfile.lock /app/Gemfile.lock
+COPY --from=builder /app/openvox-mcp.gemspec /app/openvox-mcp.gemspec
+COPY --from=builder /usr/local/bundle /usr/local/bundle
 
-# Install the gem
-RUN gem install --local /app/*.gem
+# Create non-root user (system user, no home)
+RUN useradd --system --no-create-home --shell /usr/sbin/nologin openvox-mcp && \
+    mkdir -p /app/tmp && \
+    chown -R openvox-mcp:openvox-mcp /app
 
-# Create non-root user
-RUN useradd -m -s /bin/bash openvox && \
-    chown -R openvox:openvox /app
+USER openvox-mcp
 
-USER openvox
+ENV OPENVOX_MCP_PORT=9393
 
-# Default to HTTP server mode
-ENV MCP_TRANSPORT=http
-ENV MCP_PORT=8080
-ENV MCP_LOG_LEVEL=minimal
+EXPOSE 9393
 
-EXPOSE 8080
-
-# Entrypoint script
-COPY --chown=openvox:openvox <<'EOF' /app/entrypoint.sh
+# Entrypoint handles server vs stdio mode
+COPY --chown=openvox-mcp:openvox-mcp <<'EOF' /app/entrypoint.sh
 #!/bin/bash
 set -e
 
 case "${1:-server}" in
   server|http)
-    exec ruby /app/bin/openvox-mcp-server
+    shift 2>/dev/null || true
+    exec ruby /app/bin/openvox-mcp-server --port "${OPENVOX_MCP_PORT:-9393}" \
+      --host 0.0.0.0 --allow-remote "$@"
     ;;
   stdio)
-    exec ruby /app/bin/openvox-mcp-stdio
+    shift
+    exec ruby /app/bin/openvox-mcp-stdio "$@"
+    ;;
+  -*)
+    # Flags passed directly — assume server mode
+    exec ruby /app/bin/openvox-mcp-server --port "${OPENVOX_MCP_PORT:-9393}" \
+      --host 0.0.0.0 --allow-remote "$@"
     ;;
   *)
     exec "$@"

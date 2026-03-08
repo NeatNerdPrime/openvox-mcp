@@ -45,14 +45,18 @@ server = OpenvoxMCP.server(plugins: [:puppet, :server, :modules])
 
 Both transports are supported from day one:
 
-| Transport | Use Case | Entry Point |
-|-----------|----------|-------------|
-| HTTP (Streamable) | Primary — serves external AI tools | `bin/openvox-mcp-server` |
-| stdio | Local development convenience | `bin/openvox-mcp-stdio` |
+| Transport | Use Case | Entry Point | Auth | User |
+|-----------|----------|-------------|------|------|
+| stdio | Local development | `bin/openvox-mcp-stdio` | None (local pipe) | Shell user |
+| HTTP (Streamable) | Shared / production | `bin/openvox-mcp-server` | API key (Bearer) | `openvox-mcp` system user |
 
-### Governance Tools (v0.1.0)
+**stdio** runs as your shell user, launched by the MCP client. No special setup needed.
 
-The core governance layer provides 8 tools:
+**HTTP** runs as a long-running daemon (typically via systemd) under a dedicated system user. See [docs/deployment.md](docs/deployment.md) for the full deployment guide including system user creation, Ruby path configuration, and systemd setup.
+
+### Governance Tools (v0.3.0)
+
+The core governance layer provides 9 tools:
 
 | Tool | Description |
 |------|-------------|
@@ -64,6 +68,7 @@ The core governance layer provides 8 tools:
 | `format_trailer` | Generate properly formatted AI disclosure trailer |
 | `validate_license` | Check license SPDX identifier |
 | `record_provenance` | Record AI provenance information |
+| `generate_api_key` | Generate API key for HTTP transport auth |
 
 ### Policy Resources (v0.1.0)
 
@@ -93,42 +98,52 @@ Install a plugin gem and restart the server --- no code changes required.
 
 See [docs/plugins.md](docs/plugins.md) for plugin installation, MCP client configuration, and `.openvox-mcp.yml` options.
 
-## Quick Start
+## Installation
 
-### Prerequisites
+Choose the method that fits your environment:
 
-- Ruby >= 2.7.0
-- Bundler
+| Method | Ruby Required | Setup Effort | Best For |
+|--------|--------------|--------------|----------|
+| [From source](docs/install-from-source.md) | Yes (user-managed) | Medium | Developers, contributors |
+| [Gem install](docs/install-gem.md) | Yes (user-managed) | Medium | Power users, gem dependencies |
+| [Docker / Podman](docs/install-docker.md) | No (in image) | Low | Quick setup, containers |
+| [System package](docs/install-package.md) | No (embedded) | Lowest | Not yet available (v0.5.0) |
 
-### Installation
+## Quick Start (From Source)
 
 ```bash
+# 1. Clone and install
 git clone https://github.com/OpenVoxProject/openvox-mcp.git
 cd openvox-mcp
 bundle install
-```
 
-### Running
+# 2. Generate an API key (HTTP mode)
+bin/openvox-mcp-server --generate-key --name my-first-client
+# Save the printed key — it cannot be recovered.
 
-```bash
-# HTTP server (primary)
+# 3. Start the server
 bin/openvox-mcp-server
-
-# stdio mode (local development)
-bin/openvox-mcp-stdio
 ```
 
-## Configuration
+### Connect a Client
 
-The MCP server is configurable via `.openvox-mcp.yml` in your project root. See `docs/architecture.md` for full configuration reference.
+Add to your project's `.mcp.json` (Claude Code):
 
-### MCP Client Configuration
+```json
+{
+  "mcpServers": {
+    "openvox-mcp": {
+      "type": "http",
+      "url": "http://localhost:9393",
+      "headers": {
+        "Authorization": "Bearer ovmcp_your_key_here"
+      }
+    }
+  }
+}
+```
 
-To use the OpenVox MCP Server with an AI coding tool, configure it in the tool's MCP settings.
-
-> **Note:** `.mcp.json` is a client-specific convention, not part of the MCP specification. Each client has its own format and file location. See [docs/plugins.md](docs/plugins.md) for a full cross-client reference and [design/issues/026](design/issues/026-mcp-client-configuration-portability.md) for the portability analysis.
-
-**Claude Code** (`.mcp.json` in project root):
+Or use stdio mode (no auth needed, for local development):
 
 ```json
 {
@@ -141,32 +156,152 @@ To use the OpenVox MCP Server with an AI coding tool, configure it in the tool's
 }
 ```
 
-**Claude Code** (HTTP, `.mcp.json` in project root):
+See the [installation guides](docs/) for detailed step-by-step instructions for each method.
 
-```json
-{
-  "mcpServers": {
-    "openvox-mcp": {
-      "type": "sse",
-      "url": "http://localhost:9393"
-    }
-  }
-}
-```
+## HTTP Security (v0.3.0)
 
-Always use **absolute paths**. The `cwd` field is not supported by any known MCP client.
+The HTTP transport includes a comprehensive security middleware stack:
 
-### Installing Plugins
+| Feature | Default | Description |
+|---------|---------|-------------|
+| Authentication | API key (Bearer) | Per-client keyfile or single env var |
+| TLS | Disabled | Built-in Puma TLS via `--tls-cert`/`--tls-key` |
+| Origin validation | Localhost only | Allowlist-based, wildcard port matching |
+| Rate limiting | 60/300 rpm | Token bucket, tiered (unauth/auth) |
+| Request size | 1 MB | Returns 413 when exceeded |
+| Content-Type | Required JSON | POST must be `application/json` |
+| CORS | Disabled | Configurable origins/methods/headers |
+| Host binding | Localhost only | `--allow-remote` required for 0.0.0.0 |
+
+### Authentication Modes
+
+The server supports two key management modes:
+
+#### Mode 1: Multi-Key Keyfile (Recommended for Production)
+
+Each client gets its own key with distinct identity, independent rotation, and per-client audit trails. Keys are stored as SHA-256 salted hashes in `openvox-mcp-keys.yml`.
+
+**Initial setup:**
 
 ```bash
-# Install the puppet plugin gem
-gem install openvox-mcp-puppet
+# 1. Generate your first key (creates keyfile if missing)
+bin/openvox-mcp-server --generate-key --name claude-code
+# Output: ovmcp_aBcDeFgHiJkLmNoPqRsTuVwXyZ...
+# Save this key — it cannot be recovered.
 
-# Verify plugin discovery
-bin/openvox-mcp-stdio --plugin puppet
+# 2. Start the server
+bin/openvox-mcp-server
+
+# 3. Give the plaintext key to your AI tool
+#    Claude Code, Cursor, etc. use: Authorization: Bearer ovmcp_...
 ```
 
-Plugins are auto-discovered when installed as gems. The `--plugin` flag explicitly loads a specific plugin and is optional when the gem is installed.
+**Managing keys:**
+
+```bash
+# List all keys (metadata only, hashes are never shown)
+bin/openvox-mcp-server --list-keys
+
+# Revoke a compromised key
+bin/openvox-mcp-server --revoke-key --name old-client
+
+# Rotate a key (revokes old, generates new)
+bin/openvox-mcp-server --rotate-key --name claude-code
+
+# Reload keys without restarting (Unix only)
+kill -HUP $(pgrep -f openvox-mcp-server)
+```
+
+**Keyfile security:**
+
+- Keyfile permissions must be `0400` (owner read-only). The server refuses to start if permissions are wider.
+- Keys are hashed with SHA-256 + per-key random salt. Plaintext keys never touch disk.
+- Each key entry supports a configurable `algo:` field for gradual algorithm migration.
+- Soft limit: warning at 50 keys (suggests OAuth 2.1 for larger deployments).
+- Keys with an `expires_at` field are checked on every request. Expiring keys (within 7 days) trigger a startup warning.
+
+**Keyfile format** (`openvox-mcp-keys.yml`):
+
+```yaml
+version: "1.0"
+keys:
+  - name: claude-code
+    algo: sha256_salt
+    key_hash: "a1b2c3...$d4e5f6..."
+    created_at: "2026-03-07"
+    expires_at: null
+    enabled: true
+  - name: ci-pipeline
+    algo: sha256_salt
+    key_hash: "f6e5d4...$c3b2a1..."
+    created_at: "2026-03-07"
+    enabled: false  # revoked
+```
+
+#### Mode 2: Single Key via Environment Variable (Simple)
+
+For local development or simple deployments with one client:
+
+```bash
+# Generate a key (not written to keyfile)
+ruby -rsecurerandom -e 'puts "ovmcp_#{SecureRandom.urlsafe_base64(32)}"'
+
+# Set and start
+export OPENVOX_MCP_API_KEY=ovmcp_your_key_here
+bin/openvox-mcp-server
+```
+
+All clients share the same key. Client identity is logged as `api_key` (no per-client distinction).
+
+### TLS
+
+```bash
+# Start with built-in Puma TLS
+bin/openvox-mcp-server --tls-cert cert.pem --tls-key key.pem
+
+# Allow non-localhost binding (required for remote access)
+bin/openvox-mcp-server --host 0.0.0.0 --allow-remote --tls-cert cert.pem --tls-key key.pem
+```
+
+### Configuration Reference
+
+All HTTP security settings are configurable via `.openvox-mcp.yml`:
+
+```yaml
+http:
+  authentication:
+    type: api_key             # api_key | mtls | none
+    key_source: keyfile       # keyfile (recommended) | env
+    keyfile_path: openvox-mcp-keys.yml  # path to keyfile
+    api_key_env: OPENVOX_MCP_API_KEY    # env var (when key_source: env)
+  tls:
+    enabled: true
+    cert_path: /path/to/cert.pem
+    key_path: /path/to/key.pem
+  origin:
+    allowed_origins:
+      - "https://myapp.example.com"
+    strict_mode: false
+  rate_limiting:
+    enabled: true
+    unauthenticated_rpm: 60
+    authenticated_rpm: 300
+  cors:
+    enabled: false
+  security_logging:
+    output: color             # color | json | text
+    level: failures           # failures | all | audit
+```
+
+## Configuration
+
+The MCP server is configurable via `.openvox-mcp.yml` in your project root. See `docs/architecture.md` for full configuration reference.
+
+### MCP Client Configuration
+
+See [docs/plugins.md](docs/plugins.md) for MCP client configuration examples
+(Claude Code, VS Code, Cursor, Windsurf) for both stdio and HTTP transports
+with authentication headers.
 
 ### Per-Repository Overrides
 
@@ -210,6 +345,11 @@ This project implements a comprehensive AI governance framework. See `AI_POLICY.
 | [SECURITY.md](SECURITY.md) | Security policy and vulnerability reporting |
 | [DCO](DCO) | Developer Certificate of Origin v1.1 |
 | [docs/architecture.md](docs/architecture.md) | Technical architecture |
+| [docs/install-from-source.md](docs/install-from-source.md) | Install from source (developers) |
+| [docs/install-gem.md](docs/install-gem.md) | Install via gem (power users) |
+| [docs/install-docker.md](docs/install-docker.md) | Install via Docker/Podman (containers) |
+| [docs/install-package.md](docs/install-package.md) | Install via system package (planned v0.5.0) |
+| [docs/deployment.md](docs/deployment.md) | Deployment guide (systemd, user setup, TLS) |
 | [docs/plugins.md](docs/plugins.md) | Plugin usage, MCP client configuration, and development |
 | [docs/commit-trailers.md](docs/commit-trailers.md) | Commit trailer reference and templates |
 | [docs/license-finder-setup.md](docs/license-finder-setup.md) | LicenseFinder CI setup guide |

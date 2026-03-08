@@ -2,12 +2,16 @@
 # SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
 # frozen_string_literal: true
 
+require 'fileutils'
 require 'mcp'
 
 module OpenvoxMCP
   # Server builder and wrapper for the MCP server.
   # Ensures governance is always loaded.
   module Server
+    LOCALHOST_ADDRESSES = %w[127.0.0.1 ::1 localhost].freeze
+    DEFAULT_PID_PATH = 'tmp/openvox-mcp.pid'
+
     class << self
       # Build a configured MCP server with governance always loaded
       def build(config_path: nil, plugins: [])
@@ -55,23 +59,88 @@ module OpenvoxMCP
       end
 
       # Create and run HTTP server with Puma
-      def run_http(config_path: nil, plugins: [], stateless: false)
+      def run_http(config_path: nil, plugins: [], stateless: false,
+                   allow_remote: false, tls_cert: nil, tls_key: nil)
         require 'rackup'
 
         config = OpenvoxMCP.configuration
         config.load_from_file(config_path) if config_path
+        apply_tls_overrides(config, tls_cert, tls_key)
+
+        validate_host_binding(config, allow_remote)
+        setup_security_logger(config)
 
         app = http_app(config_path: config_path, plugins: plugins, stateless: stateless)
-        rack_app = build_rack_app(app)
+        rack_app = build_rack_app(app, config.http_security)
+
+        write_pid_file
+        install_cleanup_handler
 
         print_http_banner(config, stateless)
         start_puma(rack_app, config)
       end
 
+      # Send SIGHUP to running server if PID file exists.
+      # Returns true if signal was delivered, false otherwise.
+      def signal_reload
+        pid = read_pid
+        return false unless pid
+
+        Process.kill('HUP', pid)
+        true
+      rescue Errno::ESRCH
+        cleanup_stale_pid
+        false
+      end
+
+      # Read PID from PID file. Returns nil if not found.
+      def read_pid
+        path = pid_file_path
+        return nil unless File.exist?(path)
+
+        pid = File.read(path).strip.to_i
+        pid.positive? ? pid : nil
+      end
+
+      # Path to PID file (configurable or default)
+      def pid_file_path
+        File.expand_path(DEFAULT_PID_PATH)
+      end
+
       private
 
-      def build_rack_app(app)
+      def apply_tls_overrides(config, tls_cert, tls_key)
+        return unless tls_cert && tls_key
+
+        config.http_security.tls.enabled = true
+        config.http_security.tls.cert_path = tls_cert
+        config.http_security.tls.key_path = tls_key
+      end
+
+      def validate_host_binding(config, allow_remote)
+        return if localhost?(config.http_host)
+        return if allow_remote
+
+        abort '[openvox-mcp] ABORT: Binding to non-localhost address ' \
+              "#{config.http_host} requires --allow-remote flag."
+      end
+
+      def localhost?(host)
+        LOCALHOST_ADDRESSES.include?(host)
+      end
+
+      def setup_security_logger(config)
+        SecurityLogger.setup(config.http_security.security_logging)
+      end
+
+      def build_rack_app(app, security)
         Rack::Builder.new do
+          use Middleware::RequestSize, max_size: security.max_request_size
+          use Middleware::ContentType if security.content_type_enforcement
+          use Middleware::OriginValidation, config: security.origin
+          use Middleware::Cors, config: security.cors if security.cors.enabled
+          use Middleware::Authentication, config: security.authentication
+          use Middleware::RateLimit, config: security.rate_limiting if security.rate_limiting.enabled
           use Rack::CommonLogger, $stderr
           run app
         end
@@ -79,13 +148,21 @@ module OpenvoxMCP
 
       def print_http_banner(config, stateless)
         mode = stateless ? 'Stateless' : 'Stateful (sessions enabled)'
+        security = config.http_security
+        protocol = security.tls.enabled ? 'https' : 'http'
         puts <<~BANNER
           OpenVox MCP Server v#{OpenvoxMCP::VERSION}
           Transport: HTTP (Streamable)
-          Address:   http://#{config.http_host}:#{config.http_port}
+          Address:   #{protocol}://#{config.http_host}:#{config.http_port}
           Mode:      #{mode}
           Governance: LOADED (always)
           Policy:     v#{Policy::VERSION}
+
+          Security:
+            TLS:        #{tls_status(security.tls)}
+            Auth:       #{auth_status(security.authentication)}
+            Origin:     #{origin_status(security.origin)}
+            Rate limit: #{rate_limit_status(security.rate_limiting)}
 
           Endpoints:
             POST /  - JSON-RPC requests
@@ -96,13 +173,73 @@ module OpenvoxMCP
         BANNER
       end
 
+      def auth_status(auth)
+        return auth.type unless auth.type == 'api_key'
+
+        source = auth.resolved_key_source
+        "#{auth.type} (#{source})"
+      end
+
+      def tls_status(tls)
+        tls.enabled ? "enabled (#{tls.cert_path})" : 'disabled'
+      end
+
+      def origin_status(origin)
+        if origin.strict_mode
+          'strict'
+        elsif origin.default_origins?
+          'localhost only (default)'
+        else
+          "#{origin.allowed_origins.size} origins"
+        end
+      end
+
+      def rate_limit_status(rate_limiting)
+        return 'disabled' unless rate_limiting.enabled
+
+        "#{rate_limiting.unauthenticated_rpm}/#{rate_limiting.authenticated_rpm} rpm (unauth/auth)"
+      end
+
+      def write_pid_file
+        FileUtils.mkdir_p(File.dirname(pid_file_path))
+        File.write(pid_file_path, Process.pid.to_s)
+      end
+
+      def install_cleanup_handler
+        at_exit { cleanup_stale_pid }
+      end
+
+      def cleanup_stale_pid
+        FileUtils.rm_f(pid_file_path)
+      end
+
       def start_puma(rack_app, config)
+        if config.http_security.tls.enabled
+          start_puma_with_tls(rack_app, config)
+        else
+          start_puma_plain(rack_app, config)
+        end
+      end
+
+      def start_puma_plain(rack_app, config)
         Rackup::Handler.get('puma').run(
           rack_app,
           Port: config.http_port,
           Host: config.http_host,
           Silent: true
         )
+      end
+
+      def start_puma_with_tls(rack_app, config)
+        tls = config.http_security.tls
+        puma_config = Puma::Configuration.new do |conf|
+          conf.app rack_app
+          conf.bind "ssl://#{config.http_host}:#{config.http_port}" \
+                    "?cert=#{tls.cert_path}&key=#{tls.key_path}"
+          conf.quiet
+        end
+        launcher = Puma::Launcher.new(puma_config)
+        launcher.run
       end
     end
   end

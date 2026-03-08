@@ -2,7 +2,7 @@
 
 **Status**: CORE IMPLEMENTATION COMPLETE — v0.1.0 ready
 **Date started**: 2026-02-26
-**Working directory**: /home/hugo/git/Community/OpenVoxProject
+**Working directory**: ~/git/Community/OpenVoxProject
 
 ---
 
@@ -315,7 +315,7 @@ All 18 documents ship in v1. No deferral. Full picture for community decision-ma
 
 ### MCP Ruby SDK (v0.7.1)
 
-- **Location**: /home/hugo/git/Community/Github/modelcontextprotocol/ruby-sdk/
+- **Repository**: https://github.com/modelcontextprotocol/ruby-sdk
 - **Status**: Production-ready, actively maintained
 - **License**: Apache 2.0 (transitioning from MIT)
 - **Ruby requirement**: >= 2.7.0
@@ -331,7 +331,7 @@ All 18 documents ship in v1. No deferral. Full picture for community decision-ma
 
 ### MCP Specification (v2025-11-25)
 
-- **Location**: /home/hugo/git/Community/Github/modelcontextprotocol/modelcontextprotocol/
+- **Repository**: https://github.com/modelcontextprotocol/modelcontextprotocol
 - **145 defined types** in JSON Schema
 - **Governance**: Under LF Projects, LLC with formal SEP process
 - **Key primitives**: Resources, Tools, Prompts, Sampling, Roots, Elicitation

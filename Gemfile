@@ -13,6 +13,7 @@ group :development, :test do
   gem 'openvox-mcp-puppet', path: '../openvox-mcp-puppet' if File.directory?('../openvox-mcp-puppet')
 
   # Testing
+  gem 'rack-test', '~> 2.1'
   gem 'rspec', '~> 3.13'
   gem 'rspec_junit_formatter', '~> 0.6'
   gem 'simplecov', '~> 0.22'

@@ -1,0 +1,362 @@
+---
+# OpenVox MCP Design Questionnaire — Multi-Key Authentication
+#
+# SPDX-License-Identifier: GPL-3.0-only
+# SPDX-FileCopyrightText: 2026 OpenVox Project Contributors
+
+name: multi_key_authentication
+domain: transport
+version: "1.0.0"
+status: answered
+author: Claude Opus 4.6
+created_at: "2026-03-07"
+modified_at: "2026-03-07"
+modified_by: Claude Opus 4.6
+design_issue: "#039"
+questionnaire: openvox-mcp-multi-key-auth
+
+mcp_tools_affected:
+  - generate_api_key (extended — writes hashes to keyfile)
+  - all_tools_via_http_transport (client identity per request)
+
+intent: >
+  The v0.3.0 authentication middleware supports a single API key shared
+  by all clients. This questionnaire designs multi-key support so that
+  each client (Claude Code, Cursor, CI pipeline, etc.) has its own key
+  with distinct identity, enabling audit trails, independent rotation,
+  and per-client revocation — all without requiring an OAuth infrastructure.
+
+constraints:
+  - "MUST be backward-compatible with single-key env var mode (key_source: env)"
+  - "MUST NOT require external services — keyfile is local to the server"
+  - "MUST use constant-time comparison for all key checks"
+  - "MUST NOT store plaintext keys in the keyfile"
+  - "Key hashing MUST be fast enough for per-request validation at 300 rpm with 50 keys"
+  - "Keyfile MUST be readable only by the server process owner (0400 permissions)"
+  - "MUST set env['openvox.client_id'] to the matched key name for downstream use"
+  - "stdio transport MUST remain unaffected"
+
+acceptance_criteria:
+  - "Multiple clients can authenticate with distinct keys"
+  - "Security log entries include the client name (not just 'api_key')"
+  - "Individual keys can be disabled without affecting other clients"
+  - "Keys can be added without restarting the server via SIGHUP reload"
+  - "The --generate-key CLI subcommand produces a usable key and appends hash to keyfile"
+  - "Single-key env var mode continues to work unchanged"
+  - "Key hashing adds < 1ms per request with up to 50 keys"
+  - "Keyfile with permissions wider than 0400 is rejected at startup"
+  - "Full CLI key management: --generate-key, --list-keys, --revoke-key, --rotate-key"
+
+examples:
+  - scenario: "Three AI tools connect to the same server with different keys"
+    expected: "Each request is logged with the tool's name; revoking one key does not affect the others"
+  - scenario: "Operator runs --generate-key --name cursor"
+    expected: "Plaintext key printed to stdout, hash appended to keyfile, exit 0"
+  - scenario: "Keyfile has 0644 permissions"
+    expected: "Server refuses to start: 'Keyfile permissions too open (0644). Required: 0400.'"
+  - scenario: "key_source: env with OPENVOX_MCP_API_KEY set"
+    expected: "Identical behavior to v0.3.0 — single key, client_id = 'api_key'"
+  - scenario: "Bearer token does not match any key in keyfile"
+    expected: "401 Unauthorized, security log shows 'no matching key'"
+  - scenario: "Key has expired (expires_at in the past)"
+    expected: "401 Unauthorized, security log shows 'key expired: cursor'"
+  - scenario: "SIGHUP sent after adding new key to keyfile"
+    expected: "New key active immediately, existing connections unaffected"
+  - scenario: "SIGHUP sent with malformed keyfile"
+    expected: "Previous keys kept, error logged, server continues running"
+  - scenario: "Key expires in 3 days"
+    expected: "Startup warning: 'Key cursor expires in 3 days'"
+  - scenario: "51 keys in keyfile"
+    expected: "Startup warning: '51 keys loaded — consider OAuth 2.1 for deployments with >50 keys'"
+
+anti_patterns:
+  - "Storing plaintext keys in the keyfile — hashes only"
+  - "Using bcrypt/argon2 for high-entropy random keys — too slow for per-request use"
+  - "Building a user management system — operators manage keys, not users"
+  - "Requiring an external database — YAML keyfile is sufficient for MCP scale"
+  - "Falling back to unauthenticated when keyfile is missing — fail fast instead"
+
+questions:
+  - id: K1
+    topic: Key hashing algorithm
+    question: >
+      What hashing algorithm should be used to store API key hashes in
+      the keyfile? The keys are high-entropy random strings (32+ bytes
+      of urlsafe_base64), not human-chosen passwords. The threat model
+      is keyfile compromise where the attacker gets hashes and tries to
+      reverse them.
+    answer: >
+      Configurable algorithm with an algo: field per key entry. Default:
+      SHA-256 with per-key random salt. Also available: HMAC-SHA256 (with
+      server secret) and SHA-3-256 (for environments wanting newer
+      algorithms). No extra gem dependencies — all use Ruby stdlib
+      (OpenSSL::Digest). Per-key algo field enables gradual migration
+      between algorithms without big-bang re-keying.
+    options:
+      - label: "HMAC-SHA256 with server-specific secret"
+        selected: false
+        description: >
+          Fast (~1 microsecond per comparison). Uses a server-specific
+          secret (generated once, stored in keyfile header or separate
+          file) as the HMAC key. High-entropy input makes brute-force
+          infeasible even without memory-hardness. Allows comparing all
+          N keys per request within microseconds. No extra gem dependency
+          — Ruby stdlib provides OpenSSL::HMAC.
+      - label: "SHA-256 with per-key salt (DEFAULT)"
+        selected: true
+        description: >
+          Fast (~1 microsecond). Each key gets a random salt prepended
+          before hashing. Prevents rainbow tables. Slightly simpler than
+          HMAC (no server secret to manage). Still infeasible to brute-force
+          against 32-byte random keys. No extra dependency.
+      - label: "bcrypt (cost factor 4-6)"
+        selected: false
+        description: >
+          Intentionally slow (~1-5ms per comparison at low cost factor).
+          Well-established, built-in Ruby gem. With 50 keys at 300 rpm,
+          worst case is 50 * 5ms * 5 req/s = 1.25s CPU per second — tight
+          but feasible at low cost. Provides defense-in-depth even if
+          keys had low entropy (they don't).
+      - label: "argon2id"
+        selected: false
+        description: >
+          Memory-hard, gold standard for password hashing. Requires the
+          argon2 gem (C extension). At recommended parameters, ~50ms per
+          comparison — with 50 keys that's 2.5s per request. Unusable
+          for per-request multi-key matching without caching.
+    sub_questions:
+      - id: K1a
+        question: >
+          If HMAC-SHA256 is chosen, where should the HMAC secret be stored?
+        answer: >
+          Not applicable — SHA-256 + salt is the default. If HMAC-SHA256
+          is selected as an alternative, the secret goes in the keyfile
+          header (hmac_secret field).
+        options:
+          - "In the keyfile header (version + hmac_secret fields) — SELECTED for HMAC mode"
+          - "In a separate file (openvox-mcp-hmac.key, 0600 permissions)"
+          - "Derived from server identity (hostname + install timestamp)"
+      - id: K1b
+        question: >
+          Should there be a migration path if we want to change the
+          hashing algorithm later (e.g., when moving to OAuth 2.1)?
+        answer: >
+          Yes — each key entry stores its algorithm identifier (algo:
+          sha256_salt). This enables gradual migration: old keys keep
+          their original algorithm, new keys use whatever is current.
+          No big-bang re-keying required.
+        options:
+          - "Yes — store algorithm identifier in each key entry (algo: sha256_salt) (SELECTED)"
+          - "No — keyfile is replaced entirely when switching to OAuth 2.1"
+
+  - id: K2
+    topic: Keyfile reload strategy
+    question: >
+      How should the server handle changes to the keyfile after startup?
+      Adding/removing/revoking keys requires the server to pick up the
+      new keyfile content.
+    answer: >
+      SIGHUP reload. Standard Unix pattern: operator sends SIGHUP to
+      trigger keyfile reload. Works with systemd (ExecReload=/bin/kill
+      -HUP $MAINPID). Ensure systemd service file is created when
+      deployment packaging is implemented (v0.5.0 roadmap).
+    options:
+      - label: "SIGHUP reload (SELECTED)"
+        selected: true
+        description: >
+          Standard Unix pattern. Operator sends SIGHUP to the server
+          process to trigger keyfile reload. Well-understood, explicit,
+          no polling overhead. Works with systemd (ExecReload=/bin/kill
+          -HUP $MAINPID). Does not work on Windows (not a target).
+      - label: "Startup only"
+        selected: false
+        description: >
+          Keys loaded once at server start. Adding or revoking keys
+          requires a full server restart. Simplest implementation.
+          Acceptable for small deployments but disruptive for production.
+      - label: "Filesystem watch (inotify/kqueue)"
+        selected: false
+        description: >
+          Auto-reload when keyfile changes on disk. Zero operator
+          intervention. Requires rb-inotify or listen gem. Platform-
+          dependent, harder to test, can trigger spurious reloads during
+          atomic writes. Overkill for a keyfile that changes rarely.
+    sub_questions:
+      - id: K2a
+        question: >
+          Should failed reloads (malformed YAML, bad permissions) abort
+          the server or keep the previous keyfile in memory?
+        answer: >
+          Keep previous keys and log error. Availability over consistency.
+          Running clients keep working. Error logged so operator knows the
+          reload failed. Matches nginx/PostgreSQL behavior.
+        options:
+          - "Keep previous keys and log error (availability over consistency) (SELECTED)"
+          - "Abort server (consistency over availability — fail fast)"
+          - "Keep previous keys, log error, AND emit a warning to connected clients"
+
+  - id: K3
+    topic: Key expiration enforcement
+    question: >
+      The keyfile supports an optional expires_at field per key. How
+      should expiration be enforced?
+    answer: >
+      Check on every request. Compare expires_at against current time
+      during authentication. Expired keys rejected immediately. One
+      Time comparison per key match — negligible overhead.
+    options:
+      - label: "Check on every request (SELECTED)"
+        selected: true
+        description: >
+          Compare expires_at against current time during authentication.
+          Expired keys are rejected immediately. Simple, correct,
+          negligible overhead (one Time comparison per key match).
+      - label: "Check on reload only"
+        selected: false
+        description: >
+          Expired keys are filtered out when the keyfile is loaded or
+          reloaded. Between reloads, an expired key remains valid. Less
+          correct but simpler — no per-request time checks.
+      - label: "No enforcement"
+        selected: false
+        description: >
+          expires_at is metadata only — displayed in --list-keys output
+          but not enforced. Operator responsibility to revoke expired
+          keys manually. Simplest, but defeats the purpose of the field.
+    sub_questions:
+      - id: K3a
+        question: >
+          Should the server warn on startup if keys are near expiration
+          (e.g., within 7 days)?
+        answer: >
+          Yes — emit warning to stderr with key name and days remaining.
+        options:
+          - "Yes — emit warning to stderr with key name and days remaining (SELECTED)"
+          - "No — operators should use external monitoring"
+
+  - id: K4
+    topic: Maximum number of keys
+    question: >
+      Should there be a limit on the number of keys in the keyfile?
+      Performance scales linearly with key count (each request compares
+      against all enabled keys until a match is found).
+    answer: >
+      Soft limit with warning at 50 keys. Log a warning at startup
+      suggesting OAuth 2.1 for larger deployments. No hard block.
+    options:
+      - label: "Soft limit with warning (50 keys) (SELECTED)"
+        selected: true
+        description: >
+          Log a warning at startup when more than 50 keys are loaded.
+          50 keys x ~1us SHA-256 = ~50us per request — negligible.
+          The warning alerts operators to consider OAuth 2.1 for larger
+          deployments.
+      - label: "No limit"
+        selected: false
+        description: >
+          Operator's responsibility. Document the performance
+          characteristics and let operators decide. Avoids an arbitrary
+          threshold that may be too low or too high for specific use cases.
+      - label: "Hard limit (100 keys)"
+        selected: false
+        description: >
+          Reject keyfile at startup if more than 100 keys. Forces
+          operators to migrate to OAuth 2.1 for larger deployments.
+          Potentially frustrating if the limit is hit legitimately.
+
+  - id: K5
+    topic: Fallback behavior
+    question: >
+      What should happen when key_source is set to 'keyfile' but the
+      keyfile is missing, empty, or has no enabled keys?
+    answer: >
+      Abort startup with clear error. Error message tells operator to
+      run --generate-key to create a key and keyfile.
+    options:
+      - label: "Abort startup with clear error (SELECTED)"
+        selected: true
+        description: >
+          Fail fast. If the operator configured keyfile mode, a missing
+          keyfile is a configuration error. Error message tells them
+          exactly what to do: create the keyfile with --generate-key.
+          Prevents accidentally running unauthenticated.
+      - label: "Fall back to env var"
+        selected: false
+        description: >
+          Try OPENVOX_MCP_API_KEY as a single key. Provides a fallback
+          path but makes configuration harder to reason about — operators
+          may not realize the keyfile isn't being used. Log a warning.
+      - label: "Refuse to start unless type: none is explicit"
+        selected: false
+        description: >
+          Same as option (a) but also covers the case where the keyfile
+          exists but has zero enabled keys. The only way to run without
+          keys is to explicitly set type: none, which triggers the existing
+          security warning. Strictest, most predictable.
+    sub_questions:
+      - id: K5a
+        question: >
+          Should the server validate keyfile permissions at startup and
+          reject files that are too open?
+        answer: >
+          Yes — abort if permissions are wider than 0400 (owner read-only).
+          The server only needs to read the keyfile. The --generate-key CLI
+          writes to the file as the operator. Stricter than SSH's 0600.
+        options:
+          - "Yes — abort if wider than 0400 (owner read-only) (SELECTED)"
+          - "Yes — warn but continue (some deployment environments use shared filesystems)"
+          - "No — trust the operator"
+
+  - id: K6
+    topic: CLI subcommand scope
+    question: >
+      The --generate-key flag currently prints a key and exits. With
+      multi-key support, what should the CLI key management surface
+      look like?
+    answer: >
+      Full key management: --generate-key --name NAME (generate + append
+      to keyfile), --list-keys (metadata only, no hashes), --revoke-key
+      NAME (set enabled: false), --rotate-key NAME (generate new, disable
+      old). This is a complete operator workflow without external tools.
+    options:
+      - label: "Generate and append"
+        selected: false
+        description: >
+          --generate-key --name NAME generates a key, appends the hash
+          to the keyfile, and prints the plaintext to stdout. This is the
+          minimum viable operation. If the keyfile doesn't exist, create
+          it with correct permissions (0400). Covers the 90% use case.
+      - label: "Generate only (no keyfile writes)"
+        selected: false
+        description: >
+          --generate-key --name NAME prints the key and its hash to
+          stdout. The operator manually adds the hash to the keyfile.
+          Simpler code, but worse UX — operators must understand the
+          keyfile format. Safer (no file mutation from CLI).
+      - label: "Full key management (SELECTED)"
+        selected: true
+        description: >
+          --generate-key --name NAME (generate + append), --list-keys
+          (show all keys with status/expiry), --revoke-key NAME (set
+          enabled: false), --rotate-key NAME (generate new, disable old).
+          Best UX. Complete operator workflow.
+    sub_questions:
+      - id: K6a
+        question: >
+          Should --generate-key create the keyfile if it doesn't exist?
+        answer: >
+          Yes — create with 0400 permissions and version header.
+          Frictionless first-time setup.
+        options:
+          - "Create if missing (with 0400 permissions and version header) (SELECTED)"
+          - "Require existing keyfile (operator must create it first)"
+      - id: K6b
+        question: >
+          Should --list-keys show key hashes or just metadata?
+        answer: >
+          Metadata only — name, created_at, expires_at, enabled status.
+          Never show hashes. Matches ssh-keygen -l pattern.
+        options:
+          - "Metadata only — name, created_at, expires_at, enabled (SELECTED)"
+          - "Include truncated hash prefix (first 8 chars for identification)"
+          - "Include full hash"

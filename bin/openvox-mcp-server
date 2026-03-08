@@ -6,11 +6,19 @@
 require_relative '../lib/openvox_mcp'
 
 # HTTP entry point — primary transport for external AI tools
-# Usage: bin/openvox-mcp-server [--port PORT] [--host HOST] [--config PATH]
+# Usage: bin/openvox-mcp-server [options]
 
 config_path = nil
 plugins = []
 stateless = false
+allow_remote = false
+tls_cert = nil
+tls_key = nil
+generate_key_name = nil
+list_keys = false
+revoke_key_name = nil
+rotate_key_name = nil
+keyfile_path = 'openvox-mcp-keys.yml'
 
 # Parse command line arguments
 i = 0
@@ -31,6 +39,35 @@ while i < ARGV.length
   when '--stateless'
     stateless = true
     i += 1
+  when '--allow-remote'
+    allow_remote = true
+    i += 1
+  when '--tls-cert'
+    tls_cert = ARGV[i + 1]
+    i += 2
+  when '--tls-key'
+    tls_key = ARGV[i + 1]
+    i += 2
+  when '--keyfile'
+    keyfile_path = ARGV[i + 1]
+    i += 2
+  when '--generate-key'
+    generate_key_name = 'default'
+    i += 1
+  when '--name'
+    generate_key_name = ARGV[i + 1] if generate_key_name
+    revoke_key_name = ARGV[i + 1] if revoke_key_name == :pending
+    rotate_key_name = ARGV[i + 1] if rotate_key_name == :pending
+    i += 2
+  when '--list-keys'
+    list_keys = true
+    i += 1
+  when '--revoke-key'
+    revoke_key_name = :pending
+    i += 1
+  when '--rotate-key'
+    rotate_key_name = :pending
+    i += 1
   when '--help', '-h'
     puts <<~HELP
       OpenVox MCP Server — HTTP transport (Streamable HTTP)
@@ -43,29 +80,44 @@ while i < ARGV.length
         -c, --config PATH    Path to .openvox-mcp.yml config file
             --plugin NAME    Load a specific plugin (can be repeated)
             --stateless      Run in stateless mode (no sessions, no SSE)
+            --allow-remote   Allow binding to non-localhost addresses
+            --tls-cert PATH  Path to TLS certificate file (PEM)
+            --tls-key PATH   Path to TLS private key file (PEM)
         -h, --help           Show this help message
 
-      The server accepts JSON-RPC requests via HTTP POST and supports SSE
-      for real-time notifications. Governance policy is always loaded.
+      Key Management:
+            --keyfile PATH         Path to keyfile (default: openvox-mcp-keys.yml)
+            --generate-key         Generate a new API key
+              --name NAME          Client name for the key (default: 'default')
+            --list-keys            List all keys (metadata only)
+            --revoke-key --name N  Revoke a key by client name
+            --rotate-key --name N  Rotate a key (revoke old, generate new)
+
+      Security:
+        By default, the server only binds to localhost. Use --allow-remote to
+        bind to other addresses (e.g., 0.0.0.0). Authentication is required
+        unless explicitly disabled with http.authentication.type: none in config.
 
       Endpoints:
         POST /   JSON-RPC requests
         GET  /   SSE stream (requires Mcp-Session-Id header)
         DELETE / End session
 
-      Example:
-        # Start server
-        bin/openvox-mcp-server --port 9393
+      Examples:
+        # Start with single API key (env var mode)
+        OPENVOX_MCP_API_KEY=your_key bin/openvox-mcp-server --port 9393
 
-        # Initialize session
-        curl -X POST http://localhost:9393 \\
-          -H "Content-Type: application/json" \\
-          -H "Accept: application/json, text/event-stream" \\
-          -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{
-            "protocolVersion":"2024-11-05",
-            "capabilities":{},
-            "clientInfo":{"name":"test","version":"1.0"}
-          }}'
+        # Generate a key and append hash to keyfile
+        bin/openvox-mcp-server --generate-key --name claude-code
+
+        # List all keys
+        bin/openvox-mcp-server --list-keys
+
+        # Revoke a key
+        bin/openvox-mcp-server --revoke-key --name old-client
+
+        # Start with TLS
+        bin/openvox-mcp-server --tls-cert cert.pem --tls-key key.pem
 
     HELP
     exit 0
@@ -74,8 +126,95 @@ while i < ARGV.length
   end
 end
 
+# Helper: notify running server to reload keys
+def notify_server_reload
+  if OpenvoxMCP::Server.signal_reload
+    warn 'Running server notified to reload keys (SIGHUP).'
+  else
+    warn 'No running server detected. Keys will be loaded on next start.'
+  end
+end
+
+# Handle --generate-key
+if generate_key_name
+  result = OpenvoxMCP::Tools::GenerateApiKey.call(
+    key_name: generate_key_name,
+    keyfile_path: keyfile_path
+  )
+  data = JSON.parse(result.content.first[:text])
+  puts data['key']
+  warn "Key generated for '#{generate_key_name}'. Hash appended to #{keyfile_path}."
+  warn 'Store the plaintext key securely — it cannot be recovered.'
+  notify_server_reload
+  exit 0
+end
+
+# Handle --list-keys
+if list_keys
+  unless File.exist?(keyfile_path)
+    warn "No keyfile found at #{keyfile_path}"
+    exit 1
+  end
+  keyfile = OpenvoxMCP::Keyfile.new(keyfile_path)
+  begin
+    keyfile.load!
+  rescue OpenvoxMCP::ConfigurationError => e
+    warn "Error: #{e.message}"
+    exit 1
+  end
+
+  puts format('%-20s %-12s %-12s %-8s', 'NAME', 'CREATED', 'EXPIRES', 'STATUS')
+  puts '-' * 56
+  keyfile.keys.each do |key|
+    expires = key[:expires_at] ? key[:expires_at].strftime('%Y-%m-%d') : 'never'
+    status = key[:enabled] ? 'active' : 'revoked'
+    puts format('%-20s %-12s %-12s %-8s', key[:name], key[:created_at], expires, status)
+  end
+  exit 0
+end
+
+# Handle --revoke-key
+if revoke_key_name && revoke_key_name != :pending
+  keyfile = OpenvoxMCP::Keyfile.new(keyfile_path)
+  begin
+    keyfile.load!
+    keyfile.revoke_key(revoke_key_name)
+    warn "Key '#{revoke_key_name}' revoked."
+    notify_server_reload
+  rescue OpenvoxMCP::ConfigurationError => e
+    warn "Error: #{e.message}"
+    exit 1
+  end
+  exit 0
+end
+
+# Handle --rotate-key
+if rotate_key_name && rotate_key_name != :pending
+  keyfile = OpenvoxMCP::Keyfile.new(keyfile_path)
+  begin
+    keyfile.load!
+    keyfile.revoke_key(rotate_key_name)
+    result = OpenvoxMCP::Tools::GenerateApiKey.call(
+      key_name: rotate_key_name,
+      keyfile_path: keyfile_path
+    )
+    data = JSON.parse(result.content.first[:text])
+    puts data['key']
+    warn "Key '#{rotate_key_name}' rotated. Old key revoked, new key generated."
+    warn 'Store the plaintext key securely — it cannot be recovered.'
+    notify_server_reload
+  rescue OpenvoxMCP::ConfigurationError => e
+    warn "Error: #{e.message}"
+    exit 1
+  end
+  exit 0
+end
+
 OpenvoxMCP::Server.run_http(
   config_path: config_path,
   plugins: plugins,
-  stateless: stateless
+  stateless: stateless,
+  allow_remote: allow_remote,
+  tls_cert: tls_cert,
+  tls_key: tls_key
 )

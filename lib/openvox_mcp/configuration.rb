@@ -32,6 +32,9 @@ module OpenvoxMCP
     # Working directory context
     attr_accessor :working_directory
 
+    # HTTP security (v0.3.0)
+    attr_accessor :http_security
+
     def initialize
       @server_name = 'openvox-mcp'
       @server_version = OpenvoxMCP::VERSION
@@ -58,6 +61,8 @@ module OpenvoxMCP
       @plugin_paths = []
 
       @working_directory = Dir.pwd
+
+      @http_security = HttpSecurityConfig.new
     end
 
     def load_from_file(path = nil)
@@ -109,6 +114,7 @@ module OpenvoxMCP
       apply_rate_limiting_config(config['rate_limiting'])
       apply_network_config(config['network'])
       apply_plugins_config(config['plugins'])
+      @http_security.apply(config['http']) if config['http']
     end
 
     def apply_server_config(config)
