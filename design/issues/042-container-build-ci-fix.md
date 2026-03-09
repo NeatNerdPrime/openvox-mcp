@@ -1,7 +1,7 @@
 # Design Issue #042: Container Build CI — Docker-in-Docker Fix
 
 **SPDX-License-Identifier**: GPL-3.0-only
-**Status**: Open
+**Status**: Resolved
 **Priority**: High (release blocker)
 **Version**: Pre-v1.0.0 (must be resolved before community release)
 **Related**: #041 (Installation & Packaging), #037 (Generated CI Pipelines)
