@@ -15,7 +15,7 @@ Gem::Specification.new do |spec|
                      'and Voxpupuli, with built-in AI governance, transparency, and legal protection.'
   spec.homepage = 'https://github.com/OpenVoxProject/openvox-mcp'
   spec.license = 'GPL-3.0-only'
-  spec.required_ruby_version = '>= 2.7.0'
+  spec.required_ruby_version = '>= 3.2.0'
 
   spec.metadata['homepage_uri'] = spec.homepage
   spec.metadata['source_code_uri'] = spec.homepage

@@ -115,7 +115,7 @@ module OpenvoxMCP
             ## Testing Requirements
 
             - Unit tests with rspec-puppet
-            - Acceptance tests with Litmus (preferred) or Beaker
+            - Acceptance tests with Beaker (voxpupuli-acceptance)
             - Minimum 80% coverage
             - All tests must pass on supported platforms
 

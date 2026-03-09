@@ -61,7 +61,7 @@ module OpenvoxMCP
               warnings = []
 
               begin
-                config = YAML.safe_load(File.read(path), permitted_classes: [Symbol])
+                config = YAML.safe_load_file(path, permitted_classes: [Symbol])
 
                 # Check version
                 validate_version(config, issues, warnings)
@@ -162,7 +162,7 @@ module OpenvoxMCP
               warnings = []
 
               begin
-                data = YAML.safe_load(File.read(path), permitted_classes: [Symbol])
+                data = YAML.safe_load_file(path, permitted_classes: [Symbol])
 
                 # Check for common issues
                 check_data_structure(data, issues, warnings)

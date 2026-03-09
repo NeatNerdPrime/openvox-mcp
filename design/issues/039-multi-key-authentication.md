@@ -69,7 +69,7 @@ keys:
 http:
   authentication:
     type: api_key
-    key_source: env               # env (default) | keyfile
+    key_source: auto              # auto (default) | env | keyfile
     keyfile_path: openvox-mcp-keys.yml   # relative to config or absolute
     api_key_env: OPENVOX_MCP_API_KEY     # fallback when key_source: env
 ```
@@ -102,9 +102,10 @@ When `key_source: keyfile`:
 5. On no match: return 401
 6. Log includes client name for audit
 
-When `key_source: env` (default, backward-compatible):
+When `key_source: auto` (default):
 
-- Current behavior unchanged — single key, client_id = 'api_key'
+- Auto-detects keyfile at configured path; uses keyfile if present, env var otherwise
+- Backward-compatible — existing env var deployments continue working
 
 ## Design Questions
 

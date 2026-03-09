@@ -20,7 +20,7 @@ module OpenvoxMCP
     DATA_POLICY_TRAILER = 'AI-Data-Policy-Acknowledged'
 
     # Format: Tool Name Version (Provider) <email>
-    AI_TRAILER_PATTERN = /\A(?<tool>.+?)\s+(?<version>\S+)\s+\((?<provider>[^)]+)\)\s+<(?<email>[^>]+)>\z/.freeze
+    AI_TRAILER_PATTERN = /\A(?<tool>.+?)\s+(?<version>\S+)\s+\((?<provider>[^)]+)\)\s+<(?<email>[^>]+)>\z/
 
     class << self
       # Parse an AI trailer value into components
