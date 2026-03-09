@@ -3,15 +3,22 @@
 ---
 # Container Build Job
 #
+# Requires privileged runner for Docker-in-Docker.
+# Runner config.toml must have: privileged = true
+#
 build:container:
   stage: build
   image: docker:24
   services:
     - docker:24-dind
   extends:
+    - .default_resources
     - .resource_limits_large
   variables:
+    DOCKER_HOST: tcp://docker:2375
     DOCKER_BUILDKIT: 1
+  before_script:
+    - until docker info >/dev/null 2>&1; do sleep 1; done
   script:
     - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA .
     - docker tag $CI_REGISTRY_IMAGE:$CI_COMMIT_SHORT_SHA $CI_REGISTRY_IMAGE:latest
