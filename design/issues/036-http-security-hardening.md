@@ -103,7 +103,7 @@ rate_limiting: {
 http:
   authentication:
     type: api_key          # api_key | mtls | oauth2 | none
-    key_source: env        # env | config | vault
+    key_source: auto       # auto (default) | env | keyfile
     env_var: OPENVOX_MCP_API_KEY
     per_client: false
     clients: {}            # named client keys for per-client mode

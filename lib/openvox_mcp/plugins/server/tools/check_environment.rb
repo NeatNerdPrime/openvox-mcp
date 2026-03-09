@@ -146,7 +146,7 @@ module OpenvoxMCP
 
             def validate_hiera_yaml(path, issues, warnings)
               require 'yaml'
-              config = YAML.safe_load(File.read(path))
+              config = YAML.safe_load_file(path)
 
               # Check version
               unless config['version'] == 5

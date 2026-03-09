@@ -23,11 +23,6 @@
       - vendor/bundle/
     policy: pull-push
 #
-# Ruby 3.1 tests
-test:ruby-3.1:
-  extends: .test_matrix
-  image: ruby:3.1-bookworm
-#
 # Ruby 3.2 tests
 test:ruby-3.2:
   extends: .test_matrix
@@ -37,3 +32,8 @@ test:ruby-3.2:
 test:ruby-3.3:
   extends: .test_matrix
   image: ruby:3.3-bookworm
+#
+# Ruby 3.4 tests
+test:ruby-3.4:
+  extends: .test_matrix
+  image: ruby:3.4-bookworm
