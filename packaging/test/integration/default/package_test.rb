@@ -123,8 +123,10 @@ end
 
 # --- Service smoke test ---
 
+# rubocop:disable Style/FormatStringToken -- curl format string, not Ruby
 smoke_cmd = 'sudo systemctl start openvox-mcp && sleep 3 && ' \
             'curl -s -o /dev/null -w "%{http_code}" http://localhost:9393'
+# rubocop:enable Style/FormatStringToken
 describe command(smoke_cmd) do
   its('stdout') { should match(/401/) }
 end
