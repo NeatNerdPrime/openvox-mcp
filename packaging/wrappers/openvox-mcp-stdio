@@ -10,6 +10,7 @@ set -euo pipefail
 
 OPENVOX_MCP_ROOT=/opt/openvox-mcp
 
+export LD_LIBRARY_PATH="$OPENVOX_MCP_ROOT/ruby/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export GEM_HOME="$OPENVOX_MCP_ROOT/vendor/ruby/3.3.0"
 export GEM_PATH="$GEM_HOME"
 export PATH="$OPENVOX_MCP_ROOT/ruby/bin:$PATH"

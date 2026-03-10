@@ -72,12 +72,10 @@ echo "  Output:   ${OUTPUT_DIR}/"
 echo ""
 
 # --- Verify build dependencies ---
-for cmd in ruby-build fpm; do
-  if ! command -v "$cmd" &>/dev/null; then
-    echo "ERROR: $cmd not found. Install it first." >&2
-    exit 1
-  fi
-done
+if ! command -v fpm &>/dev/null; then
+  echo "ERROR: fpm not found. Install it: gem install fpm" >&2
+  exit 1
+fi
 
 # --- Create staging directory ---
 STAGING=$(mktemp -d)
@@ -87,8 +85,24 @@ echo "Staging directory: $STAGING"
 # --- Step 1: Compile Ruby ---
 echo ""
 echo ">>> Compiling Ruby ${RUBY_VERSION} (this takes 5-10 minutes)..."
-ruby-build "$RUBY_VERSION" "$STAGING$INSTALL_PREFIX/ruby" -- $RUBY_CONFIGURE_OPTS
-echo "    Ruby compiled to $STAGING$INSTALL_PREFIX/ruby"
+# Use configure --prefix with the FINAL install path, then make install
+# DESTDIR=$STAGING. This bakes the correct load paths into the binary
+# while installing files into the staging area.
+RUBY_SRC_URL="https://cache.ruby-lang.org/pub/ruby/${RUBY_VERSION%.*}/ruby-${RUBY_VERSION}.tar.gz"
+RUBY_BUILD_TMP=$(mktemp -d)
+echo "    Downloading ruby-${RUBY_VERSION}.tar.gz..."
+curl -fSL -o "$RUBY_BUILD_TMP/ruby.tar.gz" "$RUBY_SRC_URL"
+tar -xzf "$RUBY_BUILD_TMP/ruby.tar.gz" -C "$RUBY_BUILD_TMP"
+cd "$RUBY_BUILD_TMP/ruby-${RUBY_VERSION}"
+echo "    Configuring..."
+./configure --prefix="$INSTALL_PREFIX/ruby" $RUBY_CONFIGURE_OPTS --enable-shared --quiet
+echo "    Building..."
+make -j "$(nproc)" --quiet
+echo "    Installing to staging..."
+make install DESTDIR="$STAGING" --quiet
+cd "$PROJECT_DIR"
+rm -rf "$RUBY_BUILD_TMP"
+echo "    Ruby compiled with prefix $INSTALL_PREFIX/ruby"
 
 # --- Step 2: Strip Ruby (reduce size) ---
 echo ""
@@ -112,7 +126,11 @@ echo "    Ruby size: ${BEFORE_SIZE} MB -> ${AFTER_SIZE} MB"
 # --- Step 3: Install bundler ---
 echo ""
 echo ">>> Installing bundler..."
-"$STAGING$INSTALL_PREFIX/ruby/bin/gem" install bundler --no-document
+# The staged Ruby binary can't run directly (its prefix paths don't
+# exist on the build host). Use the system gem to install into the
+# staged Ruby's gem directory instead.
+GEM_INSTALL_DIR="$STAGING$INSTALL_PREFIX/ruby/lib/ruby/gems/$RUBY_MINOR"
+gem install bundler --no-document --install-dir "$GEM_INSTALL_DIR"
 echo "    bundler installed"
 
 # --- Step 4: Stage application code ---
@@ -126,7 +144,7 @@ cp -r "$PROJECT_DIR/lib" "$APP_DIR/"
 cp -r "$PROJECT_DIR/bin" "$APP_DIR/"
 cp -r "$PROJECT_DIR/conf" "$APP_DIR/" 2>/dev/null || true
 
-# Copy gemspec and Gemfile for bundler
+# Copy gemspec and Gemfile (for reference; gems are installed separately)
 cp "$PROJECT_DIR/openvox-mcp.gemspec" "$APP_DIR/"
 cp "$PROJECT_DIR/Gemfile" "$APP_DIR/"
 
@@ -138,31 +156,13 @@ echo ">>> Installing runtime gems..."
 VENDOR_DIR="$STAGING$INSTALL_PREFIX/vendor/ruby/$RUBY_MINOR"
 mkdir -p "$VENDOR_DIR"
 
-# Use a subshell to isolate PATH/GEM_HOME changes from the rest of the script
-(
-  export GEM_HOME="$VENDOR_DIR"
-  export GEM_PATH="$VENDOR_DIR"
-  export PATH="$STAGING$INSTALL_PREFIX/ruby/bin:$PATH"
-
-  # Create a production-only Gemfile in the staging area
-  cat > "$APP_DIR/Gemfile.build" <<'GEMFILE'
-# Production-only Gemfile for package build
-source 'https://rubygems.org'
-gemspec
-GEMFILE
-
-  cd "$APP_DIR"
-  BUNDLE_GEMFILE="$APP_DIR/Gemfile.build" \
-    "$STAGING$INSTALL_PREFIX/ruby/bin/bundle" install \
-    --path "$VENDOR_DIR" \
-    --without development test \
-    --no-cache \
-    --jobs "$(nproc)"
-
-  # Clean up bundler artifacts from app dir
-  rm -f "$APP_DIR/Gemfile.build" "$APP_DIR/Gemfile.build.lock"
-  rm -f "$APP_DIR/Gemfile.lock"
-)
+# Install runtime gems into vendor dir using system gem.
+# Native extensions will be compiled against the build host's Ruby, which
+# must be the same minor version as the embedded Ruby (both 3.3.x).
+gem install mcp --version '~> 0.7' --no-document --install-dir "$VENDOR_DIR"
+gem install puma --version '~> 6.0' --no-document --install-dir "$VENDOR_DIR"
+gem install rackup --version '~> 2.1' --no-document --install-dir "$VENDOR_DIR"
+gem install semantic_logger --version '~> 4.17' --no-document --install-dir "$VENDOR_DIR"
 echo "    Runtime gems installed"
 
 # --- Step 6: Create wrapper scripts ---

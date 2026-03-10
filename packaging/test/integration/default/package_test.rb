@@ -4,6 +4,9 @@
 
 # InSpec tests for the openvox-mcp system package
 
+# Helper: embedded Ruby needs LD_LIBRARY_PATH for libruby.so
+RUBY = 'LD_LIBRARY_PATH=/opt/openvox-mcp/ruby/lib /opt/openvox-mcp/ruby/bin/ruby'
+
 # --- Core package installed ---
 
 describe package('openvox-mcp') do
@@ -24,7 +27,7 @@ end
 
 # --- Embedded Ruby ---
 
-describe command('/opt/openvox-mcp/ruby/bin/ruby --version') do
+describe command("#{RUBY} --version") do
   its('stdout') { should match(/ruby 3\.3/) }
   its('exit_status') { should eq 0 }
 end
@@ -78,9 +81,9 @@ describe file('/opt/openvox-mcp/vendor/ruby/3.3.0') do
   it { should be_directory }
 end
 
-puma_check = '/opt/openvox-mcp/ruby/bin/ruby -e ' \
-             '"ENV[\"GEM_HOME\"]=\"/opt/openvox-mcp/vendor/ruby/3.3.0\"; ' \
-             'require \"puma\"; puts Puma::Const::PUMA_VERSION"'
+puma_check = "#{RUBY} -e " \
+             '"\'ENV[\"GEM_HOME\"]=\"/opt/openvox-mcp/vendor/ruby/3.3.0\"; ' \
+             'require \"puma\"; puts Puma::Const::PUMA_VERSION\'"'
 describe command(puma_check) do
   its('exit_status') { should eq 0 }
 end
@@ -121,7 +124,7 @@ end
 # --- Service smoke test ---
 
 smoke_cmd = 'sudo systemctl start openvox-mcp && sleep 3 && ' \
-            'curl -s -o /dev/null -w "%%{http_code}" http://localhost:9393'
+            'curl -s -o /dev/null -w "%{http_code}" http://localhost:9393'
 describe command(smoke_cmd) do
   its('stdout') { should match(/401/) }
 end
@@ -129,9 +132,9 @@ end
 # --- Plugin package (if installed) ---
 
 if package('openvox-mcp-puppet').installed?
-  plugin_check = '/opt/openvox-mcp/ruby/bin/ruby -e ' \
-                 '"ENV[\"GEM_HOME\"]=\"/opt/openvox-mcp/vendor/ruby/3.3.0\"; ' \
-                 'require \"openvox_mcp_puppet\"; puts \"ok\""'
+  plugin_check = "#{RUBY} -e " \
+                 '"\'ENV[\"GEM_HOME\"]=\"/opt/openvox-mcp/vendor/ruby/3.3.0\"; ' \
+                 'require \"openvox_mcp_puppet\"; puts \"ok\"\'"'
   describe command(plugin_check) do
     its('stdout') { should match(/ok/) }
     its('exit_status') { should eq 0 }
