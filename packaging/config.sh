@@ -23,7 +23,8 @@ PKG_ARCH="${PKG_ARCH:-amd64}"
 
 # Ruby build
 RUBY_VERSION="${RUBY_VERSION:-3.3.10}"
-RUBY_BUILD_OPTS="${RUBY_BUILD_OPTS:---disable-install-doc}"
+# Configure flags passed to Ruby's ./configure (after -- separator)
+RUBY_CONFIGURE_OPTS="${RUBY_CONFIGURE_OPTS:---disable-install-doc}"
 
 # Install paths
 INSTALL_PREFIX="${INSTALL_PREFIX:-/opt/openvox-mcp}"

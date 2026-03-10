@@ -6,6 +6,8 @@
 # Requires privileged runner for Docker-in-Docker.
 # Runner config.toml must have: privileged = true
 #
+# allow_failure: true until runner supports privileged mode (see #042)
+#
 release:container:
   stage: release
   image: docker:24
@@ -14,11 +16,18 @@ release:container:
   extends:
     - .default_resources
     - .resource_limits_medium
+  allow_failure: true
   variables:
     DOCKER_HOST: tcp://docker:2375
     DOCKER_BUILDKIT: 1
   before_script:
-    - until docker info >/dev/null 2>&1; do sleep 1; done
+    - |
+      echo "Waiting for Docker daemon (max 60s)..."
+      for i in $(seq 1 60); do
+        docker info >/dev/null 2>&1 && break
+        [ "$i" -eq 60 ] && echo "ERROR: Docker daemon not reachable after 60s. Runner may lack privileged mode." && exit 1
+        sleep 1
+      done
     - docker login -u $CI_REGISTRY_USER -p $CI_REGISTRY_PASSWORD $CI_REGISTRY
   script:
     - docker build -t $CI_REGISTRY_IMAGE:$CI_COMMIT_TAG .
