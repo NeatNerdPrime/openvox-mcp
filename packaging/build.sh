@@ -50,7 +50,8 @@ while [[ $# -gt 0 ]]; do
       echo "Environment overrides:"
       echo "  PKG_NAME, PKG_VENDOR, PKG_MAINTAINER, PKG_LICENSE, PKG_URL,"
       echo "  PKG_DESCRIPTION, PKG_CATEGORY, PKG_PRIORITY, PKG_ARCH,"
-      echo "  PKG_DEPENDS, INSTALL_PREFIX, CONFIG_DIR, SYSTEMD_DIR"
+      echo "  PKG_DEPENDS, INSTALL_PREFIX, CONFIG_DIR, SYSTEMD_DIR,"
+      echo "  RUBY_CONFIGURE_OPTS"
       echo ""
       echo "Or create packaging/config.local.sh for persistent overrides."
       exit 0
@@ -86,7 +87,7 @@ echo "Staging directory: $STAGING"
 # --- Step 1: Compile Ruby ---
 echo ""
 echo ">>> Compiling Ruby ${RUBY_VERSION} (this takes 5-10 minutes)..."
-ruby-build $RUBY_BUILD_OPTS "$RUBY_VERSION" "$STAGING$INSTALL_PREFIX/ruby"
+ruby-build "$RUBY_VERSION" "$STAGING$INSTALL_PREFIX/ruby" -- $RUBY_CONFIGURE_OPTS
 echo "    Ruby compiled to $STAGING$INSTALL_PREFIX/ruby"
 
 # --- Step 2: Strip Ruby (reduce size) ---
@@ -137,30 +138,31 @@ echo ">>> Installing runtime gems..."
 VENDOR_DIR="$STAGING$INSTALL_PREFIX/vendor/ruby/$RUBY_MINOR"
 mkdir -p "$VENDOR_DIR"
 
-export GEM_HOME="$VENDOR_DIR"
-export GEM_PATH="$VENDOR_DIR"
-export PATH="$STAGING$INSTALL_PREFIX/ruby/bin:$PATH"
+# Use a subshell to isolate PATH/GEM_HOME changes from the rest of the script
+(
+  export GEM_HOME="$VENDOR_DIR"
+  export GEM_PATH="$VENDOR_DIR"
+  export PATH="$STAGING$INSTALL_PREFIX/ruby/bin:$PATH"
 
-# Create a production-only Gemfile in the staging area
-cat > "$APP_DIR/Gemfile.build" <<'GEMFILE'
+  # Create a production-only Gemfile in the staging area
+  cat > "$APP_DIR/Gemfile.build" <<'GEMFILE'
 # Production-only Gemfile for package build
 source 'https://rubygems.org'
 gemspec
 GEMFILE
 
-cd "$APP_DIR"
-BUNDLE_GEMFILE="$APP_DIR/Gemfile.build" \
-  "$STAGING$INSTALL_PREFIX/ruby/bin/bundle" install \
-  --path "$VENDOR_DIR" \
-  --without development test \
-  --no-cache \
-  --jobs "$(nproc)"
+  cd "$APP_DIR"
+  BUNDLE_GEMFILE="$APP_DIR/Gemfile.build" \
+    "$STAGING$INSTALL_PREFIX/ruby/bin/bundle" install \
+    --path "$VENDOR_DIR" \
+    --without development test \
+    --no-cache \
+    --jobs "$(nproc)"
 
-# Clean up bundler artifacts from app dir
-rm -f "$APP_DIR/Gemfile.build" "$APP_DIR/Gemfile.build.lock"
-rm -f "$APP_DIR/Gemfile.lock"
-
-cd "$PROJECT_DIR"
+  # Clean up bundler artifacts from app dir
+  rm -f "$APP_DIR/Gemfile.build" "$APP_DIR/Gemfile.build.lock"
+  rm -f "$APP_DIR/Gemfile.lock"
+)
 echo "    Runtime gems installed"
 
 # --- Step 6: Create wrapper scripts ---
