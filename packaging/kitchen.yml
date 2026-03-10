@@ -15,6 +15,7 @@ driver:
 provisioner:
   name: shell
   script: packaging/test/provision.sh
+  data_path: pkg
 
 transport:
   name: ssh

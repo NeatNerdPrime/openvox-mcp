@@ -39,7 +39,9 @@ group :development, :test do
   gem 'overcommit', '~> 0.64'
 
   # Integration testing (packaging verification)
+  # Pinned: kitchen-vagrant 2.x+ requires Vagrant 2.4+ (BSL-licensed).
+  # We use Vagrant 2.3.6 (last MPL-2.0 release).
   gem 'kitchen-inspec', '~> 2.6'
-  gem 'kitchen-vagrant', '~> 2.1'
-  gem 'test-kitchen', '~> 3.7'
+  gem 'kitchen-vagrant', '~> 1.14'
+  gem 'test-kitchen', '~> 3.6'
 end
