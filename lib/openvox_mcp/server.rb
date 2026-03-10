@@ -11,6 +11,7 @@ module OpenvoxMCP
   module Server
     LOCALHOST_ADDRESSES = %w[127.0.0.1 ::1 localhost].freeze
     DEFAULT_PID_PATH = 'tmp/openvox-mcp.pid'
+    PACKAGE_PID_PATH = '/opt/openvox-mcp/var/tmp/openvox-mcp.pid'
 
     class << self
       # Build a configured MCP server with governance always loaded
@@ -102,8 +103,11 @@ module OpenvoxMCP
         pid.positive? ? pid : nil
       end
 
-      # Path to PID file (configurable or default)
+      # Path to PID file (env override > package path > development default)
       def pid_file_path
+        return File.expand_path(ENV['OPENVOX_MCP_PID_FILE']) if ENV['OPENVOX_MCP_PID_FILE']
+        return PACKAGE_PID_PATH if File.directory?(File.dirname(PACKAGE_PID_PATH))
+
         File.expand_path(DEFAULT_PID_PATH)
       end
 
