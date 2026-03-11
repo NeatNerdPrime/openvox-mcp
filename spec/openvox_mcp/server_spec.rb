@@ -40,6 +40,36 @@ RSpec.describe OpenvoxMCP::Server do
     end
   end
 
+  describe '.pid_file_path' do
+    it 'uses OPENVOX_MCP_PID_FILE env var when set' do
+      stub_const('ENV', ENV.to_h.merge('OPENVOX_MCP_PID_FILE' => '/custom/pid/file.pid'))
+      expect(described_class.pid_file_path).to eq('/custom/pid/file.pid')
+    end
+
+    it 'uses package path when /opt/openvox-mcp/var/tmp exists' do
+      stub_const('ENV', ENV.to_h.except('OPENVOX_MCP_PID_FILE'))
+      allow(File).to receive(:directory?).and_call_original
+      allow(File).to receive(:directory?).with('/opt/openvox-mcp/var/tmp').and_return(true)
+
+      expect(described_class.pid_file_path).to eq('/opt/openvox-mcp/var/tmp/openvox-mcp.pid')
+    end
+
+    it 'falls back to development path when package dir does not exist' do
+      stub_const('ENV', ENV.to_h.except('OPENVOX_MCP_PID_FILE'))
+      allow(File).to receive(:directory?).and_call_original
+      allow(File).to receive(:directory?).with('/opt/openvox-mcp/var/tmp').and_return(false)
+
+      expect(described_class.pid_file_path).to end_with('tmp/openvox-mcp.pid')
+    end
+  end
+
+  describe '.signal_reload' do
+    it 'returns false when no PID file exists' do
+      allow(described_class).to receive(:pid_file_path).and_return('/tmp/nonexistent.pid')
+      expect(described_class.signal_reload).to be(false)
+    end
+  end
+
   describe 'middleware stack' do
     let(:inner_app) { ->(_env) { [200, { 'content-type' => 'application/json' }, ['ok']] } }
 

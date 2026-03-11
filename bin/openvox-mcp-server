@@ -8,7 +8,7 @@ require_relative '../lib/openvox_mcp'
 # HTTP entry point — primary transport for external AI tools
 # Usage: bin/openvox-mcp-server [options]
 
-config_path = nil
+config_path = ENV['OPENVOX_MCP_CONFIG']
 plugins = []
 stateless = false
 allow_remote = false
@@ -18,7 +18,8 @@ generate_key_name = nil
 list_keys = false
 revoke_key_name = nil
 rotate_key_name = nil
-keyfile_path = 'openvox-mcp-keys.yml'
+keyfile_path = nil
+keyfile_explicit = false
 
 # Parse command line arguments
 i = 0
@@ -50,6 +51,7 @@ while i < ARGV.length
     i += 2
   when '--keyfile'
     keyfile_path = ARGV[i + 1]
+    keyfile_explicit = true
     i += 2
   when '--generate-key'
     generate_key_name = 'default'
@@ -77,7 +79,7 @@ while i < ARGV.length
       Options:
         -p, --port PORT      HTTP port (default: 9393, env: OPENVOX_MCP_PORT)
         -H, --host HOST      HTTP host (default: localhost, env: OPENVOX_MCP_HOST)
-        -c, --config PATH    Path to .openvox-mcp.yml config file
+        -c, --config PATH    Path to config file (env: OPENVOX_MCP_CONFIG)
             --plugin NAME    Load a specific plugin (can be repeated)
             --stateless      Run in stateless mode (no sessions, no SSE)
             --allow-remote   Allow binding to non-localhost addresses
@@ -86,7 +88,7 @@ while i < ARGV.length
         -h, --help           Show this help message
 
       Key Management:
-            --keyfile PATH         Path to keyfile (default: openvox-mcp-keys.yml)
+            --keyfile PATH         Path to keyfile (default: from config)
             --generate-key         Generate a new API key
               --name NAME          Client name for the key (default: 'default')
             --list-keys            List all keys (metadata only)
@@ -124,6 +126,16 @@ while i < ARGV.length
   else
     i += 1
   end
+end
+
+# Load configuration (env var > --config flag > auto-discovery)
+# This must happen before key management commands so they use the correct keyfile_path.
+config = OpenvoxMCP.configuration
+config.load_from_file(config_path)
+
+# Resolve keyfile path: explicit --keyfile > config > default
+unless keyfile_explicit
+  keyfile_path = config.http_security.authentication.keyfile_path
 end
 
 # Helper: notify running server to reload keys

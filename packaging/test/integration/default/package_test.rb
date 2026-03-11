@@ -7,6 +7,9 @@
 # Helper: embedded Ruby needs LD_LIBRARY_PATH for libruby.so
 RUBY = 'LD_LIBRARY_PATH=/opt/openvox-mcp/ruby/lib /opt/openvox-mcp/ruby/bin/ruby'
 
+# Helper: wrapper script prefix for running CLI commands
+CLI = 'openvox-mcp-server'
+
 # --- Core package installed ---
 
 describe package('openvox-mcp') do
@@ -60,9 +63,14 @@ describe file('/usr/local/bin/openvox-mcp-stdio') do
   its('link_path') { should eq '/opt/openvox-mcp/bin/openvox-mcp-stdio' }
 end
 
-# Wrapper invocation (--version or --help should work)
-describe command('openvox-mcp-server --help') do
+# Wrapper invocation (--help should work)
+describe command("#{CLI} --help") do
   its('exit_status') { should eq 0 }
+  its('stdout') { should match(/--generate-key/) }
+  its('stdout') { should match(/--list-keys/) }
+  its('stdout') { should match(/--revoke-key/) }
+  its('stdout') { should match(/--rotate-key/) }
+  its('stdout') { should match(/--keyfile/) }
 end
 
 # --- Application code ---
@@ -94,6 +102,7 @@ describe file('/etc/openvox-mcp/openvox-mcp.yml') do
   it { should exist }
   its('content') { should match(/port: 9393/) }
   its('content') { should match(/host: 127\.0\.0\.1/) }
+  its('content') { should match(%r{keyfile_path: /opt/openvox-mcp/var/keys/openvox-mcp-keys\.yml}) }
 end
 
 # --- systemd unit ---
@@ -101,6 +110,7 @@ end
 describe file('/etc/systemd/system/openvox-mcp.service') do
   it { should exist }
   its('content') { should match(%r{ExecStart=/opt/openvox-mcp/bin/openvox-mcp-server}) }
+  its('content') { should match(/ExecReload=/) }
 end
 
 describe systemd_service('openvox-mcp') do
@@ -121,7 +131,112 @@ describe file('/opt/openvox-mcp/var/keys') do
   its('group') { should eq 'openvox-mcp' }
 end
 
-# --- Service smoke test ---
+# ================================================================
+# CLI Key Management Regression Tests
+#
+# These tests verify that key management commands work correctly
+# in a package-installed environment where:
+# - The server runs as the openvox-mcp user
+# - Config lives at /etc/openvox-mcp/openvox-mcp.yml
+# - Keyfile lives at /opt/openvox-mcp/var/keys/openvox-mcp-keys.yml
+# - CWD may be / or any other directory
+#
+# Background: v0.3.0 had a regression where keyfile_path resolved
+# relative to CWD instead of reading from config, causing
+# "Permission denied" errors on package installs.
+# ================================================================
+
+KEYFILE = '/opt/openvox-mcp/var/keys/openvox-mcp-keys.yml'
+
+# --- --generate-key: create first API key ---
+
+# Generate as the openvox-mcp user (how systemd ExecReload would call it)
+describe command("sudo -u openvox-mcp #{CLI} --generate-key --name inspec-test") do
+  its('exit_status') { should eq 0 }
+  its('stdout') { should match(/^ovmcp_/) }
+  its('stderr') { should match(/Key generated for 'inspec-test'/) }
+end
+
+# Verify keyfile was created at the config-specified path
+describe file(KEYFILE) do
+  it { should exist }
+end
+
+# Verify keyfile permissions (must be 0400)
+describe command("stat -c '%a' #{KEYFILE}") do
+  its('stdout') { should match(/400/) }
+end
+
+# --- --generate-key: second key appends ---
+
+describe command("sudo -u openvox-mcp #{CLI} --generate-key --name inspec-second") do
+  its('exit_status') { should eq 0 }
+  its('stdout') { should match(/^ovmcp_/) }
+end
+
+# --- --list-keys: shows generated keys ---
+
+describe command("sudo -u openvox-mcp #{CLI} --list-keys") do
+  its('exit_status') { should eq 0 }
+  its('stdout') { should match(/NAME/) }
+  its('stdout') { should match(/inspec-test/) }
+  its('stdout') { should match(/inspec-second/) }
+  its('stdout') { should match(/active/) }
+end
+
+# --- --generate-key from different CWD ---
+# Regression: key should go to config path, not CWD-relative
+
+describe command("cd /tmp && sudo -u openvox-mcp #{CLI} --generate-key --name cwd-test") do
+  its('exit_status') { should eq 0 }
+end
+
+# Verify key was NOT created in /tmp
+describe file('/tmp/openvox-mcp-keys.yml') do
+  it { should_not exist }
+end
+
+# Verify key was added to the config-specified keyfile
+describe command("sudo -u openvox-mcp #{CLI} --list-keys") do
+  its('stdout') { should match(/cwd-test/) }
+end
+
+# --- --rotate-key: revoke old, generate new ---
+
+describe command("sudo -u openvox-mcp #{CLI} --rotate-key --name inspec-test") do
+  its('exit_status') { should eq 0 }
+  its('stdout') { should match(/^ovmcp_/) }
+  its('stderr') { should match(/rotated/) }
+end
+
+# After rotation: inspec-test should have both revoked and active entries
+describe command("sudo -u openvox-mcp #{CLI} --list-keys") do
+  its('stdout') { should match(/revoked/) }
+  its('stdout') { should match(/active/) }
+end
+
+# --- --revoke-key: revoke a key by name ---
+
+describe command("sudo -u openvox-mcp #{CLI} --revoke-key --name inspec-second") do
+  its('exit_status') { should eq 0 }
+  its('stderr') { should match(/Key 'inspec-second' revoked/) }
+end
+
+# --- --revoke-key: error on nonexistent key ---
+
+describe command("sudo -u openvox-mcp #{CLI} --revoke-key --name nonexistent") do
+  its('exit_status') { should eq 1 }
+  its('stderr') { should match(/Key not found/) }
+end
+
+# --- --rotate-key: error on nonexistent key ---
+
+describe command("sudo -u openvox-mcp #{CLI} --rotate-key --name nonexistent") do
+  its('exit_status') { should eq 1 }
+  its('stderr') { should match(/Key not found/) }
+end
+
+# --- Service smoke test (with key authentication) ---
 
 # rubocop:disable Style/FormatStringToken -- curl format string, not Ruby
 smoke_cmd = 'sudo systemctl start openvox-mcp && sleep 3 && ' \
