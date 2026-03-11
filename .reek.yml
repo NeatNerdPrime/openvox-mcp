@@ -272,6 +272,8 @@ detectors:
     exclude:
       # JSON-RPC helpers are stateless utilities
       - OpenvoxMCP::Transport::JsonRpc
+      # Path auto-detection uses class constants, not instance state
+      - OpenvoxMCP::AuthConfig#default_keyfile_path
 #
 directories:
   # Plugin tools have complex data processing patterns that naturally
