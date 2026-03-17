@@ -9,6 +9,7 @@ module OpenvoxMCP
   # Loads from .openvox-mcp.yml and environment variables.
   class Configuration
     CONFIG_FILE = '.openvox-mcp.yml'
+    SYSTEM_CONFIG_PATH = '/etc/openvox-mcp/openvox-mcp.yml'
     POLICY_OVERRIDE_FILE = '.ai-policy-override.yml'
 
     # Server settings
@@ -97,7 +98,11 @@ module OpenvoxMCP
     private
 
     def find_config_file
-      # Search up from working directory
+      # Priority: env var > local config (search upward) > system config
+      env_path = ENV.fetch('OPENVOX_MCP_CONFIG', nil)
+      return env_path if env_path && File.exist?(env_path)
+
+      # Search up from working directory for project-local config
       dir = @working_directory
       while dir != '/'
         config_path = File.join(dir, CONFIG_FILE)
@@ -105,6 +110,10 @@ module OpenvoxMCP
 
         dir = File.dirname(dir)
       end
+
+      # Fall back to system config (package install)
+      return SYSTEM_CONFIG_PATH if File.exist?(SYSTEM_CONFIG_PATH)
+
       nil
     end
 

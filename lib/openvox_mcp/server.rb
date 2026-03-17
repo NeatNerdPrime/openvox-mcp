@@ -92,6 +92,9 @@ module OpenvoxMCP
       rescue Errno::ESRCH
         cleanup_stale_pid
         false
+      rescue Errno::EPERM
+        # Process exists but we lack permission to signal it
+        false
       end
 
       # Read PID from PID file. Returns nil if not found.

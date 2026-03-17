@@ -39,6 +39,9 @@ module OpenvoxMCP
   # Authentication sub-config: api_key (default), mtls, oauth2, none.
   # key_source 'auto' (default) detects keyfile → uses it; otherwise env var.
   class AuthConfig
+    PACKAGE_KEYFILE_PATH = '/opt/openvox-mcp/var/keys/openvox-mcp-keys.yml'
+    DEFAULT_KEYFILE_NAME = 'openvox-mcp-keys.yml'
+
     attr_accessor :type, :api_key_env, :per_client, :mtls_ca_cert,
                   :key_source, :keyfile_path
 
@@ -48,7 +51,13 @@ module OpenvoxMCP
       @per_client = false
       @mtls_ca_cert = nil
       @key_source = 'auto'
-      @keyfile_path = 'openvox-mcp-keys.yml'
+      @keyfile_path = default_keyfile_path
+    end
+
+    def default_keyfile_path
+      return PACKAGE_KEYFILE_PATH if File.directory?(File.dirname(PACKAGE_KEYFILE_PATH))
+
+      DEFAULT_KEYFILE_NAME
     end
 
     # Resolve 'auto' key_source: prefer keyfile if it exists, else env.
