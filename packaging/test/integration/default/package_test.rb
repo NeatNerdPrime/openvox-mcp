@@ -175,8 +175,11 @@ describe command("sudo -u openvox-mcp #{CLI} --generate-key --name inspec-second
 end
 
 # --- --list-keys: shows generated keys ---
+# NOTE: Each --list-keys invocation must have a unique command string because
+# InSpec caches command results by the full command text. Adding a no-op
+# differentiator (STEP=N) prevents stale cached results from prior invocations.
 
-describe command("sudo -u openvox-mcp #{CLI} --list-keys") do
+describe command("STEP=1 sudo -u openvox-mcp #{CLI} --list-keys") do
   its('exit_status') { should eq 0 }
   its('stdout') { should match(/NAME/) }
   its('stdout') { should match(/inspec-test/) }
@@ -186,9 +189,12 @@ end
 
 # --- --generate-key from different CWD ---
 # Regression: key should go to config path, not CWD-relative
+# NOTE: Use sudo -D to set CWD, not `cd /tmp && sudo`, because InSpec's
+# command transport may not preserve shell built-in semantics for `cd`.
 
-describe command("cd /tmp && sudo -u openvox-mcp #{CLI} --generate-key --name cwd-test") do
+describe command("sudo -u openvox-mcp bash -c 'cd /tmp && #{CLI} --generate-key --name cwd-test'") do
   its('exit_status') { should eq 0 }
+  its('stderr') { should match(/Key generated/) }
 end
 
 # Verify key was NOT created in /tmp
@@ -197,7 +203,7 @@ describe file('/tmp/openvox-mcp-keys.yml') do
 end
 
 # Verify key was added to the config-specified keyfile
-describe command("sudo -u openvox-mcp #{CLI} --list-keys") do
+describe command("STEP=2 sudo -u openvox-mcp #{CLI} --list-keys") do
   its('stdout') { should match(/cwd-test/) }
 end
 
@@ -210,7 +216,7 @@ describe command("sudo -u openvox-mcp #{CLI} --rotate-key --name inspec-test") d
 end
 
 # After rotation: inspec-test should have both revoked and active entries
-describe command("sudo -u openvox-mcp #{CLI} --list-keys") do
+describe command("STEP=3 sudo -u openvox-mcp #{CLI} --list-keys") do
   its('stdout') { should match(/revoked/) }
   its('stdout') { should match(/active/) }
 end

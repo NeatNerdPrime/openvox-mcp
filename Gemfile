@@ -6,6 +6,9 @@ source 'https://rubygems.org'
 
 gemspec
 
+# Security: json < 2.19.2 has format string injection (CVE-2026-33210)
+gem 'json', '>= 2.19.2'
+
 group :development, :test do
   # Plugin gems — local path for co-development, skipped in CI.
   # For cross-repo work: bundle config local.openvox-mcp-puppet /path/to/checkout
