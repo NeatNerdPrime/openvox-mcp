@@ -409,3 +409,19 @@ entries:
         sources:
           - type: "design_session"
             reference: "Session 12b documentation — CI generation, modules, consistency review"
+  - commit: "pending"
+    date: "2026-03-25"
+    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
+    ai_tool: "Claude Opus 4.6 (Anthropic)"
+    ai_role: "AI-Co-Author"
+    description: "Security fix — json gem CVE-2026-33210, InSpec test fixes for command caching and CWD regression"
+    files:
+      - path: "Gemfile.lock"
+        sources:
+          - type: "security_advisory"
+            reference: "CVE-2026-33210 (GHSA-3m6g-2423-7cp3) — json gem format string injection"
+            url: "https://github.com/advisories/GHSA-3m6g-2423-7cp3"
+      - path: "packaging/test/integration/default/package_test.rb"
+        sources:
+          - type: "debugging_session"
+            reference: "InSpec command resource caches results by command string — added STEP=N differentiators; CWD test used cd which is a shell built-in not available in InSpec transport — replaced with sudo bash -c wrapper"
