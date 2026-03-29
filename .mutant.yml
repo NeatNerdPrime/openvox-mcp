@@ -18,24 +18,34 @@ mutation:
   timeout: 10.0
 matcher:
   subjects:
-    # Core MCP server components
-    - "OpenvoxMcp::Server*"
-    - "OpenvoxMcp::Transport*"
-    - "OpenvoxMcp::Handler*"
-    # Governance tools
-    - "OpenvoxMcp::Governance*"
-    - "OpenvoxMcp::Tools*"
-    - "OpenvoxMcp::Resources*"
-    # Plugin system
-    - "OpenvoxMcp::Plugins*"
-    # Depth plugins
-    - "OpenvoxMcp::Plugins::Puppet*"
-    - "OpenvoxMcp::Plugins::Server*"
-    - "OpenvoxMcp::Plugins::Modules*"
-  ignore:
-    # Exclude version constant
-    - "OpenvoxMcp::VERSION"
-    # Exclude CLI entry points (tested via integration)
-    - "OpenvoxMcp::CLI*"
+    - "OpenvoxMCP::Middleware::Authentication"
+    - "OpenvoxMCP::Middleware::ContentType"
+    - "OpenvoxMCP::Middleware::Cors"
+    - "OpenvoxMCP::Middleware::OriginValidation"
+    - "OpenvoxMCP::Middleware::RateLimit"
+    - "OpenvoxMCP::Middleware::RequestSize"
+    - "OpenvoxMCP::Keyfile"
+    - "OpenvoxMCP::KeyHasher"
+    - "OpenvoxMCP::Configuration"
+    - "OpenvoxMCP::HttpSecurityConfig"
+    - "OpenvoxMCP::AuthConfig"
+    - "OpenvoxMCP::TlsConfig"
+    - "OpenvoxMCP::CorsConfig"
+    - "OpenvoxMCP::OriginConfig"
+    - "OpenvoxMCP::RateLimitConfig"
+    - "OpenvoxMCP::SecurityLoggingConfig"
+    - "OpenvoxMCP::Trailers"
+    - "OpenvoxMCP::Tools::CheckDisclosure"
+    - "OpenvoxMCP::Tools::CheckFileAccess"
+    - "OpenvoxMCP::Tools::FormatTrailer"
+    - "OpenvoxMCP::Tools::GenerateApiKey"
+    - "OpenvoxMCP::Tools::GetPolicy"
+    - "OpenvoxMCP::Tools::GetTier"
+    - "OpenvoxMCP::Tools::RecordProvenance"
+    - "OpenvoxMCP::Tools::ResponseHelper"
+    - "OpenvoxMCP::Tools::ValidateCommit"
+    - "OpenvoxMCP::Tools::ValidateLicense"
+    - "OpenvoxMCP::Prompts::CommitMessage"
+    - "OpenvoxMCP::Resources"
 coverage_criteria:
   test_result: true

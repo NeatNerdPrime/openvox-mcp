@@ -337,6 +337,34 @@ This project implements a comprehensive AI governance framework. See `AI_POLICY.
 
 ## Documentation
 
+### Start Here
+
+| Document | Description |
+|----------|-------------|
+| **[docs/getting-started.md](docs/getting-started.md)** | **Zero to working MCP — choose your path** |
+| [docs/operations.md](docs/operations.md) | Day-to-day service management, key ops, TLS, backups |
+
+### Installation Methods
+
+| Document | Description |
+|----------|-------------|
+| [docs/install-package.md](docs/install-package.md) | System package (.deb/.rpm) — recommended for production |
+| [docs/install-from-source.md](docs/install-from-source.md) | From source — for developers |
+| [docs/install-gem.md](docs/install-gem.md) | Via gem — for Ruby power users |
+| [docs/install-docker.md](docs/install-docker.md) | Docker/Podman — for containers |
+
+### Reference
+
+| Document | Description |
+|----------|-------------|
+| [docs/architecture.md](docs/architecture.md) | Technical architecture |
+| [docs/deployment.md](docs/deployment.md) | Deployment guide (systemd, user setup, TLS) |
+| [docs/plugins.md](docs/plugins.md) | Plugin usage, MCP client configuration, and development |
+| [docs/packaging-guide.md](docs/packaging-guide.md) | Build, test & verify packages from source |
+| [docs/commit-trailers.md](docs/commit-trailers.md) | Commit trailer reference and templates |
+
+### Governance & Policy
+
 | Document | Description |
 |----------|-------------|
 | [AI_POLICY.md](AI_POLICY.md) | Full AI governance policy |
@@ -344,21 +372,12 @@ This project implements a comprehensive AI governance framework. See `AI_POLICY.
 | [GOVERNANCE.md](GOVERNANCE.md) | Project governance and decision-making |
 | [SECURITY.md](SECURITY.md) | Security policy and vulnerability reporting |
 | [DCO](DCO) | Developer Certificate of Origin v1.1 |
-| [docs/architecture.md](docs/architecture.md) | Technical architecture |
-| [docs/install-from-source.md](docs/install-from-source.md) | Install from source (developers) |
-| [docs/install-gem.md](docs/install-gem.md) | Install via gem (power users) |
-| [docs/install-docker.md](docs/install-docker.md) | Install via Docker/Podman (containers) |
-| [docs/install-package.md](docs/install-package.md) | Install via system package (.deb/.rpm) |
-| [docs/packaging-guide.md](docs/packaging-guide.md) | Build, test & verify packages from source |
-| [docs/deployment.md](docs/deployment.md) | Deployment guide (systemd, user setup, TLS) |
-| [docs/plugins.md](docs/plugins.md) | Plugin usage, MCP client configuration, and development |
-| [docs/commit-trailers.md](docs/commit-trailers.md) | Commit trailer reference and templates |
-| [docs/license-finder-setup.md](docs/license-finder-setup.md) | LicenseFinder CI setup guide |
-| [docs/voxbox-setup.md](docs/voxbox-setup.md) | Voxbox container setup guide |
 | [docs/ai-providers.md](docs/ai-providers.md) | Vetted AI provider list |
 | [docs/deny-list.md](docs/deny-list.md) | Security deny-list reference |
 | [docs/incident-response.md](docs/incident-response.md) | Incident response process |
 | [docs/meaningful-review.md](docs/meaningful-review.md) | Meaningful review definition |
+| [docs/license-finder-setup.md](docs/license-finder-setup.md) | LicenseFinder CI setup guide |
+| [docs/voxbox-setup.md](docs/voxbox-setup.md) | Voxbox container setup guide |
 
 ## Design History
 

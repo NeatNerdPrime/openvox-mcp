@@ -252,6 +252,69 @@ describe command(smoke_cmd) do
   its('stdout') { should match(/401/) }
 end
 
+# --- MCP Protocol Verification (stdio transport) ---
+# These tests verify the MCP server responds correctly via the stdio
+# transport, which doesn't require authentication.
+
+# Initialize handshake
+mcp_init = 'echo \'{"jsonrpc":"2.0","id":1,"method":"initialize",' \
+           '"params":{"protocolVersion":"2025-03-26","capabilities":{},' \
+           '"clientInfo":{"name":"inspec","version":"1.0"}}}\' | ' \
+           'timeout 10 openvox-mcp-stdio 2>/dev/null'
+describe command(mcp_init) do
+  its('exit_status') { should eq 0 }
+  its('stdout') { should match(/"serverInfo"/) }
+  its('stdout') { should match(/"version":"0\.3\.2"/) }
+  its('stdout') { should match(/"protocolVersion"/) }
+end
+
+# Tools list
+mcp_tools = 'printf \'{"jsonrpc":"2.0","id":1,"method":"initialize",' \
+            '"params":{"protocolVersion":"2025-03-26","capabilities":{},' \
+            '"clientInfo":{"name":"inspec","version":"1.0"}}}\n' \
+            '{"jsonrpc":"2.0","method":"notifications/initialized"}\n' \
+            '{"jsonrpc":"2.0","id":2,"method":"tools/list"}\n\' | ' \
+            'timeout 10 openvox-mcp-stdio 2>/dev/null'
+describe command(mcp_tools) do
+  its('exit_status') { should eq 0 }
+  its('stdout') { should match(/"validate_commit"/) }
+  its('stdout') { should match(/"check_disclosure"/) }
+  its('stdout') { should match(/"format_trailer"/) }
+  its('stdout') { should match(/"validate_license"/) }
+  its('stdout') { should match(/"get_tier"/) }
+  its('stdout') { should match(/"get_policy"/) }
+  its('stdout') { should match(/"check_file_access"/) }
+  its('stdout') { should match(/"record_provenance"/) }
+end
+
+# Resources list
+mcp_resources = 'printf \'{"jsonrpc":"2.0","id":1,"method":"initialize",' \
+                '"params":{"protocolVersion":"2025-03-26","capabilities":{},' \
+                '"clientInfo":{"name":"inspec","version":"1.0"}}}\n' \
+                '{"jsonrpc":"2.0","method":"notifications/initialized"}\n' \
+                '{"jsonrpc":"2.0","id":3,"method":"resources/list"}\n\' | ' \
+                'timeout 10 openvox-mcp-stdio 2>/dev/null'
+describe command(mcp_resources) do
+  its('exit_status') { should eq 0 }
+  its('stdout') { should match(%r{openvox://policy/summary}) }
+  its('stdout') { should match(%r{openvox://policy/full}) }
+  its('stdout') { should match(%r{openvox://policy/licenses}) }
+  its('stdout') { should match(%r{openvox://policy/dco}) }
+end
+
+# Tool call: validate_license (known-good SPDX ID)
+mcp_license = 'printf \'{"jsonrpc":"2.0","id":1,"method":"initialize",' \
+              '"params":{"protocolVersion":"2025-03-26","capabilities":{},' \
+              '"clientInfo":{"name":"inspec","version":"1.0"}}}\n' \
+              '{"jsonrpc":"2.0","method":"notifications/initialized"}\n' \
+              '{"jsonrpc":"2.0","id":4,"method":"tools/call",' \
+              '"params":{"name":"validate_license","arguments":{"spdx_id":"GPL-3.0-only"}}}\n\' | ' \
+              'timeout 10 openvox-mcp-stdio 2>/dev/null'
+describe command(mcp_license) do
+  its('exit_status') { should eq 0 }
+  its('stdout') { should match(/"valid"/) }
+end
+
 # --- Plugin package (if installed) ---
 
 if package('openvox-mcp-puppet').installed?

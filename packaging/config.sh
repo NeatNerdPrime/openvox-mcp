@@ -11,7 +11,7 @@
 
 # Package metadata
 PKG_NAME="${PKG_NAME:-openvox-mcp}"
-PKG_VERSION="${PKG_VERSION:-0.3.0}"
+PKG_VERSION="${PKG_VERSION:-0.3.2}"
 PKG_VENDOR="${PKG_VENDOR:-Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>}"
 PKG_MAINTAINER="${PKG_MAINTAINER:-Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>}"
 PKG_LICENSE="${PKG_LICENSE:-GPL-3.0-only}"

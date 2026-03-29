@@ -256,7 +256,6 @@ fpm -s dir -t "$OUTPUT_TYPE" \
   --before-remove "$SCRIPT_DIR/scripts/prerm.sh" \
   --after-remove "$SCRIPT_DIR/scripts/postrm.sh" \
   --config-files "$CONFIG_DIR/" \
-  --config-files "$SYSTEMD_DIR/openvox-mcp.service" \
   --directories "$INSTALL_PREFIX/var" \
   --package "$PROJECT_DIR/$OUTPUT_DIR/" \
   -C "$STAGING" \

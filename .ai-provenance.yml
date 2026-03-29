@@ -1,427 +1,124 @@
+---
 # SPDX-License-Identifier: GPL-3.0-only
-# AI Provenance Bibliography
-# Tracks AI tool involvement per commit with source attribution.
+# SPDX-FileCopyrightText: 2026 OpenVox MCP Server Contributors
+#
+# AI Provenance tracking for openvox-mcp
+# Records AI tool involvement in code changes.
 # See AI_POLICY.md Section B3 for format specification.
-
-version: "1.0"
+version: '1.0'
 entries:
-  - commit: "initial"
-    date: "2026-02-26"
-    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
-    ai_tool: "Claude Opus 4.6 (Anthropic)"
-    ai_role: "AI-Co-Author"
-    description: "Initial project design and repository scaffold"
+  - commit: a79ea1c5a8db952f8482d3e9679a5149b5c43d20
+    contributor: 'Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>'
+    ai_tool: Claude Opus 4.6 (Anthropic)
+    ai_role: AI-Co-Author
+    date: '2026-03-29'
+    description: >-
+      v0.3.2 patch release — completeness, documentation, testing,
+      packaging fix. Squash merge of fix/v0.3.2-completeness branch
+      (7 commits).
     files:
-      - path: "design/session.md"
-        sources:
-          - type: "design_session"
-            reference: "Structured design dialog — all decisions human-made"
-      - path: "design/decisions.md"
-        sources:
-          - type: "design_session"
-            reference: "Decision log with rationale and Mermaid diagrams"
-      - path: "design/history.md"
-        sources:
-          - type: "design_session"
-            reference: "Conversation history document"
-      - path: "AI_POLICY.md"
-        sources:
-          - type: "design_session"
-            reference: "AI governance policy derived from 36 design decisions"
-      - path: "docs/architecture.md"
-        sources:
-          - type: "library_api"
-            reference: "MCP Ruby SDK v0.7.1 — server patterns"
-            url: "https://github.com/modelcontextprotocol/ruby-sdk"
-          - type: "specification"
-            reference: "MCP Specification v2025-11-25"
-            url: "https://github.com/modelcontextprotocol/modelcontextprotocol"
-  - commit: "665b55a"
-    date: "2026-03-03"
-    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
-    ai_tool: "Claude Opus 4.6 (Anthropic)"
-    ai_role: "AI-Co-Author"
-    description: "CI pipeline fix — set TMPDIR via mktemp -d for test jobs"
-    files:
-      - path: ".gitlab-ci-files/global/defaults.yml"
-        sources:
-          - type: "pattern"
-            reference: "Existing mktemp -d pattern from gitleaks CI job (GOPATH)"
-      - path: ".gitlab-ci-files/test/rspec-matrix.yml"
-        sources:
-          - type: "pattern"
-            reference: "Existing mktemp -d pattern from gitleaks CI job (GOPATH)"
-  - commit: "pending"
-    date: "2026-03-03"
-    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
-    ai_tool: "Claude Opus 4.6 (Anthropic)"
-    ai_role: "AI-Co-Author"
-    description: "Design documentation review, sequencing decisions, issue #002 update, scaffolding questionnaire refinement"
-    files:
-      - path: "design/issues/002-scancode-ci-integration.md"
-        sources:
-          - type: "design_session"
-            reference: "Status update — ScanCode replaced with LicenseFinder in commit e2089d8"
-      - path: "design/questionnaires/openvox-mcp-scaffolding.md"
-        sources:
-          - type: "design_session"
-            reference: "Gap analysis adding SC1d, SC2e, SC5f, SC6e sub-questions"
-      - path: "design/sessions/depth-plugins-design-session.md"
-        sources:
-          - type: "design_session"
-            reference: "Sequencing change — scaffolding (SC1-SC8) before modules (M1-M8)"
-      - path: "design/history.md"
-        sources:
-          - type: "design_session"
-            reference: "Session 3 (CI fix) and Session 4 (review/sequencing) documentation"
-  - commit: "pending"
-    date: "2026-03-04"
-    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
-    ai_tool: "Claude Opus 4.6 (Anthropic)"
-    ai_role: "AI-Co-Author"
-    description: "ResponseHelper UX reform — finding() method, stage parameter, remediation hints (design issues #033, #034, #035)"
-    files:
-      - path: "lib/openvox_mcp/tools.rb"
-        sources:
-          - type: "design_session"
-            reference: "R1a questionnaire — three-level response semantics"
-      - path: "lib/openvox_mcp/tools/validate_commit.rb"
-        sources:
-          - type: "design_session"
-            reference: "R1a (finding), R1c (stage parameter), R1d (remediation hints)"
-      - path: "lib/openvox_mcp/governance.rb"
-        sources:
-          - type: "design_session"
-            reference: "R1c — stage parameter schema and tool registration"
-      - path: "lib/openvox_mcp/tools/check_file_access.rb"
-        sources:
-          - type: "design_session"
-            reference: "R1a (finding), R1d (remediation hints)"
-      - path: "lib/openvox_mcp/tools/validate_license.rb"
-        sources:
-          - type: "design_session"
-            reference: "R1a (finding), R1d (remediation hints)"
-      - path: "spec/openvox_mcp/tools_spec.rb"
-        sources:
-          - type: "design_session"
-            reference: "isError assertions, stage tests, remediation tests"
-  - commit: "pending"
-    date: "2026-03-07"
-    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
-    ai_tool: "Claude Opus 4.6 (Anthropic)"
-    ai_role: "AI-Co-Author"
-    description: "HTTP Security Hardening design — H1-H8 questionnaire answered, implementation scope defined"
-    files:
-      - path: "design/questionnaires/openvox-mcp-http-security.yml"
-        sources:
-          - type: "design_session"
-            reference: "H1-H8 questionnaire — 8 questions + 14 sub-questions answered"
-      - path: "design/issues/036-http-security-hardening.md"
-        sources:
-          - type: "design_session"
-            reference: "Decision summary, implementation scope, upstream SDK analysis"
-      - path: "design/history.md"
-        sources:
-          - type: "design_session"
-            reference: "Sessions 6 (R1 implementation) and 7 (H1-H8 design) documented"
-  - commit: "pending"
-    date: "2026-03-07"
-    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
-    ai_tool: "Claude Opus 4.6 (Anthropic)"
-    ai_role: "AI-Co-Author"
-    description: "HTTP Security Hardening implementation — v0.3.0 middleware stack, TLS, auth, rate limiting"
-    files:
-      - path: "lib/openvox_mcp/middleware/"
-        sources:
-          - type: "design_session"
-            reference: "H1-H8 implementation — 6 middleware modules per design issue #036"
-      - path: "lib/openvox_mcp/http_security_config.rb"
-        sources:
-          - type: "design_session"
-            reference: "H1-H8 configuration schema per design issue #036"
-      - path: "lib/openvox_mcp/security_logger.rb"
-        sources:
-          - type: "library_api"
-            reference: "SemanticLogger gem ~> 4.17"
-            url: "https://github.com/reidmorrison/semantic_logger"
-      - path: "lib/openvox_mcp/tools/generate_api_key.rb"
-        sources:
-          - type: "design_session"
-            reference: "H1b decision — self-service API key generation tool"
-      - path: "lib/openvox_mcp/schemas.rb"
-        sources:
-          - type: "pattern"
-            reference: "Extracted from governance.rb to stay within 260-line module limit"
-  - commit: "pending"
-    date: "2026-03-08"
-    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
-    ai_tool: "Claude Opus 4.6 (Anthropic)"
-    ai_role: "AI-Co-Author"
-    description: "Multi-key authentication — design issue #039, questionnaire K1-K6, KeyHasher, Keyfile, CLI key management"
-    files:
-      - path: "lib/openvox_mcp/key_hasher.rb"
-        sources:
-          - type: "design_session"
-            reference: "K1 decision — SHA-256 + per-key salt, configurable algo: field"
-          - type: "library_api"
-            reference: "Ruby OpenSSL::Digest, OpenSSL::HMAC — stdlib"
-            url: "https://ruby-doc.org/3.3.10/exts/openssl/OpenSSL/Digest.html"
-      - path: "lib/openvox_mcp/keyfile.rb"
-        sources:
-          - type: "design_session"
-            reference: "K2-K6 decisions — SIGHUP reload, expiry enforcement, 0400 permissions, full CLI"
-          - type: "pattern"
-            reference: "ssh-keygen keyfile management pattern (0400 perms, metadata-only listing)"
-      - path: "lib/openvox_mcp/middleware/authentication.rb"
-        sources:
-          - type: "design_session"
-            reference: "K1-K6 implementation — multi-key matching, per-client identity, SIGHUP handler"
-      - path: "lib/openvox_mcp/tools/generate_api_key.rb"
-        sources:
-          - type: "design_session"
-            reference: "K6 decision — generate + append hash to keyfile"
-      - path: "bin/openvox-mcp-server"
-        sources:
-          - type: "design_session"
-            reference: "K6 decision — full CLI key management surface"
-      - path: "design/issues/039-multi-key-authentication.md"
-        sources:
-          - type: "design_session"
-            reference: "Design issue created from HTTP security implementation review"
-      - path: "design/questionnaires/openvox-mcp-multi-key-auth.yml"
-        sources:
-          - type: "design_session"
-            reference: "K1-K6 questionnaire — 6 questions + 7 sub-questions answered"
-  - commit: "pending"
-    date: "2026-03-08"
-    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
-    ai_tool: "Claude Opus 4.6 (Anthropic)"
-    ai_role: "AI-Co-Author"
-    description: "Gap fixes — auth auto-detection, PID file, systemd unit, client auth docs"
-    files:
-      - path: "lib/openvox_mcp/http_security_config.rb"
-        sources:
-          - type: "design_session"
-            reference: "key_source auto-detection — resolved_key_source method"
-      - path: "lib/openvox_mcp/middleware/authentication.rb"
-        sources:
-          - type: "design_session"
-            reference: "Use resolved_key_source for auto keyfile detection"
-      - path: "lib/openvox_mcp/server.rb"
-        sources:
-          - type: "design_session"
-            reference: "PID file write/cleanup, signal_reload, auth_status banner"
-      - path: "bin/openvox-mcp-server"
-        sources:
-          - type: "design_session"
-            reference: "Auto-SIGHUP after key management commands via notify_server_reload"
-      - path: "dist/openvox-mcp.service"
-        sources:
-          - type: "pattern"
-            reference: "Standard systemd service unit with ExecReload for SIGHUP"
-      - path: "docs/plugins.md"
-        sources:
-          - type: "design_session"
-            reference: "HTTP client auth headers — Claude Code, VS Code, Cursor examples"
-      - path: "docs/deployment.md"
-        sources:
-          - type: "design_session"
-            reference: "Transport mode separation — stdio vs HTTP deployment requirements"
-      - path: "design/issues/040-deployment-transport-modes.md"
-        sources:
-          - type: "design_session"
-            reference: "Design issue for deployment user model, Ruby path, systemd integration"
-      - path: "docs/install-from-source.md"
-        sources:
-          - type: "design_session"
-            reference: "Installation guide — from source, step-by-step"
-      - path: "docs/install-gem.md"
-        sources:
-          - type: "design_session"
-            reference: "Installation guide — gem install method"
-      - path: "docs/install-docker.md"
-        sources:
-          - type: "design_session"
-            reference: "Installation guide — Docker/Podman with auth support"
-      - path: "docs/install-package.md"
-        sources:
-          - type: "design_session"
-            reference: "Installation guide — system package placeholder (v0.5.0)"
-      - path: "design/issues/041-installation-packaging.md"
-        sources:
-          - type: "design_session"
-            reference: "Design issue for packaging strategy (Omnibus, fpm, target distros)"
-      - path: "Dockerfile"
-        sources:
-          - type: "design_session"
-            reference: "Updated for v0.3.0 — Ruby 3.3, port 9393, auth support, non-root user"
-      - path: "ROADMAP.md"
-        sources:
-          - type: "design_session"
-            reference: "Updated to reflect v0.1-v0.3 completion, v0.5 packaging priority elevation"
-      - path: "design/session.md"
-        sources:
-          - type: "design_session"
-            reference: "PII removal — replaced /home/hugo paths with generic references"
-  - commit: "pending"
-    date: "2026-03-08"
-    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
-    ai_tool: "Claude Opus 4.6 (Anthropic)"
-    ai_role: "AI-Co-Author"
-    description: "System package build with fpm — embedded Ruby 3.3.10, vendored gems, systemd unit, Test Kitchen verification"
-    files:
-      - path: "packaging/build.sh"
-        sources:
-          - type: "design_session"
-            reference: "P1 decision — fpm over Omnibus, build script orchestration"
-          - type: "library_api"
-            reference: "fpm v1.17.0 — package builder"
-            url: "https://github.com/jordansissel/fpm"
-      - path: "packaging/build-plugin.sh"
-        sources:
-          - type: "design_session"
-            reference: "P5 decision — plugin gem into core vendor directory"
-      - path: "packaging/config.sh"
-        sources:
-          - type: "design_session"
-            reference: "P1 decision — all fpm flags as overridable variables"
-      - path: "packaging/wrappers/"
-        sources:
-          - type: "pattern"
-            reference: "Puppet AIO wrapper scripts — GEM_HOME/PATH + exec pattern"
-      - path: "packaging/scripts/"
-        sources:
-          - type: "pattern"
-            reference: "Debian maintainer scripts — preinst/postinst/prerm/postrm"
-      - path: "dist/openvox-mcp.service"
-        sources:
-          - type: "design_session"
-            reference: "Updated for embedded Ruby wrapper — ExecStart and WorkingDirectory"
-      - path: "dist/openvox-mcp.yml.default"
-        sources:
-          - type: "design_session"
-            reference: "Default config for package install — auth, TLS, rate limiting"
-      - path: "packaging/kitchen.yml"
-        sources:
-          - type: "library_api"
-            reference: "Test Kitchen + kitchen-vagrant — integration testing"
-            url: "https://github.com/test-kitchen/test-kitchen"
-      - path: "packaging/test/integration/default/package_test.rb"
-        sources:
-          - type: "library_api"
-            reference: "InSpec — infrastructure testing framework"
-            url: "https://github.com/inspec/inspec"
-      - path: "design/issues/041-installation-packaging.md"
-        sources:
-          - type: "design_session"
-            reference: "Updated with fpm decision and implementation details"
-      - path: "docs/install-package.md"
-        sources:
-          - type: "design_session"
-            reference: "Full installation guide replacing placeholder"
-  - commit: "pending"
-    date: "2026-03-08"
-    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
-    ai_tool: "Claude Opus 4.6 (Anthropic)"
-    ai_role: "AI-Co-Author"
-    description: "Packaging documentation — end-user guide for build, test, and verify workflow"
-    files:
-      - path: "docs/packaging-guide.md"
-        sources:
-          - type: "design_session"
-            reference: "Comprehensive packaging guide — prerequisites, build, verify, Test Kitchen, customization, RPM, troubleshooting"
-          - type: "library_api"
-            reference: "fpm v1.17.0 CLI reference"
-            url: "https://github.com/jordansissel/fpm"
-          - type: "library_api"
-            reference: "Test Kitchen documentation"
-            url: "https://github.com/test-kitchen/test-kitchen"
-          - type: "library_api"
-            reference: "InSpec resource reference"
-            url: "https://github.com/inspec/inspec"
-      - path: "README.md"
-        sources:
-          - type: "design_session"
-            reference: "Installation table update — package method now available"
-      - path: "docs/deployment.md"
-        sources:
-          - type: "design_session"
-            reference: "Replaced stale note about missing embedded Ruby"
-      - path: "CONTRIBUTING.md"
-        sources:
-          - type: "design_session"
-            reference: "Added Packaging section — build, verify, Test Kitchen"
-      - path: "docs/install-package.md"
-        sources:
-          - type: "design_session"
-            reference: "Added cross-reference to packaging-guide.md"
-  - commit: "pending"
-    date: "2026-03-08"
-    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
-    ai_tool: "Claude Opus 4.6 (Anthropic)"
-    ai_role: "AI-Co-Author"
-    description: "Scaffolding design session SC1-SC8 — 8 questions + ~35 sub-questions answered, design issue #042 container CI fix"
-    files:
-      - path: "design/decisions/scaffolding-SC1-SC8.md"
-        sources:
-          - type: "design_session"
-            reference: "SC1-SC8 decisions — per-artifact tools, separate plugin, MCP resources, plugin-aware templates"
-      - path: "design/issues/042-container-build-ci-fix.md"
-        sources:
-          - type: "design_session"
-            reference: "Docker-in-Docker CI failure analysis — root cause, 3 fix options, verification checklist"
-      - path: "design/questionnaires/openvox-mcp-scaffolding.md"
-        sources:
-          - type: "design_session"
-            reference: "Status update — PENDING to ANSWERED"
-      - path: "design/history.md"
-        sources:
-          - type: "design_session"
-            reference: "Session 12 documentation"
-  - commit: "pending"
-    date: "2026-03-08"
-    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
-    ai_tool: "Claude Opus 4.6 (Anthropic)"
-    ai_role: "AI-Co-Author"
-    description: "CI generation design (CI1-CI4), modules design (M1-M8), cross-design consistency review"
-    files:
-      - path: "design/decisions/ci-generation-CI1-CI4.md"
-        sources:
-          - type: "design_session"
-            reference: "CI1-CI4 questionnaire — 4 questions + 6 sub-questions answered"
-      - path: "design/decisions/modules-M1-M8.md"
-        sources:
-          - type: "design_session"
-            reference: "M1-M8 questionnaire — 8 questions + 24 sub-questions answered"
-      - path: "design/reviews/cross-design-consistency-review.md"
-        sources:
-          - type: "design_session"
-            reference: "Cross-design analysis — 3 contradictions, 6 friction, 4 tensions, 8 harmonies, 5 gaps"
-      - path: "design/questionnaires/openvox-mcp-ci-generation.yml"
-        sources:
-          - type: "design_session"
-            reference: "Status update — draft to answered"
-      - path: "design/questionnaires/openvox-mcp-modules-voxpupuli.md"
-        sources:
-          - type: "design_session"
-            reference: "Status update — PENDING to ANSWERED"
-      - path: "design/history.md"
-        sources:
-          - type: "design_session"
-            reference: "Session 12b documentation — CI generation, modules, consistency review"
-  - commit: "pending"
-    date: "2026-03-25"
-    contributor: "Hugo Antonio Sepulveda Manriquez <hugo@neatnerds.be>"
-    ai_tool: "Claude Opus 4.6 (Anthropic)"
-    ai_role: "AI-Co-Author"
-    description: "Security fix — json gem CVE-2026-33210, InSpec test fixes for command caching and CWD regression"
-    files:
-      - path: "Gemfile.lock"
-        sources:
-          - type: "security_advisory"
-            reference: "CVE-2026-33210 (GHSA-3m6g-2423-7cp3) — json gem format string injection"
-            url: "https://github.com/advisories/GHSA-3m6g-2423-7cp3"
-      - path: "packaging/test/integration/default/package_test.rb"
-        sources:
-          - type: "debugging_session"
-            reference: "InSpec command resource caches results by command string — added STEP=N differentiators; CWD test used cd which is a shell built-in not available in InSpec transport — replaced with sudo bash -c wrapper"
+      - path: CLAUDE.md
+        sources:
+          - type: pattern
+            reference: Project documentation template from existing NeatNerds conventions
+      - path: cliff.toml
+        sources:
+          - type: documentation
+            reference: git-cliff official configuration reference
+            url: https://git-cliff.org/docs/configuration
+      - path: lib/openvox_mcp/version.rb
+        sources:
+          - type: original
+            reference: Semantic version bump 0.3.0 → 0.3.2
+      - path: docs/getting-started.md
+        sources:
+          - type: pattern
+            reference: MCP server setup patterns from MCP specification and existing install docs
+          - type: documentation
+            reference: Claude Code MCP configuration format
+      - path: docs/operations.md
+        sources:
+          - type: pattern
+            reference: systemd service management patterns, TLS setup conventions
+      - path: README.md
+        sources:
+          - type: original
+            reference: Documentation section reorganisation
+      - path: spec/openvox_mcp/plugins/modules/tools/get_module_info_spec.rb
+        sources:
+          - type: original
+            reference: RSpec tests derived from lib implementation
+      - path: spec/openvox_mcp/plugins/modules/tools/check_module_structure_spec.rb
+        sources:
+          - type: original
+            reference: RSpec tests derived from lib implementation
+      - path: spec/openvox_mcp/plugins/modules/tools/migration_guide_spec.rb
+        sources:
+          - type: original
+            reference: RSpec tests derived from lib implementation
+      - path: spec/openvox_mcp/plugins/modules/tools/validate_metadata_spec.rb
+        sources:
+          - type: original
+            reference: RSpec tests derived from lib implementation
+      - path: spec/openvox_mcp/plugins/server/tools/check_environment_spec.rb
+        sources:
+          - type: original
+            reference: RSpec tests derived from lib implementation
+      - path: spec/openvox_mcp/plugins/server/tools/get_server_config_spec.rb
+        sources:
+          - type: original
+            reference: RSpec tests derived from lib implementation
+      - path: spec/openvox_mcp/plugins/server/tools/validate_hiera_spec.rb
+        sources:
+          - type: original
+            reference: RSpec tests derived from lib implementation
+      - path: spec/openvox_mcp/tools/check_disclosure_spec.rb
+        sources:
+          - type: original
+            reference: RSpec tests derived from lib implementation
+      - path: spec/openvox_mcp/tools/record_provenance_spec.rb
+        sources:
+          - type: original
+            reference: RSpec tests derived from lib implementation
+      - path: spec/openvox_mcp/security_logger_spec.rb
+        sources:
+          - type: original
+            reference: RSpec tests derived from lib implementation
+      - path: spec/openvox_mcp/prompts/commit_message_spec.rb
+        sources:
+          - type: original
+            reference: RSpec tests derived from lib implementation
+      - path: spec/openvox_mcp/resources_spec.rb
+        sources:
+          - type: original
+            reference: RSpec tests derived from lib implementation
+      - path: spec/openvox_mcp/plugins_extended_spec.rb
+        sources:
+          - type: original
+            reference: RSpec tests derived from lib implementation
+      - path: spec/openvox_mcp/server_extended_spec.rb
+        sources:
+          - type: original
+            reference: RSpec tests derived from lib implementation
+      - path: packaging/build.sh
+        sources:
+          - type: pattern
+            reference: Debian packaging conffile best practices
+          - type: documentation
+            reference: dpkg conffile handling documentation
+      - path: packaging/config.sh
+        sources:
+          - type: original
+            reference: Version bump 0.3.0 → 0.3.2
+      - path: .mutant.yml
+        sources:
+          - type: documentation
+            reference: Mutant 0.15.0 subject matching patterns and configuration reference
+      - path: packaging/test/integration/default/package_test.rb
+        sources:
+          - type: pattern
+            reference: MCP protocol specification for InSpec test assertions
+      - path: CHANGELOG.md
+        sources:
+          - type: tool_output
+            reference: Generated by git-cliff 2.12.0 from Conventional Commits
