@@ -15,8 +15,25 @@ The Puppet ecosystem needs an open-source MCP server. Perforce Puppet has a clos
 - **Protects contributors** with mandatory disclosure, license compliance, and clear accountability
 - **Respects privacy** with privacy-by-design principles and configurable data handling
 
+### What It Does — Honestly
+
+- **Writes** provenance records (`.ai-provenance.yml`), policy configuration
+  files, and override files
+- **Reads** repository structure, metadata, commit messages, and license
+  headers for validation
+- **Reports** compliance findings, migration assessments, and policy
+  information via structured JSON responses
+
 ### What It Does NOT Do
 
+- **Generate or modify Puppet code** — code generation is the domain of
+  future depth plugins (e.g., `openvox-mcp-puppet`), not the core server
+- **Require an LLM** — it is a governance/validation server that communicates
+  via the MCP protocol; it has no LLM dependency and runs entirely offline
+- **Make network write requests** — all network access is read-only against
+  allowlisted endpoints (Puppet Forge, GitHub API, RubyGems)
+- **Operate as root** — the stdio transport runs as your shell user; the HTTP
+  transport runs under a dedicated unprivileged system user
 - Force AI models to comply (MCP delivers policy; enforcement happens at CI/review gates)
 - Replace human judgement (every contribution requires meaningful human review)
 - Restrict self-hosted environments (Tier 3 is advisory, not mandatory)

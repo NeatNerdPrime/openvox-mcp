@@ -39,7 +39,10 @@ module OpenvoxMCP
 
         def collect_issues(message, trailers, tier_sym, author_email, stage)
           issues = []
-          issues << 'Missing DCO sign-off (Signed-off-by trailer required)' unless Trailers.has_dco_signoff?(trailers)
+          # DCO is mandatory at Tier 1, advisory at Tier 2 and 3
+          if Tier.mandatory?(tier_sym) && !Trailers.has_dco_signoff?(trailers)
+            issues << 'Missing DCO sign-off (Signed-off-by trailer required)'
+          end
           validate_ai_disclosure(issues, message, trailers)
           validate_ai_trailer_formats(issues, trailers)
           validate_human_review(issues, trailers, tier_sym, author_email) if stage == 'merge'
@@ -54,6 +57,10 @@ module OpenvoxMCP
 
         def validate_ai_trailer_formats(issues, trailers)
           Trailers.get_ai_trailers(trailers).each do |type, values|
+            # Style 2 (GitHub-native) trailers have no mandated format —
+            # they are accepted as-is when they identify an AI tool.
+            next if Trailers::GITHUB_NATIVE_AI_TRAILERS.include?(type)
+
             values.each do |value|
               issues << "Invalid #{type} trailer format: #{value}" unless Trailers.valid_ai_trailer?(value)
             end
@@ -77,9 +84,13 @@ module OpenvoxMCP
 
         def collect_warnings(trailers, tier_sym)
           warnings = []
-          if !Tier.mandatory?(tier_sym) && Trailers.has_ai_disclosure?(trailers) &&
-             !Trailers.has_human_review?(trailers)
-            warnings << 'Human review recommended for AI-assisted contributions'
+          unless Tier.mandatory?(tier_sym)
+            if Trailers.has_ai_disclosure?(trailers) && !Trailers.has_human_review?(trailers)
+              warnings << 'Human review recommended for AI-assisted contributions'
+            end
+            unless Trailers.has_dco_signoff?(trailers)
+              warnings << 'DCO sign-off recommended (not yet required by Voxpupuli policy)'
+            end
           end
           warnings
         end

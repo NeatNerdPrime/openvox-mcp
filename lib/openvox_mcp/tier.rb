@@ -5,8 +5,14 @@
 module OpenvoxMCP
   # Tier classification for projects.
   # Tier 1: OpenVox core - mandatory enforcement
-  # Tier 2: Voxpupuli - mandatory enforcement (peer recommendation)
+  # Tier 2: Voxpupuli - advisory (pending formal community adoption)
   # Tier 3: Self-hosted/third-party - advisory only
+  #
+  # Note: Tier 2 was changed from mandatory to advisory on 2026-04-02.
+  # See design/community-decisions-2026-04-02.md Decisions 8b and 8d.
+  # A straw poll (community-triage#72, 8/8 thumbs-up for DCO and signing)
+  # is not a formal governance decision. Tier 2 enforcement will become
+  # mandatory when Voxpupuli formally adopts DCO and signing policy.
   module Tier
     TIER_1 = :core      # OpenVox core projects
     TIER_2 = :community # Voxpupuli community modules
@@ -44,9 +50,10 @@ module OpenvoxMCP
         end
       end
 
-      # Check if enforcement is mandatory for this tier
+      # Check if enforcement is mandatory for this tier.
+      # Tier 2 (Voxpupuli) is advisory pending formal community adoption.
       def mandatory?(tier)
-        [TIER_1, TIER_2].include?(tier)
+        tier == TIER_1
       end
 
       # Check if organization is protected (no AI repo creation)

@@ -27,9 +27,12 @@ RSpec.describe OpenvoxMCP::Tier do
   end
 
   describe '.mandatory?' do
-    it 'returns true for Tier 1 and 2' do
+    it 'returns true for Tier 1' do
       expect(described_class.mandatory?(:core)).to be true
-      expect(described_class.mandatory?(:community)).to be true
+    end
+
+    it 'returns false for Tier 2 (advisory pending formal adoption)' do
+      expect(described_class.mandatory?(:community)).to be false
     end
 
     it 'returns false for Tier 3' do

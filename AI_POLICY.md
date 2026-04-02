@@ -335,6 +335,46 @@ See `docs/meaningful-review.md` for the expanded guide.
 
 ---
 
+## Area J: Collaboration Over Reinventing
+
+> **Status: proposed — pending community adoption.**
+> This area was drawn from the Voxpupuli community-triage#93 wiki discussion.
+> It is included here to practice what we propose, but it has not been
+> formally adopted by the community. See `design/community-decisions-2026-04-02.md`
+> Decision 4 for rationale.
+
+### J1: Prefer Existing Projects
+
+AI tools make it easy to create new projects but not easy to maintain them. Before starting a new module, library, or tool, contributors should check whether an existing community project already addresses the need.
+
+The ecosystem benefits more from one well-maintained module with ten contributors than from ten single-author modules with no maintenance plan.
+
+### J2: AI-Driven Ecosystem Sprawl
+
+Mass-generated modules, libraries, or PRs that fragment the ecosystem rather than consolidate it are a form of slop (see I1). Contributors should resist the temptation to use AI productivity to create volume rather than value.
+
+If AI is used to create a new project, that project should come with a maintenance commitment — not just an initial commit.
+
+---
+
+## Area K: Ethics and Environmental Awareness
+
+> **Status: proposed — pending community adoption.**
+> This area was drawn from the Voxpupuli community-triage#93 wiki discussion.
+> See `design/community-decisions-2026-04-02.md` Decision 4 for rationale.
+
+### K1: Environmental Cost
+
+Contributors are encouraged to be mindful of the environmental cost of AI usage. Large language models consume significant energy. Where a human-authored solution is equally effective, defaulting to human effort is a reasonable choice.
+
+This is not a prohibition — it is an acknowledgement. The policy does not mandate environmental impact assessments, but it encourages contributors to use AI tools thoughtfully rather than reflexively.
+
+### K2: Ethical Sourcing
+
+Contributors should prefer AI tools that offer transparent training data provenance, open-source models where available, and providers with clear data handling policies. Self-hosted models (Area G2) offer the strongest guarantees on both privacy and ethical sourcing.
+
+---
+
 ## Policy Versioning
 
 This policy is versioned via Git tags (`policy-vX.Y.Z`). Contributions are evaluated against the policy version active at submission time. No retroactive enforcement.

@@ -26,10 +26,10 @@ RSpec.describe OpenvoxMCP::Tools do
       expect(response.error?).to be false
     end
 
-    it 'detects missing DCO' do
+    it 'detects missing DCO at Tier 1 (mandatory)' do
       message = 'Simple commit without DCO'
 
-      response = described_class.call(message: message, tier: 'external')
+      response = described_class.call(message: message, tier: 'core')
       result = JSON.parse(response.content.first[:text])
 
       expect(result['valid']).to be false
@@ -37,10 +37,20 @@ RSpec.describe OpenvoxMCP::Tools do
       expect(response.error?).to be false
     end
 
-    it 'includes remediation hints for issues' do
+    it 'warns about missing DCO at Tier 3 (advisory)' do
       message = 'Simple commit without DCO'
 
       response = described_class.call(message: message, tier: 'external')
+      result = JSON.parse(response.content.first[:text])
+
+      expect(result['valid']).to be true
+      expect(result['warnings']).to include(match(/DCO sign-off recommended/))
+    end
+
+    it 'includes remediation hints for issues' do
+      message = 'Simple commit without DCO'
+
+      response = described_class.call(message: message, tier: 'core')
       result = JSON.parse(response.content.first[:text])
 
       expect(result['remediations']).to be_an(Array)
@@ -108,6 +118,106 @@ RSpec.describe OpenvoxMCP::Tools do
         result = JSON.parse(response.content.first[:text])
         expect(result['valid']).to be false
         expect(result['issues']).to include(match(/Human review required/))
+      end
+    end
+
+    context 'with GitHub-native Co-authored-by trailer (Style 2)' do
+      it 'accepts Co-authored-by with AI tool identification as disclosure' do
+        message = <<~MSG
+          Add new feature
+
+          Co-authored-by: Claude Opus 4.6 (1M context) <noreply@anthropic.com>
+          Signed-off-by: Test User <test@example.com>
+          Human-Reviewed-By: Reviewer <reviewer@example.com>
+        MSG
+
+        response = described_class.call(
+          message: message,
+          author_email: 'test@example.com',
+          tier: 'core'
+        )
+
+        result = JSON.parse(response.content.first[:text])
+        expect(result['valid']).to be true
+        expect(result['ai_disclosure_present']).to be true
+      end
+
+      it 'does not treat human Co-authored-by as AI disclosure' do
+        message = <<~MSG
+          Add feature with AI patterns
+
+          Co-authored-by: Jane Doe <jane@example.com>
+          Signed-off-by: Test User <test@example.com>
+        MSG
+
+        response = described_class.call(
+          message: message,
+          author_email: 'test@example.com',
+          tier: 'core'
+        )
+
+        result = JSON.parse(response.content.first[:text])
+        expect(result['ai_disclosure_present']).to be false
+      end
+
+      it 'does not validate Co-authored-by format against AI_TRAILER_PATTERN' do
+        message = <<~MSG
+          Fix bug
+
+          Co-authored-by: Claude <noreply@anthropic.com>
+          Signed-off-by: Test User <test@example.com>
+          Human-Reviewed-By: Reviewer <reviewer@example.com>
+        MSG
+
+        response = described_class.call(
+          message: message,
+          author_email: 'test@example.com',
+          tier: 'core'
+        )
+
+        result = JSON.parse(response.content.first[:text])
+        expect(result['valid']).to be true
+        expect(result['issues']).to be_nil
+      end
+    end
+
+    context 'with Tier 2 (Voxpupuli) advisory enforcement' do
+      it 'does not fail on missing DCO at Tier 2' do
+        message = 'Simple commit without DCO'
+
+        response = described_class.call(message: message, tier: 'community')
+        result = JSON.parse(response.content.first[:text])
+
+        expect(result['valid']).to be true
+        expect(result['mandatory_enforcement']).to be false
+      end
+
+      it 'warns about missing DCO at Tier 2' do
+        message = 'Simple commit without DCO'
+
+        response = described_class.call(message: message, tier: 'community')
+        result = JSON.parse(response.content.first[:text])
+
+        expect(result['warnings']).to include(match(/DCO sign-off recommended/))
+      end
+
+      it 'warns about missing human review at Tier 2' do
+        message = <<~MSG
+          Add AI feature
+
+          AI-Co-Author: Claude Opus 4.6 (Anthropic) <noreply@anthropic.com>
+          Signed-off-by: Test User <test@example.com>
+        MSG
+
+        response = described_class.call(
+          message: message,
+          author_email: 'test@example.com',
+          tier: 'community'
+        )
+
+        result = JSON.parse(response.content.first[:text])
+        expect(result['valid']).to be true
+        expect(result['warnings']).to include(match(/Human review recommended/))
       end
     end
   end

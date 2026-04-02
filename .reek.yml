@@ -140,6 +140,8 @@ detectors:
       - OpenvoxMCP::ProtectedFiles#list_protected
       # Provenance searches nested entry/file/source structures
       - OpenvoxMCP::Provenance
+      # Trailer detection iterates keys → values to find AI tool matches
+      - OpenvoxMCP::Trailers
       # Disclosure parsing iterates trailers then checks nested patterns
       - OpenvoxMCP::Tools::CheckDisclosure#parse_disclosures
       # Commit validation iterates trailers and checks nested formats

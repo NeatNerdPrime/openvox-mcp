@@ -186,10 +186,28 @@ A three-tier system applies across all AI policy areas:
 **Format**: `<Trailer>: <Model Name> <Version> (<Provider>) <email>`
 **Example**: `AI-Co-Author: Claude Opus 4.6 (Anthropic) <noreply@anthropic.com>`
 
-**Commit signing**: Mandatory on Tier 1 and Tier 2, optional on Tier 3. Any Git-supported method (GPG, SSH, X.509). Accepted signers: human developers, organisations. Bot/automation deferred → issue #001.
+**Style 2 (GitHub-native, accepted from 2026-04-02):**
+
+The standard `Co-authored-by` trailer is also accepted as AI disclosure when
+its value identifies an AI tool (e.g., `Co-authored-by: Claude Opus 4.6 (1M context) <noreply@anthropic.com>`).
+Human `Co-authored-by` trailers are not affected.
+
+**Copyright note**: `Co-authored-by` was designed for human co-authors and is
+recognised by GitHub's UI as attributing authorship. In most jurisdictions, AI-
+generated output cannot hold copyright. Using `Co-authored-by` for AI may
+unintentionally imply co-authorship in a legal sense that does not apply. The
+dedicated `AI-Co-Author` trailer avoids this ambiguity. Both are valid;
+contributors choose. The copyright distinction is documented, not enforced.
+
+**Commit signing**: Mandatory on Tier 1. Advisory on Tier 2 — the community
+poll on community-triage#72 showed strong support (8/8 thumbs-up) but no
+formal governance decision has been made. Formal adoption through the
+Voxpupuli governance process would make this mandatory at Tier 2. Optional
+on Tier 3. Any Git-supported method (GPG, SSH, X.509). Accepted signers:
+human developers, organisations. Bot/automation deferred → issue #001.
 
 **Alternatives considered**:
-- Standard `Co-Authored-By` (Option 1). **Rejected** — conflates AI with human co-authors; legally, AI cannot hold copyright in most jurisdictions.
+- Standard `Co-Authored-By` only (Option 1). **Initially rejected** (2026-02-26) — conflates AI with human co-authors. **Evolved** (2026-04-02) — accepted alongside dedicated trailers after community discussion in community-triage#93 showed dual-format preference. The copyright distinction is documented as a note, not a blocker. See `design/community-decisions-2026-04-02.md` Decision 2.
 - Tool-specific `AI-Assisted-By` without roles (Option 2). **Rejected** — doesn't distinguish the AI's role.
 
 #### A3: Human Review Requirement
@@ -398,6 +416,34 @@ A three-tier system applies across all AI policy areas:
 **Policy statement**: *"The submitting contributor bears primary responsibility for all code they submit, including AI-generated or AI-assisted code. The DCO sign-off certifies the contributor's right and intent to submit. The human reviewer bears a duty of reasonable diligence in reviewing the contribution. Review does not transfer primary responsibility from the submitter to the reviewer."*
 
 **Precedent**: This asymmetric model is well-established in banking (maker-checker), aviation (pilot in command), corporate governance (board oversight), and the Linux kernel (DCO + review). The principle: the creator/submitter bears primary responsibility; the reviewer bears a duty of care, not equal liability.
+
+#### F1b: Enforcement Ladder for Undisclosed AI Contributions
+
+> **Status: proposed — pending community vote.**
+> This is the first entry in this decision log explicitly deferred to
+> community governance. Banning contributors is not a technical decision.
+> See `design/community-decisions-2026-04-02.md` Decision 3.
+
+**Proposed decision**: proportional enforcement ladder for undisclosed AI contributions.
+
+1. **First offence (good faith)**: Flag the contribution, require retroactive
+   disclosure trailers, re-review with correct context. No penalty beyond
+   re-review — honest mistakes happen, especially during the transition
+   period after policy adoption.
+2. **Repeated offence or deliberate concealment**: Temporary suspension
+   from contributing (duration decided by maintainers, suggested minimum:
+   3 months). The contributor must acknowledge the policy before
+   reinstatement.
+3. **Persistent or egregious violation**: Permanent exclusion from
+   contributing. This matches the community-triage#93 wiki draft position.
+
+**Rationale**: The community draft's position (permanent ban) is appropriate
+for deliberate concealment but disproportionate for honest mistakes during
+the transition period. The ladder ensures proportionality: honest mistakes
+get a path back, deliberate concealment gets escalating consequences.
+
+**Next step**: Community to adopt, modify, or replace this ladder through
+their governance process.
 
 #### F2: Configurable Audit Logging
 
@@ -820,3 +866,8 @@ This MCP server is the open-source, community-driven alternative to Perforce Pup
 | 2026-02-26 | Q8 Documentation deliverables fully decided | All |
 | 2026-02-26 | Gap review: 7 additional items (local models, policy versioning, training opt-out, Forge publication, AAIF, metrics, migration) | Multiple |
 | 2026-02-26 | **DESIGN COMPLETE** — all questions resolved, 15 community issues created | All |
+| 2026-04-02 | A2: Accept both dedicated AI trailers and GitHub-native Co-authored-by (community alignment) | A2 |
+| 2026-04-02 | A2: Commit signing changed to mandatory Tier 1, advisory Tier 2 (pending formal adoption) | A2 |
+| 2026-04-02 | F1b: Added enforcement ladder for undisclosed AI contributions (proposed, pending community vote) | F |
+| 2026-04-02 | Tier 2 enforcement changed from mandatory to advisory (pending Voxpupuli formal DCO adoption) | All |
+| 2026-04-02 | Full community concerns review — see `design/community-decisions-2026-04-02.md` | Multiple |
