@@ -11,19 +11,19 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
   # Minimal valid metadata that satisfies all REQUIRED_FIELDS
   let(:valid_metadata) do
     {
-      'name'    => 'author-mymodule',
+      'name' => 'author-mymodule',
       'version' => '1.0.0',
-      'author'  => 'author',
+      'author' => 'author',
       'license' => 'Apache-2.0',
       'summary' => 'A test module',
-      'source'  => 'https://github.com/author/mymodule'
+      'source' => 'https://github.com/author/mymodule'
     }
   end
 
   describe '.call' do
     # ── path: directory with metadata.json ────────────────────────────────────
 
-    context 'path is a directory containing metadata.json' do
+    context 'when path is a directory containing metadata.json' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
@@ -46,7 +46,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
 
     # ── path: direct file path ─────────────────────────────────────────────────
 
-    context 'path is a file path directly to metadata.json' do
+    context 'when path is a file path directly to metadata.json' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:metadata_path) { File.join(tmpdir, 'metadata.json') }
 
@@ -65,7 +65,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
 
     # ── path: non-existent file ────────────────────────────────────────────────
 
-    context 'path is a non-existent file' do
+    context 'when path is a non-existent file' do
       it 'returns an error response' do
         result = described_class.call({ 'path' => '/nonexistent/metadata.json' })
         expect(result[:isError]).to be true
@@ -76,7 +76,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
 
     # ── content string ─────────────────────────────────────────────────────────
 
-    context 'content string provided without path' do
+    context 'when content string provided without path' do
       it 'validates directly from the content string' do
         result = described_class.call({ 'content' => JSON.generate(valid_metadata) })
         expect(result[:isError]).to be_falsey
@@ -87,7 +87,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
 
     # ── neither path nor content ───────────────────────────────────────────────
 
-    context 'neither path nor content provided' do
+    context 'when neither path nor content provided' do
       it 'returns an error response' do
         result = described_class.call({})
         expect(result[:isError]).to be true
@@ -98,7 +98,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
 
     # ── invalid JSON ───────────────────────────────────────────────────────────
 
-    context 'content is invalid JSON' do
+    context 'when content is invalid JSON' do
       it 'returns an error response' do
         result = described_class.call({ 'content' => '{ invalid json }' })
         expect(result[:isError]).to be true
@@ -109,7 +109,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
 
     # ── required fields ────────────────────────────────────────────────────────
 
-    context 'all required fields present' do
+    context 'when all required fields present' do
       it 'produces no issues for required fields' do
         result = described_class.call({ 'content' => JSON.generate(valid_metadata) })
         data = JSON.parse(result[:content].first[:text])
@@ -118,7 +118,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
       end
     end
 
-    context 'missing required fields' do
+    context 'with missing required fields' do
       described_class::REQUIRED_FIELDS.each do |field|
         it "reports an issue for missing field '#{field}'" do
           metadata = valid_metadata.reject { |k, _| k == field }
@@ -138,7 +138,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
 
     # ── recommended fields ─────────────────────────────────────────────────────
 
-    context 'recommended fields missing with strict=false (default)' do
+    context 'when recommended fields missing with strict=false (default)' do
       it 'adds warnings (not issues) for missing recommended fields' do
         result = described_class.call({ 'content' => JSON.generate(valid_metadata) })
         data = JSON.parse(result[:content].first[:text])
@@ -164,7 +164,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
       end
     end
 
-    context 'recommended fields missing with strict=true' do
+    context 'when recommended fields missing with strict=true' do
       it 'adds issues (not just warnings) for missing recommended fields' do
         result = described_class.call({ 'content' => JSON.generate(valid_metadata), 'strict' => true })
         data = JSON.parse(result[:content].first[:text])
@@ -190,7 +190,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
 
     # ── validate_name ──────────────────────────────────────────────────────────
 
-    context 'validate_name' do
+    context 'with validate_name' do
       it 'accepts a valid "author-module" name' do
         result = described_class.call({ 'content' => JSON.generate(valid_metadata) })
         data = JSON.parse(result[:content].first[:text])
@@ -226,7 +226,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
       it 'skips name validation when name is nil' do
         # Remove name key entirely; REQUIRED_FIELDS check will add an issue,
         # but validate_name should not add an additional one
-        metadata = valid_metadata.reject { |k, _| k == 'name' }
+        metadata = valid_metadata.except('name')
         result = described_class.call({ 'content' => JSON.generate(metadata) })
         data = JSON.parse(result[:content].first[:text])
         name_issues = data['issues'].select { |i| i['field'] == 'name' }
@@ -237,7 +237,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
 
     # ── validate_version ───────────────────────────────────────────────────────
 
-    context 'validate_version' do
+    context 'with validate_version' do
       it 'accepts a valid semver "1.2.3"' do
         result = described_class.call({ 'content' => JSON.generate(valid_metadata) })
         data = JSON.parse(result[:content].first[:text])
@@ -263,7 +263,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
       end
 
       it 'skips version validation when version key is absent' do
-        metadata = valid_metadata.reject { |k, _| k == 'version' }
+        metadata = valid_metadata.except('version')
         result = described_class.call({ 'content' => JSON.generate(metadata) })
         data = JSON.parse(result[:content].first[:text])
         version_issues = data['issues'].select { |i| i['field'] == 'version' }
@@ -273,7 +273,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
 
     # ── validate_dependencies ──────────────────────────────────────────────────
 
-    context 'validate_dependencies: nil dependencies' do
+    context 'with validate_dependencies: nil dependencies' do
       it 'performs no dependency check when dependencies key is absent' do
         result = described_class.call({ 'content' => JSON.generate(valid_metadata) })
         data = JSON.parse(result[:content].first[:text])
@@ -282,7 +282,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
       end
     end
 
-    context 'validate_dependencies: not an array' do
+    context 'with validate_dependencies: not an array' do
       it 'reports an issue' do
         metadata = valid_metadata.merge('dependencies' => 'not-an-array')
         result = described_class.call({ 'content' => JSON.generate(metadata) })
@@ -293,7 +293,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
       end
     end
 
-    context 'validate_dependencies: dependency without name' do
+    context 'with validate_dependencies: dependency without name' do
       it 'reports an issue for the nameless dependency' do
         metadata = valid_metadata.merge('dependencies' => [{ 'version_requirement' => '>= 1.0.0' }])
         result = described_class.call({ 'content' => JSON.generate(metadata) })
@@ -304,7 +304,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
       end
     end
 
-    context 'validate_dependencies: dependency without version_requirement' do
+    context 'with validate_dependencies: dependency without version_requirement' do
       it 'adds a warning for the unconstrained dependency' do
         metadata = valid_metadata.merge('dependencies' => [{ 'name' => 'puppetlabs-stdlib' }])
         result = described_class.call({ 'content' => JSON.generate(metadata) })
@@ -315,7 +315,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
       end
     end
 
-    context 'validate_dependencies: valid dependencies' do
+    context 'with validate_dependencies: valid dependencies' do
       it 'produces no issues or dependency warnings for valid deps' do
         metadata = valid_metadata.merge('dependencies' => [
                                           { 'name' => 'puppetlabs-stdlib', 'version_requirement' => '>= 4.0.0 < 9.0.0' }
@@ -331,7 +331,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
 
     # ── validate_os_support ────────────────────────────────────────────────────
 
-    context 'validate_os_support: nil (operatingsystem_support absent)' do
+    context 'with validate_os_support: nil (operatingsystem_support absent)' do
       it 'does not add the empty-array warning when operatingsystem_support is absent' do
         # validate_os_support returns early for nil, so the only warning about
         # this field comes from the recommended-fields check (different message).
@@ -343,7 +343,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
       end
     end
 
-    context 'validate_os_support: empty array' do
+    context 'with validate_os_support: empty array' do
       it 'warns about no operating systems listed' do
         metadata = valid_metadata.merge('operatingsystem_support' => [])
         result = described_class.call({ 'content' => JSON.generate(metadata) })
@@ -354,7 +354,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
       end
     end
 
-    context 'validate_os_support: non-empty array' do
+    context 'with validate_os_support: non-empty array' do
       it 'does not warn when os_support has entries' do
         metadata = valid_metadata.merge('operatingsystem_support' => [
                                           { 'operatingsystem' => 'Debian', 'operatingsystemrelease' => ['12'] }
@@ -368,7 +368,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::ValidateMetadata do
 
     # ── response format ────────────────────────────────────────────────────────
 
-    context 'response format' do
+    context 'when response format' do
       it 'returns a hash with a :content key' do
         result = described_class.call({ 'content' => JSON.generate(valid_metadata) })
         expect(result).to have_key(:content)

@@ -79,7 +79,7 @@ RSpec.describe OpenvoxMCP::Middleware::Authentication do
     end
   end
 
-  describe 'api_key mode (keyfile)' do # rubocop:disable RSpec/MultipleMemoizedHelpers
+  describe 'api_key mode (keyfile)' do
     let(:tmpdir) { Dir.mktmpdir }
     let(:keyfile_path) { File.join(tmpdir, 'test-keys.yml') }
     let(:test_key) { 'ovmcp_keyfile_test_key' }
@@ -214,7 +214,7 @@ RSpec.describe OpenvoxMCP::Middleware::Authentication do
     end
   end
 
-  describe 'auto key_source detection' do # rubocop:disable RSpec/MultipleMemoizedHelpers
+  describe 'auto key_source detection' do
     let(:tmpdir) { Dir.mktmpdir }
     let(:keyfile_path) { File.join(tmpdir, 'auto-keys.yml') }
     let(:test_key) { 'ovmcp_auto_detect_key' }

@@ -74,21 +74,21 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
       end
     end
 
-    context 'migrating to voxpupuli with Apache-2.0 license' do
+    context 'when migrating to voxpupuli with Apache-2.0 license' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-ntp',
-                                                                        'version' => '2.0.0',
-                                                                        'author' => 'someone',
-                                                                        'license' => 'Apache-2.0',
-                                                                        'summary' => 'NTP management',
-                                                                        'source' => 'https://github.com/someone/puppet-ntp',
-                                                                        'project_page' => 'https://github.com/someone/puppet-ntp',
-                                                                        'issues_url' => 'https://github.com/someone/puppet-ntp/issues',
-                                                                        'dependencies' => []
-                                                                      }))
+                                                                       'name' => 'puppet-ntp',
+                                                                       'version' => '2.0.0',
+                                                                       'author' => 'someone',
+                                                                       'license' => 'Apache-2.0',
+                                                                       'summary' => 'NTP management',
+                                                                       'source' => 'https://github.com/someone/puppet-ntp',
+                                                                       'project_page' => 'https://github.com/someone/puppet-ntp',
+                                                                       'issues_url' => 'https://github.com/someone/puppet-ntp/issues',
+                                                                       'dependencies' => []
+                                                                     }))
         FileUtils.mkdir_p(File.join(tmpdir, 'spec', 'classes'))
         5.times { |i| File.write(File.join(tmpdir, 'spec', 'classes', "class#{i}_spec.rb"), "describe 'x' do; end") }
         FileUtils.mkdir_p(File.join(tmpdir, '.github', 'workflows'))
@@ -140,21 +140,21 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
       end
     end
 
-    context 'migrating to openvox with GPL-3.0-only license' do
+    context 'when migrating to openvox with GPL-3.0-only license' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'openvox-ntp',
-                                                                        'version' => '1.0.0',
-                                                                        'author' => 'openvox',
-                                                                        'license' => 'GPL-3.0-only',
-                                                                        'summary' => 'NTP management',
-                                                                        'source' => 'https://github.com/OpenVoxProject/openvox-ntp',
-                                                                        'project_page' => 'https://github.com/OpenVoxProject/openvox-ntp',
-                                                                        'issues_url' => 'https://github.com/OpenVoxProject/openvox-ntp/issues',
-                                                                        'dependencies' => []
-                                                                      }))
+                                                                       'name' => 'openvox-ntp',
+                                                                       'version' => '1.0.0',
+                                                                       'author' => 'openvox',
+                                                                       'license' => 'GPL-3.0-only',
+                                                                       'summary' => 'NTP management',
+                                                                       'source' => 'https://github.com/OpenVoxProject/openvox-ntp',
+                                                                       'project_page' => 'https://github.com/OpenVoxProject/openvox-ntp',
+                                                                       'issues_url' => 'https://github.com/OpenVoxProject/openvox-ntp/issues',
+                                                                       'dependencies' => []
+                                                                     }))
         FileUtils.mkdir_p(File.join(tmpdir, 'spec', 'classes'))
         5.times { |i| File.write(File.join(tmpdir, 'spec', 'classes', "class#{i}_spec.rb"), "describe 'x' do; end") }
         FileUtils.mkdir_p(File.join(tmpdir, '.github', 'workflows'))
@@ -192,15 +192,15 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
       end
     end
 
-    context 'default target is voxpupuli' do
+    context 'when default target is voxpupuli' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0'
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0'
+                                                                     }))
       end
 
       after { FileUtils.remove_entry(tmpdir) }
@@ -212,17 +212,17 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
       end
     end
 
-    context 'license checks: voxpupuli' do
+    context 'when license checks: voxpupuli' do
       let(:tmpdir) { Dir.mktmpdir }
 
       after { FileUtils.remove_entry(tmpdir) }
 
       def write_metadata(license)
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => license
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => license
+                                                                     }))
       end
 
       it 'accepts MIT without warning or issue' do
@@ -270,17 +270,17 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
       end
     end
 
-    context 'license checks: openvox' do
+    context 'when license checks: openvox' do
       let(:tmpdir) { Dir.mktmpdir }
 
       after { FileUtils.remove_entry(tmpdir) }
 
       def write_metadata(license)
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'openvox-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => license
-                                                                      }))
+                                                                       'name' => 'openvox-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => license
+                                                                     }))
       end
 
       it 'accepts ISC without issue' do
@@ -319,10 +319,10 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
 
       before do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Proprietary'
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Proprietary'
+                                                                     }))
       end
 
       after { FileUtils.remove_entry(tmpdir) }
@@ -335,17 +335,17 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
       end
     end
 
-    context 'module namespace recommendations' do
+    context 'when module namespace recommendations' do
       let(:tmpdir) { Dir.mktmpdir }
 
       after { FileUtils.remove_entry(tmpdir) }
 
       it 'recommends renaming when author does not match target (voxpupuli)' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'someone-ntp',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0'
-                                                                      }))
+                                                                       'name' => 'someone-ntp',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0'
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir, 'target' => 'voxpupuli' })
         data = JSON.parse(result[:content].first[:text])
 
@@ -356,10 +356,10 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
 
       it 'does not recommend renaming when author already matches (voxpupuli)' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-ntp',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0'
-                                                                      }))
+                                                                       'name' => 'puppet-ntp',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0'
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir, 'target' => 'voxpupuli' })
         data = JSON.parse(result[:content].first[:text])
 
@@ -369,10 +369,10 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
 
       it 'recommends renaming when author does not match target (openvox)' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-ntp',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'GPL-3.0-only'
-                                                                      }))
+                                                                       'name' => 'puppet-ntp',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'GPL-3.0-only'
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir, 'target' => 'openvox' })
         data = JSON.parse(result[:content].first[:text])
 
@@ -382,18 +382,18 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
       end
     end
 
-    context 'source URL recommendations' do
+    context 'when source URL recommendations' do
       let(:tmpdir) { Dir.mktmpdir }
 
       after { FileUtils.remove_entry(tmpdir) }
 
       it 'recommends updating source when it does not include target org (voxpupuli)' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-ntp',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0',
-                                                                        'source' => 'https://github.com/someone/ntp'
-                                                                      }))
+                                                                       'name' => 'puppet-ntp',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0',
+                                                                       'source' => 'https://github.com/someone/ntp'
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir, 'target' => 'voxpupuli' })
         data = JSON.parse(result[:content].first[:text])
 
@@ -404,11 +404,11 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
 
       it 'does not recommend source update when source already contains target org' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-ntp',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0',
-                                                                        'source' => 'https://github.com/voxpupuli/puppet-ntp'
-                                                                      }))
+                                                                       'name' => 'puppet-ntp',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0',
+                                                                       'source' => 'https://github.com/voxpupuli/puppet-ntp'
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir, 'target' => 'voxpupuli' })
         data = JSON.parse(result[:content].first[:text])
 
@@ -418,11 +418,11 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
 
       it 'recommends source update for openvox when source does not include OpenVoxProject' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'openvox-ntp',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'GPL-3.0-only',
-                                                                        'source' => 'https://github.com/someone/ntp'
-                                                                      }))
+                                                                       'name' => 'openvox-ntp',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'GPL-3.0-only',
+                                                                       'source' => 'https://github.com/someone/ntp'
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir, 'target' => 'openvox' })
         data = JSON.parse(result[:content].first[:text])
 
@@ -432,17 +432,17 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
       end
     end
 
-    context 'missing recommended metadata fields' do
+    context 'with missing recommended metadata fields' do
       let(:tmpdir) { Dir.mktmpdir }
 
       after { FileUtils.remove_entry(tmpdir) }
 
       it 'warns about missing project_page' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0'
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0'
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir })
         data = JSON.parse(result[:content].first[:text])
 
@@ -452,10 +452,10 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
 
       it 'warns about missing issues_url' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0'
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0'
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir })
         data = JSON.parse(result[:content].first[:text])
 
@@ -465,12 +465,12 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
 
       it 'does not warn when both project_page and issues_url are present' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0',
-                                                                        'project_page' => 'https://example.com',
-                                                                        'issues_url' => 'https://example.com/issues'
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0',
+                                                                       'project_page' => 'https://example.com',
+                                                                       'issues_url' => 'https://example.com/issues'
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir })
         data = JSON.parse(result[:content].first[:text])
 
@@ -479,24 +479,27 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
       end
     end
 
-    context 'dependency checks' do
+    context 'when dependency checks' do
       let(:tmpdir) { Dir.mktmpdir }
 
       after { FileUtils.remove_entry(tmpdir) }
 
       it 'does not warn on known-acceptable puppetlabs deps (puppetlabs-stdlib)' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0',
-                                                                        'dependencies' => [
-                                                                          { 'name' => 'puppetlabs-stdlib', 'version_requirement' => '>= 4.0.0' }
-                                                                        ]
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0',
+                                                                       'dependencies' => [
+                                                                         { 'name' => 'puppetlabs-stdlib',
+                                                                           'version_requirement' => '>= 4.0.0' }
+                                                                       ]
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir })
         data = JSON.parse(result[:content].first[:text])
 
-        dep_warnings = data['warnings'].select { |w| w['category'] == 'dependencies' && w['message'].include?('puppetlabs-stdlib') }
+        dep_warnings = data['warnings'].select do |w|
+          w['category'] == 'dependencies' && w['message'].include?('puppetlabs-stdlib')
+        end
         # Only the version_requirement check should be absent; no maintenance warning
         maintenance_warnings = dep_warnings.select { |w| w['message'].include?("verify it's still maintained") }
         expect(maintenance_warnings).to be_empty
@@ -504,13 +507,14 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
 
       it 'does not warn on known-acceptable puppetlabs deps (puppetlabs-concat)' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0',
-                                                                        'dependencies' => [
-                                                                          { 'name' => 'puppetlabs-concat', 'version_requirement' => '>= 4.0.0' }
-                                                                        ]
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0',
+                                                                       'dependencies' => [
+                                                                         { 'name' => 'puppetlabs-concat',
+                                                                           'version_requirement' => '>= 4.0.0' }
+                                                                       ]
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir })
         data = JSON.parse(result[:content].first[:text])
 
@@ -522,13 +526,14 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
 
       it 'warns on unknown puppetlabs deps' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0',
-                                                                        'dependencies' => [
-                                                                          { 'name' => 'puppetlabs-firewall', 'version_requirement' => '>= 1.0.0' }
-                                                                        ]
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0',
+                                                                       'dependencies' => [
+                                                                         { 'name' => 'puppetlabs-firewall',
+                                                                           'version_requirement' => '>= 1.0.0' }
+                                                                       ]
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir })
         data = JSON.parse(result[:content].first[:text])
 
@@ -538,13 +543,13 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
 
       it 'warns on deps without version_requirement' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0',
-                                                                        'dependencies' => [
-                                                                          { 'name' => 'author-somemod' }
-                                                                        ]
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0',
+                                                                       'dependencies' => [
+                                                                         { 'name' => 'author-somemod' }
+                                                                       ]
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir })
         data = JSON.parse(result[:content].first[:text])
 
@@ -554,13 +559,14 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
 
       it 'does not warn on deps with version_requirement' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0',
-                                                                        'dependencies' => [
-                                                                          { 'name' => 'author-somemod', 'version_requirement' => '>= 1.0.0' }
-                                                                        ]
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0',
+                                                                       'dependencies' => [
+                                                                         { 'name' => 'author-somemod',
+                                                                           'version_requirement' => '>= 1.0.0' }
+                                                                       ]
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir })
         data = JSON.parse(result[:content].first[:text])
 
@@ -570,11 +576,11 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
 
       it 'handles empty dependencies list' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0',
-                                                                        'dependencies' => []
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0',
+                                                                       'dependencies' => []
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir })
         data = JSON.parse(result[:content].first[:text])
 
@@ -584,24 +590,24 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
 
       it 'handles missing dependencies key (defaults to empty)' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0'
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0'
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir })
         expect(result[:isError]).to be_falsey
       end
     end
 
-    context 'file structure: missing CONTRIBUTING.md and CHANGELOG.md' do
+    context 'when file structure: missing CONTRIBUTING.md and CHANGELOG.md' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0'
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0'
+                                                                     }))
         # No CONTRIBUTING.md or CHANGELOG.md
       end
 
@@ -636,17 +642,17 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
       end
     end
 
-    context 'CI configuration check' do
+    context 'when CI configuration check' do
       let(:tmpdir) { Dir.mktmpdir }
 
       after { FileUtils.remove_entry(tmpdir) }
 
       it 'recommends adding GitHub Actions when .github/workflows is absent' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0'
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0'
+                                                                     }))
         result = described_class.call({ 'path' => tmpdir })
         data = JSON.parse(result[:content].first[:text])
 
@@ -657,10 +663,10 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
 
       it 'does not recommend CI when .github/workflows directory exists' do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0'
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0'
+                                                                     }))
         FileUtils.mkdir_p(File.join(tmpdir, '.github', 'workflows'))
         result = described_class.call({ 'path' => tmpdir })
         data = JSON.parse(result[:content].first[:text])
@@ -670,15 +676,15 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
       end
     end
 
-    context 'test coverage check' do
+    context 'when test coverage check' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0'
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0'
+                                                                     }))
       end
 
       after { FileUtils.remove_entry(tmpdir) }
@@ -687,7 +693,9 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
         result = described_class.call({ 'path' => tmpdir })
         data = JSON.parse(result[:content].first[:text])
 
-        testing_warning = data['warnings'].find { |w| w['category'] == 'testing' && w['message'].include?('No spec directory') }
+        testing_warning = data['warnings'].find do |w|
+          w['category'] == 'testing' && w['message'].include?('No spec directory')
+        end
         expect(testing_warning).not_to be_nil
       end
 
@@ -730,15 +738,15 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
       end
     end
 
-    context 'AI policy recommendations always present' do
+    context 'when AI policy recommendations always present' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'Apache-2.0'
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'Apache-2.0'
+                                                                     }))
       end
 
       after { FileUtils.remove_entry(tmpdir) }
@@ -760,18 +768,18 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
       end
     end
 
-    context 'generate_next_steps for openvox target' do
+    context 'when generate_next_steps for openvox target' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'openvox-x',
-                                                                        'version' => '1.0.0',
-                                                                        'license' => 'GPL-3.0-only',
-                                                                        'project_page' => 'https://x',
-                                                                        'issues_url' => 'https://x/issues',
-                                                                        'dependencies' => []
-                                                                      }))
+                                                                       'name' => 'openvox-x',
+                                                                       'version' => '1.0.0',
+                                                                       'license' => 'GPL-3.0-only',
+                                                                       'project_page' => 'https://x',
+                                                                       'issues_url' => 'https://x/issues',
+                                                                       'dependencies' => []
+                                                                     }))
         FileUtils.mkdir_p(File.join(tmpdir, 'spec', 'classes'))
         5.times { |i| File.write(File.join(tmpdir, 'spec', 'classes', "c#{i}_spec.rb"), '') }
         FileUtils.mkdir_p(File.join(tmpdir, '.github', 'workflows'))
@@ -792,14 +800,14 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::MigrationGuide do
       end
     end
 
-    context 'response format' do
+    context 'when response format' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'puppet-x',
-                                                                        'version' => '1.0.0'
-                                                                      }))
+                                                                       'name' => 'puppet-x',
+                                                                       'version' => '1.0.0'
+                                                                     }))
       end
 
       after { FileUtils.remove_entry(tmpdir) }

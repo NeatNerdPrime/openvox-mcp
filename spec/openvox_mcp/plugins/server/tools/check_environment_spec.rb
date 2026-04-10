@@ -34,8 +34,10 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::CheckEnvironment do
 
       before do
         # Required files
-        File.write(File.join(tmpdir, 'environment.conf'), "modulepath = site-modules:modules:$basemodulepath\nmanifest = manifests/site.pp\n")
-        File.write(File.join(tmpdir, 'hiera.yaml'), "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
+        File.write(File.join(tmpdir, 'environment.conf'),
+                   "modulepath = site-modules:modules:$basemodulepath\nmanifest = manifests/site.pp\n")
+        File.write(File.join(tmpdir, 'hiera.yaml'),
+                   "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
         File.write(File.join(tmpdir, 'Puppetfile'), "forge 'https://forge.puppet.com'\n")
         # Required dirs
         FileUtils.mkdir_p(File.join(tmpdir, 'manifests'))
@@ -131,7 +133,8 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::CheckEnvironment do
 
       before do
         File.write(File.join(tmpdir, 'environment.conf'), "modulepath = site\nmanifest = manifests/site.pp\n")
-        File.write(File.join(tmpdir, 'hiera.yaml'), "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
+        File.write(File.join(tmpdir, 'hiera.yaml'),
+                   "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
         File.write(File.join(tmpdir, 'Puppetfile'), "forge 'https://forge.puppet.com'\n")
         # No manifests or data directories
       end
@@ -164,7 +167,8 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::CheckEnvironment do
 
       before do
         File.write(File.join(tmpdir, 'environment.conf'), "modulepath = site\nmanifest = manifests/site.pp\n")
-        File.write(File.join(tmpdir, 'hiera.yaml'), "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
+        File.write(File.join(tmpdir, 'hiera.yaml'),
+                   "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
         File.write(File.join(tmpdir, 'Puppetfile'), "forge 'https://forge.puppet.com'\n")
         FileUtils.mkdir_p(File.join(tmpdir, 'manifests'))
         FileUtils.mkdir_p(File.join(tmpdir, 'data'))
@@ -188,13 +192,14 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::CheckEnvironment do
       end
     end
 
-    context 'strict mode' do
+    context 'when strict mode' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
         # environment.conf without modulepath or manifest → warnings
         File.write(File.join(tmpdir, 'environment.conf'), "# empty config\n")
-        File.write(File.join(tmpdir, 'hiera.yaml'), "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
+        File.write(File.join(tmpdir, 'hiera.yaml'),
+                   "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
         File.write(File.join(tmpdir, 'Puppetfile'), "forge 'https://forge.puppet.com'\n")
         FileUtils.mkdir_p(File.join(tmpdir, 'manifests'))
         FileUtils.mkdir_p(File.join(tmpdir, 'data'))
@@ -223,11 +228,12 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::CheckEnvironment do
       end
     end
 
-    context 'validate_environment_conf' do
+    context 'with validate_environment_conf' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
-        File.write(File.join(tmpdir, 'hiera.yaml'), "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
+        File.write(File.join(tmpdir, 'hiera.yaml'),
+                   "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
         File.write(File.join(tmpdir, 'Puppetfile'), "forge 'https://forge.puppet.com'\n")
         FileUtils.mkdir_p(File.join(tmpdir, 'manifests'))
         FileUtils.mkdir_p(File.join(tmpdir, 'data'))
@@ -273,7 +279,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::CheckEnvironment do
       end
     end
 
-    context 'validate_hiera_yaml' do
+    context 'with validate_hiera_yaml' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
@@ -286,7 +292,8 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::CheckEnvironment do
       after { FileUtils.remove_entry(tmpdir) }
 
       it 'produces no issues or warnings for a valid version 5 hiera.yaml' do
-        File.write(File.join(tmpdir, 'hiera.yaml'), "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
+        File.write(File.join(tmpdir, 'hiera.yaml'),
+                   "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
         result = described_class.call({ 'path' => tmpdir })
         data = JSON.parse(result[:content].first[:text])
         hiera_issues = data['issues'].select { |i| i['file'] == 'hiera.yaml' }
@@ -336,12 +343,13 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::CheckEnvironment do
       end
     end
 
-    context 'response format' do
+    context 'when response format' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
         File.write(File.join(tmpdir, 'environment.conf'), "modulepath = site\nmanifest = manifests/site.pp\n")
-        File.write(File.join(tmpdir, 'hiera.yaml'), "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
+        File.write(File.join(tmpdir, 'hiera.yaml'),
+                   "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
         File.write(File.join(tmpdir, 'Puppetfile'), "forge 'https://forge.puppet.com'\n")
         FileUtils.mkdir_p(File.join(tmpdir, 'manifests'))
         FileUtils.mkdir_p(File.join(tmpdir, 'data'))

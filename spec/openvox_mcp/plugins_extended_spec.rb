@@ -18,13 +18,12 @@ RSpec.describe OpenvoxMCP::Plugins do
   # class definition (they are handled via method_missing in the server wrapper).
   # verify_partial_doubles is ON, but plain doubles are not verified.
   def build_server_double
-    dbl = double('MCP::Server') # rubocop:disable RSpec/VerifiedDoubles
+    dbl = double('MCP::Server')
     allow(dbl).to receive(:register_tool)
     allow(dbl).to receive(:register_resource)
     allow(dbl).to receive(:define_tool)
     allow(dbl).to receive(:define_prompt)
-    allow(dbl).to receive(:tools).and_return([])
-    allow(dbl).to receive(:resources).and_return([])
+    allow(dbl).to receive_messages(tools: [], resources: [])
     dbl
   end
 
@@ -85,7 +84,7 @@ RSpec.describe OpenvoxMCP::Plugins do
       it 'returns true' do
         allow(Gem::Specification).to receive(:find_by_name)
           .with('openvox-mcp-gem_only')
-          .and_return(double('spec')) # rubocop:disable RSpec/VerifiedDoubles
+          .and_return(double('spec'))
         expect(described_class.available?(:gem_only)).to be(true)
       end
     end
@@ -134,7 +133,7 @@ RSpec.describe OpenvoxMCP::Plugins do
 
       it 'returns false on NameError' do
         allow(described_class).to receive(:require).and_return(true)
-        allow(OpenvoxMCP::Plugins).to receive(:const_get).and_raise(NameError, 'uninitialized')
+        allow(described_class).to receive(:const_get).and_raise(NameError, 'uninitialized')
         result = described_class.load_plugin(server, :bad_constant)
         expect(result).to be(false)
       end
@@ -171,7 +170,7 @@ RSpec.describe OpenvoxMCP::Plugins do
 
       it 'emits a warning to stderr on NameError' do
         allow(described_class).to receive(:require).and_return(true)
-        allow(OpenvoxMCP::Plugins).to receive(:const_get).and_raise(NameError, 'no constant')
+        allow(described_class).to receive(:const_get).and_raise(NameError, 'no constant')
         expect { described_class.load_plugin(server, :debug_name_error) }.to output(/Plugin load error/).to_stderr
       end
     end
@@ -192,7 +191,7 @@ RSpec.describe OpenvoxMCP::Plugins do
 
       allow(described_class).to receive(:discover_plugin_gems).and_return([])
 
-      described_class.load_all(server, [:alpha, :beta])
+      described_class.load_all(server, %i[alpha beta])
 
       expect(plugin_a.registered).to be(true)
       expect(plugin_b.registered).to be(true)
@@ -293,7 +292,7 @@ RSpec.describe OpenvoxMCP::Plugins do
     it 'returns true when the gem is found' do
       allow(Gem::Specification).to receive(:find_by_name)
         .with('openvox-mcp-existing')
-        .and_return(double('spec')) # rubocop:disable RSpec/VerifiedDoubles
+        .and_return(double('spec'))
       expect(described_class.send(:gem_available?, :existing)).to be(true)
     end
 
@@ -327,7 +326,7 @@ end
 RSpec.describe OpenvoxMCP::Plugins::Base do
   describe '.register' do
     it 'raises NotImplementedError' do
-      expect { described_class.register(double('server')) } # rubocop:disable RSpec/VerifiedDoubles
+      expect { described_class.register(double('server')) }
         .to raise_error(NotImplementedError, /Plugins must implement/)
     end
   end

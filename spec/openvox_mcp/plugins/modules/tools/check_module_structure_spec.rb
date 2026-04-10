@@ -24,9 +24,9 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::CheckModuleStructure do
       before do
         # Required files
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'author-mymod',
-                                                                        'version' => '1.0.0'
-                                                                      }))
+                                                                       'name' => 'author-mymod',
+                                                                       'version' => '1.0.0'
+                                                                     }))
         File.write(File.join(tmpdir, 'README.md'), '# mymod')
 
         # Recommended files
@@ -106,7 +106,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::CheckModuleStructure do
       end
     end
 
-    context 'standard: minimal' do
+    context 'when standard: minimal' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
@@ -140,7 +140,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::CheckModuleStructure do
       end
     end
 
-    context 'standard: voxpupuli' do
+    context 'when standard: voxpupuli' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
@@ -169,7 +169,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::CheckModuleStructure do
       end
     end
 
-    context 'standard: strict' do
+    context 'when standard: strict' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
@@ -327,7 +327,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::CheckModuleStructure do
       end
     end
 
-    context 'missing required files' do
+    context 'with missing required files' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
@@ -362,7 +362,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::CheckModuleStructure do
       end
     end
 
-    context 'missing required directories' do
+    context 'with missing required directories' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
@@ -400,7 +400,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::CheckModuleStructure do
       end
     end
 
-    context 'optional directories present' do
+    context 'when optional directories present' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
@@ -436,7 +436,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::CheckModuleStructure do
       end
     end
 
-    context 'extract_module_name' do
+    context 'when extract_module_name' do
       let(:tmpdir) { Dir.mktmpdir }
 
       after { FileUtils.remove_entry(tmpdir) }
@@ -473,7 +473,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::CheckModuleStructure do
       end
     end
 
-    context 'count_files utility' do
+    context 'when count_files utility' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
@@ -497,7 +497,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::CheckModuleStructure do
       end
     end
 
-    context 'response format' do
+    context 'when response format' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
@@ -530,7 +530,7 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::CheckModuleStructure do
       end
     end
 
-    context 'default standard is voxpupuli' do
+    context 'when default standard is voxpupuli' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do

@@ -18,12 +18,12 @@ RSpec.describe OpenvoxMCP::Server do
   end
 
   # Build a security config with the auth type set so we can inspect status helpers.
-  def security_config(
+  def security_config( # rubocop:disable Metrics/ParameterLists
     auth_type: 'api_key',
     tls_enabled: false,
     tls_cert: nil,
     strict_origin: false,
-    default_origin: true,
+    default_origin: true, # rubocop:disable Lint/UnusedMethodArgument
     custom_origins: nil,
     rate_enabled: true,
     unauth_rpm: 60,
@@ -177,7 +177,7 @@ RSpec.describe OpenvoxMCP::Server do
       rack_app = described_class.send(:build_rack_app, inner_app, sec)
       # Smoke-test: calling the app does not raise
       env = Rack::MockRequest.env_for('/', method: 'POST', input: '{}',
-                                      'CONTENT_TYPE' => 'application/json')
+                                           'CONTENT_TYPE' => 'application/json')
       expect { rack_app.call(env) }.not_to raise_error
     end
   end
