@@ -42,7 +42,9 @@ regexes = [
     '''(?i)(example|placeholder|changeme|your[_-]?|xxx|TODO|FIXME)''',
     # Environment variable references
     '''ENV\.fetch\(''',
-    '''ENV\['''
+    '''ENV\[''',
+    # RuboCop cop names containing "Token" are not secrets
+    '''Style/FormatStringToken'''
 ]
 
 # Additional rules for OpenVox specific patterns
