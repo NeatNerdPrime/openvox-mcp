@@ -41,7 +41,7 @@ RSpec.describe OpenvoxMCP::Resources do
   # ── read_resource: unknown URI ──────────────────────────────────────────────
 
   describe '.read_resource' do
-    context 'unknown URI' do
+    context 'with unknown URI' do
       it 'returns an empty array' do
         result = described_class.read_resource('openvox://policy/nonexistent')
         expect(result).to eq([])
@@ -50,7 +50,7 @@ RSpec.describe OpenvoxMCP::Resources do
 
     # ── openvox://policy/summary ──────────────────────────────────────────────
 
-    context 'openvox://policy/summary' do
+    context 'when openvox://policy/summary' do
       subject(:result) { described_class.read_resource('openvox://policy/summary') }
 
       it 'returns a single-element array' do
@@ -73,7 +73,7 @@ RSpec.describe OpenvoxMCP::Resources do
 
     # ── openvox://policy/full ─────────────────────────────────────────────────
 
-    context 'openvox://policy/full' do
+    context 'when openvox://policy/full' do
       subject(:result) { described_class.read_resource('openvox://policy/full') }
 
       it 'has mimeType application/json' do
@@ -102,7 +102,7 @@ RSpec.describe OpenvoxMCP::Resources do
 
     # ── openvox://policy/licenses ─────────────────────────────────────────────
 
-    context 'openvox://policy/licenses' do
+    context 'when openvox://policy/licenses' do
       subject(:result) { described_class.read_resource('openvox://policy/licenses') }
 
       it 'has mimeType application/json' do
@@ -131,7 +131,7 @@ RSpec.describe OpenvoxMCP::Resources do
 
     # ── openvox://policy/dco ──────────────────────────────────────────────────
 
-    context 'openvox://policy/dco' do
+    context 'when openvox://policy/dco' do
       subject(:result) { described_class.read_resource('openvox://policy/dco') }
 
       it 'has mimeType text/plain' do
@@ -149,7 +149,7 @@ RSpec.describe OpenvoxMCP::Resources do
 
     # ── openvox://policy/provenance-format ────────────────────────────────────
 
-    context 'openvox://policy/provenance-format' do
+    context 'when openvox://policy/provenance-format' do
       subject(:result) { described_class.read_resource('openvox://policy/provenance-format') }
 
       it 'has mimeType application/json' do
@@ -183,7 +183,7 @@ RSpec.describe OpenvoxMCP::Resources do
 
     # ── openvox://policy/trailers ─────────────────────────────────────────────
 
-    context 'openvox://policy/trailers' do
+    context 'when openvox://policy/trailers' do
       subject(:result) { described_class.read_resource('openvox://policy/trailers') }
 
       it 'has mimeType application/json' do
@@ -212,7 +212,7 @@ RSpec.describe OpenvoxMCP::Resources do
 
     # ── openvox://policy/deny-list ────────────────────────────────────────────
 
-    context 'openvox://policy/deny-list' do
+    context 'when openvox://policy/deny-list' do
       subject(:result) { described_class.read_resource('openvox://policy/deny-list') }
 
       it 'has mimeType application/json' do
@@ -232,7 +232,7 @@ RSpec.describe OpenvoxMCP::Resources do
 
     # ── openvox://policy/protected-files ─────────────────────────────────────
 
-    context 'openvox://policy/protected-files' do
+    context 'when openvox://policy/protected-files' do
       subject(:result) { described_class.read_resource('openvox://policy/protected-files') }
 
       it 'has mimeType application/json' do
@@ -291,14 +291,12 @@ RSpec.describe OpenvoxMCP::Resources do
     end
 
     it 'registers MCP::Resource objects' do
-      server.resources.each do |resource|
-        expect(resource).to be_a(MCP::Resource)
-      end
+      expect(server.resources).to all(be_a(MCP::Resource))
     end
 
     it 'each registered resource has the correct URI' do
       expected_uris = described_class::RESOURCE_DEFINITIONS.map { |d| d[:uri] }
-      actual_uris = server.resources.map { |r| r.uri }
+      actual_uris = server.resources.map(&:uri)
       expect(actual_uris).to match_array(expected_uris)
     end
 

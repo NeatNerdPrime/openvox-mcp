@@ -32,7 +32,7 @@ Gem::Specification.new do |spec|
   spec.executables = spec.files.grep(%r{\Abin/}) { |f| File.basename(f) }
   spec.require_paths = ['lib']
 
-  spec.add_dependency 'mcp', '~> 0.7'
+  spec.add_dependency 'mcp', '>= 0.9.2', '< 1.0'
   spec.add_dependency 'puma', '~> 6.0'
   spec.add_dependency 'rackup', '~> 2.1'
   spec.add_dependency 'semantic_logger', '~> 4.17'

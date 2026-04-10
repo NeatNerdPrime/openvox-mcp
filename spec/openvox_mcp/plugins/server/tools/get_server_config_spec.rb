@@ -8,9 +8,7 @@ require 'json'
 RSpec.describe OpenvoxMCP::Plugins::Server::Tools::GetServerConfig do
   # Prevent actual puppet command execution in all tests
   before do
-    allow(described_class).to receive(:`) do |cmd|
-      ''
-    end
+    allow(described_class).to receive(:`).and_return('')
   end
 
   describe 'constants' do
@@ -114,9 +112,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::GetServerConfig do
       end
 
       it 'returns the value from puppet command when non-empty' do
-        allow(described_class).to receive(:`) do |_cmd|
-          "/custom/confdir\n"
-        end
+        allow(described_class).to receive(:`).and_return("/custom/confdir\n")
 
         result = described_class.call({ 'key' => 'confdir' })
         data = JSON.parse(result[:content].first[:text])
@@ -177,7 +173,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::GetServerConfig do
       end
     end
 
-    context 'response format' do
+    context 'when response format' do
       it 'returns a hash with :content key' do
         result = described_class.call({})
         expect(result).to have_key(:content)
@@ -196,7 +192,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::GetServerConfig do
       end
     end
 
-    context 'puppet command interaction' do
+    context 'when puppet command interaction' do
       it 'calls puppet config print with section and key' do
         expect(described_class).to receive(:`) do |cmd|
           expect(cmd).to include('puppet config print')
@@ -210,9 +206,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::GetServerConfig do
       end
 
       it 'strips trailing whitespace from puppet output' do
-        allow(described_class).to receive(:`) do |_cmd|
-          "/etc/puppetlabs/puppet   \n"
-        end
+        allow(described_class).to receive(:`).and_return("/etc/puppetlabs/puppet   \n")
 
         result = described_class.call({ 'key' => 'confdir' })
         data = JSON.parse(result[:content].first[:text])
