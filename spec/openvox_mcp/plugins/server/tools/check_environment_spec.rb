@@ -265,6 +265,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::CheckEnvironment do
       end
 
       it 'produces an issue when environment.conf is unreadable' do
+        skip 'chmod 0o000 has no effect when running as root' if Process.uid.zero?
         conf_path = File.join(tmpdir, 'environment.conf')
         File.write(conf_path, "modulepath = site\nmanifest = manifests/site.pp\n")
         # Make unreadable by removing read permission
@@ -330,6 +331,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::CheckEnvironment do
       end
 
       it 'produces an issue when hiera.yaml is unreadable' do
+        skip 'chmod 0o000 has no effect when running as root' if Process.uid.zero?
         hiera_path = File.join(tmpdir, 'hiera.yaml')
         File.write(hiera_path, "---\nversion: 5\nhierarchy:\n  - name: Common\n    path: common.yaml\n")
         FileUtils.chmod(0o000, hiera_path)
