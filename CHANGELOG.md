@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Documentation
+
+- QA audit report (`doc/reports/qa-audit-2026-04-09.md`): 808 specs pass, 93.94% line coverage, 82.76% branch coverage, 71.16% mutation kill rate (stable vs v0.3.2)
+
+### Security
+
+- **CVE-2026-33946** (HIGH): mcp gem v0.7.1 — SSE stream hijacking via session ID replay (fix: upgrade to >= 0.9.2)
+
 ## [0.3.2] - 2026-03-29
 
 ### Documentation
