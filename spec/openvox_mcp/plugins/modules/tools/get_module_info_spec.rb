@@ -237,13 +237,13 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::GetModuleInfo do
 
       before do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'author-mod',
-                                                                        'version' => '1.0.0',
-                                                                        'author' => 'author',
-                                                                        'license' => 'MIT',
-                                                                        'summary' => 'Test',
-                                                                        'source' => 'https://example.com'
-                                                                      }))
+                                                                       'name' => 'author-mod',
+                                                                       'version' => '1.0.0',
+                                                                       'author' => 'author',
+                                                                       'license' => 'MIT',
+                                                                       'summary' => 'Test',
+                                                                       'source' => 'https://example.com'
+                                                                     }))
         FileUtils.mkdir_p(File.join(tmpdir, 'manifests'))
         File.write(File.join(tmpdir, 'manifests', 'resource.pp'), <<~PP)
           define mod::resource (
@@ -276,13 +276,13 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::GetModuleInfo do
 
       before do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'author-empty',
-                                                                        'version' => '0.1.0',
-                                                                        'author' => 'author',
-                                                                        'license' => 'MIT',
-                                                                        'summary' => 'Empty module',
-                                                                        'source' => 'https://example.com'
-                                                                      }))
+                                                                       'name' => 'author-empty',
+                                                                       'version' => '0.1.0',
+                                                                       'author' => 'author',
+                                                                       'license' => 'MIT',
+                                                                       'summary' => 'Empty module',
+                                                                       'source' => 'https://example.com'
+                                                                     }))
         # No subdirectories at all
       end
 
@@ -318,8 +318,8 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::GetModuleInfo do
 
       before do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'author-sparse'
-                                                                      }))
+                                                                       'name' => 'author-sparse'
+                                                                     }))
       end
 
       after { FileUtils.remove_entry(tmpdir) }
@@ -334,18 +334,18 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::GetModuleInfo do
       end
     end
 
-    context 'LOC counting ignores blank lines and comment lines' do
+    context 'when LOC counting ignores blank lines and comment lines' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'author-loc',
-                                                                        'version' => '1.0.0',
-                                                                        'author' => 'author',
-                                                                        'license' => 'MIT',
-                                                                        'summary' => 'LOC test',
-                                                                        'source' => 'https://example.com'
-                                                                      }))
+                                                                       'name' => 'author-loc',
+                                                                       'version' => '1.0.0',
+                                                                       'author' => 'author',
+                                                                       'license' => 'MIT',
+                                                                       'summary' => 'LOC test',
+                                                                       'source' => 'https://example.com'
+                                                                     }))
         FileUtils.mkdir_p(File.join(tmpdir, 'manifests'))
         # 3 lines: 1 blank, 1 comment, 1 code
         File.write(File.join(tmpdir, 'manifests', 'init.pp'), <<~PP)
@@ -366,18 +366,18 @@ RSpec.describe OpenvoxMCP::Plugins::Modules::Tools::GetModuleInfo do
       end
     end
 
-    context 'response format' do
+    context 'when response format' do
       let(:tmpdir) { Dir.mktmpdir }
 
       before do
         File.write(File.join(tmpdir, 'metadata.json'), JSON.generate({
-                                                                        'name' => 'author-fmt',
-                                                                        'version' => '1.0.0',
-                                                                        'author' => 'author',
-                                                                        'license' => 'MIT',
-                                                                        'summary' => 'Format test',
-                                                                        'source' => 'https://example.com'
-                                                                      }))
+                                                                       'name' => 'author-fmt',
+                                                                       'version' => '1.0.0',
+                                                                       'author' => 'author',
+                                                                       'license' => 'MIT',
+                                                                       'summary' => 'Format test',
+                                                                       'source' => 'https://example.com'
+                                                                     }))
       end
 
       after { FileUtils.remove_entry(tmpdir) }

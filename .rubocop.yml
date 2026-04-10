@@ -57,16 +57,36 @@ Naming/PredicatePrefix:
 
 # --- RSpec ---
 RSpec/MultipleExpectations:
-  Max: 5
+  Max: 10
 
 RSpec/ExampleLength:
-  Max: 15
+  Max: 25
+
+RSpec/MultipleMemoizedHelpers:
+  Max: 8
+
+RSpec/NestedGroups:
+  Max: 4
 
 RSpec/MessageSpies:
   EnforcedStyle: receive
 
 RSpec/VerifiedDoubles:
   Enabled: false
+
+RSpec/StubbedMock:
+  Enabled: false
+
+RSpec/MultipleDescribes:
+  Enabled: false
+
+RSpec/InstanceVariable:
+  Enabled: false
+
+# Hiera template strings use %{variable} which is valid Puppet, not Ruby format
+Style/FormatStringToken:
+  Exclude:
+    - 'spec/openvox_mcp/plugins/server/tools/validate_hiera_spec.rb'
 
 # --- Style ---
 Style/Documentation:

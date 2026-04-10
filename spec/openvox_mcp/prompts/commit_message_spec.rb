@@ -57,7 +57,7 @@ RSpec.describe OpenvoxMCP::Prompts::CommitMessage do
       end
     end
 
-    context 'parse_tool_name' do
+    context 'when parse_tool_name' do
       it 'parses "Claude 4.6" into tool=Claude, version=4.6' do
         args = base_args.merge('ai_tool' => 'Claude 4.6')
         result = described_class.template(args)
@@ -91,7 +91,7 @@ RSpec.describe OpenvoxMCP::Prompts::CommitMessage do
       end
     end
 
-    context 'build_commit_message with body' do
+    context 'when build_commit_message with body' do
       it 'includes a blank line between summary and body' do
         args = base_args.merge('body' => 'This is the detailed description.')
         result = described_class.template(args)
@@ -110,7 +110,7 @@ RSpec.describe OpenvoxMCP::Prompts::CommitMessage do
       end
     end
 
-    context 'build_commit_message without body' do
+    context 'when build_commit_message without body' do
       it 'does not include an extra blank line when body is nil' do
         args = base_args.dup
         args.delete('body')
@@ -123,7 +123,7 @@ RSpec.describe OpenvoxMCP::Prompts::CommitMessage do
       end
     end
 
-    context 'build_commit_message with empty body' do
+    context 'when build_commit_message with empty body' do
       it 'treats an empty body as absent' do
         args = base_args.merge('body' => '')
         result = described_class.template(args)
@@ -142,7 +142,7 @@ RSpec.describe OpenvoxMCP::Prompts::CommitMessage do
       end
     end
 
-    context 'trailer generation' do
+    context 'when trailer generation' do
       it 'includes the ai_role in the generated trailer' do
         result = described_class.template(base_args)
         text = result.messages.first.content.text
@@ -163,7 +163,7 @@ RSpec.describe OpenvoxMCP::Prompts::CommitMessage do
       end
     end
 
-    context 'DCO sign-off line' do
+    context 'when DCO sign-off line' do
       it 'includes Signed-off-by with author_name' do
         result = described_class.template(base_args)
         text = result.messages.first.content.text
@@ -183,7 +183,7 @@ RSpec.describe OpenvoxMCP::Prompts::CommitMessage do
       end
     end
 
-    context 'extract_params with string keys' do
+    context 'when extract_params with string keys' do
       it 'accesses string-keyed args correctly' do
         result = described_class.template(base_args)
         text = result.messages.first.content.text
@@ -192,7 +192,7 @@ RSpec.describe OpenvoxMCP::Prompts::CommitMessage do
       end
     end
 
-    context 'extract_params with symbol keys' do
+    context 'when extract_params with symbol keys' do
       let(:symbol_args) do
         {
           summary: 'Symbol key summary',

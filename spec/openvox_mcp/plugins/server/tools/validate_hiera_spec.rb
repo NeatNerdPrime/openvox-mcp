@@ -20,7 +20,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
 
     # ── config_path branch ────────────────────────────────────────────────────
 
-    context 'config_path: non-existent file' do
+    context 'when config_path: non-existent file' do
       it 'returns an error response' do
         result = described_class.call({ 'config_path' => '/nonexistent/hiera.yaml' })
         expect(result[:isError]).to be true
@@ -29,7 +29,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'config_path: valid v5 config with hierarchy and defaults' do
+    context 'when config_path: valid v5 config with hierarchy and defaults' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -80,7 +80,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'config_path: config without version' do
+    context 'when config_path: config without version' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -111,7 +111,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'config_path: config with version != 5' do
+    context 'when config_path: config with version != 5' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -142,7 +142,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'config_path: config without defaults.datadir' do
+    context 'when config_path: config without defaults.datadir' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -168,7 +168,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'config_path: config without defaults.data_hash' do
+    context 'when config_path: config without defaults.data_hash' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -194,7 +194,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'config_path: config with empty hierarchy' do
+    context 'when config_path: config with empty hierarchy' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -225,7 +225,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'config_path: hierarchy level with name' do
+    context 'when config_path: hierarchy level with name' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -258,7 +258,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'config_path: hierarchy level without name' do
+    context 'when config_path: hierarchy level without name' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -290,7 +290,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'config_path: hierarchy level with single path' do
+    context 'when config_path: hierarchy level with single path' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -316,7 +316,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'config_path: hierarchy level with paths array' do
+    context 'when config_path: hierarchy level with paths array' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -344,7 +344,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'config_path: hierarchy level without paths' do
+    context 'when config_path: hierarchy level without paths' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -370,7 +370,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'config_path: hierarchy level with mapped_paths' do
+    context 'when config_path: hierarchy level with mapped_paths' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -386,7 +386,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
               mapped_paths:
                 - facts.roles
                 - role
-                - "roles/%{role}.yaml"
+                - "roles/%{role}.yaml" # rubocop:disable Style/FormatStringToken
         YAML
       end
 
@@ -400,7 +400,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'check_hierarchy=true: static path that does not exist' do
+    context 'when check_hierarchy=true: static path that does not exist' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -428,7 +428,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'check_hierarchy=true: path with %{ interpolation' do
+    context 'when check_hierarchy=true: path with %{ interpolation' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -456,7 +456,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'check_hierarchy=true: static path that exists' do
+    context 'when check_hierarchy=true: static path that exists' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -485,7 +485,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'config_path: YAML syntax error' do
+    context 'when config_path: YAML syntax error' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 
@@ -505,7 +505,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
 
     # ── data_path branch ──────────────────────────────────────────────────────
 
-    context 'data_path: non-existent file' do
+    context 'when data_path: non-existent file' do
       it 'returns an error response' do
         result = described_class.call({ 'data_path' => '/nonexistent/data.yaml' })
         expect(result[:isError]).to be true
@@ -514,7 +514,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'data_path: valid data file with namespaced keys' do
+    context 'when data_path: valid data file with namespaced keys' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:data_path) { File.join(tmpdir, 'common.yaml') }
 
@@ -554,7 +554,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'data_path: data file that is not a Hash (null YAML document)' do
+    context 'when data_path: data file that is not a Hash (null YAML document)' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:data_path) { File.join(tmpdir, 'null.yaml') }
 
@@ -580,7 +580,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'data_path: data with non-namespaced keys' do
+    context 'when data_path: data with non-namespaced keys' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:data_path) { File.join(tmpdir, 'common.yaml') }
 
@@ -611,7 +611,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'data_path: data with nil values' do
+    context 'when data_path: data with nil values' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:data_path) { File.join(tmpdir, 'common.yaml') }
 
@@ -633,7 +633,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
       end
     end
 
-    context 'data_path: YAML syntax error' do
+    context 'when data_path: YAML syntax error' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:data_path) { File.join(tmpdir, 'bad.yaml') }
 
@@ -653,7 +653,7 @@ RSpec.describe OpenvoxMCP::Plugins::Server::Tools::ValidateHiera do
 
     # ── response format ───────────────────────────────────────────────────────
 
-    context 'response format' do
+    context 'when response format' do
       let(:tmpdir) { Dir.mktmpdir }
       let(:config_path) { File.join(tmpdir, 'hiera.yaml') }
 

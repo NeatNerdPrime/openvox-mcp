@@ -272,7 +272,7 @@ RSpec.describe OpenvoxMCP::Tools::CheckDisclosure do
       end
     end
 
-    context 'response structure' do
+    context 'when response structure' do
       let(:message) do
         <<~MSG
           Simple commit

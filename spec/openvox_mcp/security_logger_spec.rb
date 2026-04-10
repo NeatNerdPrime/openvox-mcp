@@ -39,9 +39,8 @@ RSpec.describe OpenvoxMCP::SecurityLogger do
 
     # Stub SemanticLogger class methods used in setup
     allow(SemanticLogger).to receive(:default_level=)
-    allow(SemanticLogger).to receive(:appenders).and_return([])
     allow(SemanticLogger).to receive(:add_appender)
-    allow(SemanticLogger).to receive(:[]).and_return(mock_logger)
+    allow(SemanticLogger).to receive_messages(appenders: [], '[]': mock_logger)
 
     allow(mock_logger).to receive(:warn)
     allow(mock_logger).to receive(:info)

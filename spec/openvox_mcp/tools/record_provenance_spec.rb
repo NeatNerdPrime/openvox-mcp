@@ -190,9 +190,6 @@ RSpec.describe OpenvoxMCP::Tools::RecordProvenance do
 
     context 'with files containing sources (string keys)' do
       let(:tmpdir) { Dir.mktmpdir }
-
-      after { FileUtils.remove_entry(tmpdir) }
-
       let(:files_with_string_keys) do
         [
           {
@@ -207,6 +204,8 @@ RSpec.describe OpenvoxMCP::Tools::RecordProvenance do
           }
         ]
       end
+
+      after { FileUtils.remove_entry(tmpdir) }
 
       it 'records files with string-keyed source data' do
         result = described_class.call(
@@ -241,9 +240,6 @@ RSpec.describe OpenvoxMCP::Tools::RecordProvenance do
 
     context 'with files containing sources (symbol keys)' do
       let(:tmpdir) { Dir.mktmpdir }
-
-      after { FileUtils.remove_entry(tmpdir) }
-
       let(:files_with_symbol_keys) do
         [
           {
@@ -258,6 +254,8 @@ RSpec.describe OpenvoxMCP::Tools::RecordProvenance do
           }
         ]
       end
+
+      after { FileUtils.remove_entry(tmpdir) }
 
       it 'records files with symbol-keyed source data' do
         result = described_class.call(
@@ -387,7 +385,7 @@ RSpec.describe OpenvoxMCP::Tools::RecordProvenance do
       end
     end
 
-    context 'integrity verification' do
+    context 'when integrity verification' do
       let(:tmpdir) { Dir.mktmpdir }
 
       after { FileUtils.remove_entry(tmpdir) }
@@ -421,12 +419,8 @@ RSpec.describe OpenvoxMCP::Tools::RecordProvenance do
         call_count = 0
         allow(OpenvoxMCP::Provenance).to receive(:load) do
           call_count += 1
-          if call_count == 1
-            { 'version' => '1.0', 'entries' => [] }
-          else
-            # After add_entry, return same count (not incremented)
-            { 'version' => '1.0', 'entries' => [] }
-          end
+          # Both before and after add_entry, return same count (not incremented)
+          { 'version' => '1.0', 'entries' => [] }
         end
         allow(OpenvoxMCP::Provenance).to receive(:add_entry)
 
@@ -467,7 +461,7 @@ RSpec.describe OpenvoxMCP::Tools::RecordProvenance do
       end
     end
 
-    context 'response structure' do
+    context 'when response structure' do
       let(:tmpdir) { Dir.mktmpdir }
 
       after { FileUtils.remove_entry(tmpdir) }
