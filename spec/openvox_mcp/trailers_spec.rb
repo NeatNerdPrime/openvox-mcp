@@ -75,14 +75,66 @@ RSpec.describe OpenvoxMCP::Trailers do
   end
 
   describe '.has_ai_disclosure?' do
-    it 'returns true when AI trailer present' do
+    it 'returns true when Style 1 AI trailer present' do
       trailers = { 'AI-Co-Author' => ['Claude (Anthropic)'] }
       expect(described_class.has_ai_disclosure?(trailers)).to be true
+    end
+
+    it 'returns true when Style 2 Co-authored-by identifies an AI tool' do
+      trailers = { 'Co-authored-by' => ['Claude Opus 4.6 (1M context) <noreply@anthropic.com>'] }
+      expect(described_class.has_ai_disclosure?(trailers)).to be true
+    end
+
+    it 'returns true for Co-authored-by with GPT reference' do
+      trailers = { 'Co-authored-by' => ['GPT-4o <noreply@openai.com>'] }
+      expect(described_class.has_ai_disclosure?(trailers)).to be true
+    end
+
+    it 'returns true for Co-authored-by with self-hosted model' do
+      trailers = { 'Co-authored-by' => ['Llama 3.3 70B (self-hosted) <noreply@localhost>'] }
+      expect(described_class.has_ai_disclosure?(trailers)).to be true
+    end
+
+    it 'returns false when Co-authored-by is a human co-author' do
+      trailers = { 'Co-authored-by' => ['Jane Doe <jane@example.com>'] }
+      expect(described_class.has_ai_disclosure?(trailers)).to be false
     end
 
     it 'returns false when no AI trailer' do
       trailers = { 'Signed-off-by' => ['User <email>'] }
       expect(described_class.has_ai_disclosure?(trailers)).to be false
+    end
+
+    it 'returns true when mixed human and AI Co-authored-by present' do
+      trailers = {
+        'Co-authored-by' => [
+          'Jane Doe <jane@example.com>',
+          'Claude Opus 4.6 (Anthropic) <noreply@anthropic.com>'
+        ]
+      }
+      expect(described_class.has_ai_disclosure?(trailers)).to be true
+    end
+  end
+
+  describe '.ai_tool_value?' do
+    it 'identifies Claude references' do
+      expect(described_class.ai_tool_value?('Claude Opus 4.6 <noreply@anthropic.com>')).to be true
+    end
+
+    it 'identifies GPT references' do
+      expect(described_class.ai_tool_value?('GPT-4o <noreply@openai.com>')).to be true
+    end
+
+    it 'identifies Gemini references' do
+      expect(described_class.ai_tool_value?('Gemini Pro <noreply@google.com>')).to be true
+    end
+
+    it 'does not flag human names' do
+      expect(described_class.ai_tool_value?('Jane Doe <jane@example.com>')).to be false
+    end
+
+    it 'does not flag human names with AI-like substrings' do
+      expect(described_class.ai_tool_value?('Claire Smith <claire@example.com>')).to be false
     end
   end
 

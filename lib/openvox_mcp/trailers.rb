@@ -5,13 +5,31 @@
 module OpenvoxMCP
   # Git commit trailer handling for AI disclosure (Area A).
   module Trailers
-    # Valid AI role trailers (A2)
+    # Valid AI role trailers — Style 1: dedicated (A2)
     AI_TRAILERS = {
       'AI-Generated-By' => 'AI generated the code with human oversight',
       'AI-Co-Author' => 'AI and human wrote code together',
       'AI-Assisted-By' => 'AI provided suggestions, completions, or guidance',
       'AI-Reviewed-By' => 'AI reviewed human-written code'
     }.freeze
+
+    # GitHub-native trailers accepted as AI disclosure (A2, Style 2).
+    # Co-authored-by is recognised when the value identifies an AI tool
+    # rather than a human co-author. See design/community-decisions-2026-04-02.md
+    # Decision 2 for rationale and copyright note.
+    GITHUB_NATIVE_AI_TRAILERS = %w[
+      Co-authored-by
+    ].freeze
+
+    # Patterns that indicate a Co-authored-by trailer refers to an AI tool
+    # rather than a human co-author.
+    AI_TOOL_PATTERNS = [
+      /\bclaude\b/i, /\bgpt\b/i, /\bgemini\b/i, /\bcopilot\b/i,
+      /\bmistral\b/i, /\bllama\b/i, /\bollama\b/i, /\bcodewhisperer\b/i,
+      /\banthrop/i, /\bopenai\b/i, /\bnoreply@anthropic/i,
+      /\bnoreply@openai/i, /\bnoreply@google/i, /\bnoreply@localhost\b/i,
+      /\bAI\b/, /\bself-hosted\b/i
+    ].freeze
 
     # Other required trailers
     DCO_TRAILER = 'Signed-off-by'
@@ -74,9 +92,25 @@ module OpenvoxMCP
         trailers
       end
 
-      # Check if commit has any AI disclosure trailer
+      # Check if commit has any AI disclosure trailer (Style 1 or Style 2)
       def has_ai_disclosure?(trailers)
-        AI_TRAILERS.keys.any? { |key| trailers.key?(key) }
+        return true if AI_TRAILERS.keys.any? { |key| trailers.key?(key) }
+
+        github_native_ai_trailer?(trailers)
+      end
+
+      # Check if any GitHub-native trailer identifies an AI tool
+      def github_native_ai_trailer?(trailers)
+        GITHUB_NATIVE_AI_TRAILERS.any? do |key|
+          next false unless trailers.key?(key)
+
+          trailers[key].any? { |value| ai_tool_value?(value) }
+        end
+      end
+
+      # Determine if a trailer value refers to an AI tool rather than a human
+      def ai_tool_value?(value)
+        AI_TOOL_PATTERNS.any? { |pattern| value.match?(pattern) }
       end
 
       # Check if commit has DCO sign-off
@@ -95,12 +129,21 @@ module OpenvoxMCP
         end
       end
 
-      # Get all AI trailers from a commit
+      # Get all AI trailers from a commit (Style 1 and Style 2)
       def get_ai_trailers(trailers)
         result = {}
         AI_TRAILERS.each_key do |key|
           result[key] = trailers[key] if trailers.key?(key)
         end
+
+        # Include GitHub-native trailers that identify AI tools
+        GITHUB_NATIVE_AI_TRAILERS.each do |key|
+          next unless trailers.key?(key)
+
+          ai_values = trailers[key].select { |v| ai_tool_value?(v) }
+          result[key] = ai_values unless ai_values.empty?
+        end
+
         result
       end
 
