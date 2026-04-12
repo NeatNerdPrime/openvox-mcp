@@ -264,7 +264,7 @@ mcp_init = 'echo \'{"jsonrpc":"2.0","id":1,"method":"initialize",' \
 describe command(mcp_init) do
   its('exit_status') { should eq 0 }
   its('stdout') { should match(/"serverInfo"/) }
-  its('stdout') { should match(/"version":"0\.3\.2"/) }
+  its('stdout') { should match(/"version":"0\.3\.3"/) }
   its('stdout') { should match(/"protocolVersion"/) }
 end
 

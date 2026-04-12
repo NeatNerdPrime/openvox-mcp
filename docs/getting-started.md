@@ -30,7 +30,7 @@ The MCP client launches the server process directly — no daemon, no auth.
 
 ```bash
 # Option 1: From the system package (no Ruby needed)
-sudo apt install ./openvox-mcp_0.3.2_amd64.deb
+sudo apt install ./openvox-mcp_0.3.3_amd64.deb
 
 # Option 2: From RubyGems
 gem install openvox-mcp
@@ -94,10 +94,10 @@ Runs as a systemd service with API key authentication.
 
 ```bash
 # Download (replace with actual release URL)
-curl -LO https://releases.openvox.org/mcp/openvox-mcp_0.3.2_amd64.deb
+curl -LO https://releases.openvox.org/mcp/openvox-mcp_0.3.3_amd64.deb
 
 # Install
-sudo apt install ./openvox-mcp_0.3.2_amd64.deb
+sudo apt install ./openvox-mcp_0.3.3_amd64.deb
 ```
 
 The package:
@@ -222,7 +222,7 @@ Quick version:
 docker run -d --name openvox-mcp \
   -p 9393:9393 \
   -e OPENVOX_MCP_API_KEY=ovmcp_your_key_here \
-  ghcr.io/openvoxproject/openvox-mcp:0.3.2
+  ghcr.io/openvoxproject/openvox-mcp:0.3.3
 ```
 
 ---

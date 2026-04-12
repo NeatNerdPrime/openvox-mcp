@@ -6,7 +6,7 @@
 |-------|-------|
 | Name | openvox-mcp |
 | Description | MCP server for the OpenVox Puppet ecosystem |
-| Version | 0.3.2 |
+| Version | 0.3.3 |
 | License | GPL-3.0-only |
 | Ruby | >= 3.2.0 (3.3.10 recommended) |
 | GitLab | `foss/openvox/openvox-mcp` |

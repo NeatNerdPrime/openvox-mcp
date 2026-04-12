@@ -209,7 +209,7 @@ curl -s -X POST http://localhost:9393/mcp \
   | ruby -rjson -e 'puts JSON.parse(STDIN.read).dig("result","serverInfo","version")'
 ```
 
-Expected output: `0.3.2`
+Expected output: `0.3.3`
 
 ### Monitoring Integration
 
