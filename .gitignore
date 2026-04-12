@@ -43,8 +43,12 @@ Thumbs.db
 .openvox-mcp-waiver.yml
 openvox-mcp-keys.yml
 
-# Claude Code local settings (user-specific paths and permissions)
+# Claude Code workspace artifacts
+.claude/memory/
+.claude/mind.mv2
+.claude/mind.mv2.lock
 .claude/settings.local.json
+packaging/.claude/
 
 # Packaging
 packaging/config.local.sh
